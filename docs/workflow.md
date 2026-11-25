@@ -9,6 +9,7 @@ Ove upute vrijede za Codex i druge AI alate pri radu u ovom repozitoriju. Cilj j
 3. Potraži sličnu funkcionalnost prije dodavanja nove klase, komponente, servisa ili pomoćne funkcije.
 4. Odredi najmanju cjelinu koja ispunjava zahtjev i način provjere. Za razvojni zadatak koristi predložak iz `docs/TASKS.md` ili GitHub obrazac „Razvojni zadatak“. Za veći zahvat kratko navedi korake; za sitnu izmjenu nije potreban zaseban plan.
 5. Ne izmišljaj poslovna pravila, API ugovore ni status dovršenosti. Provjerljive tehničke nepoznanice istraži sam; pitaj kada odgovor bitno mijenja ponašanje aplikacije.
+6. Za novu ili izmijenjenu API rutu prije implementacije zapiši metodu i putanju, pravila pristupa, očekivani unos, odgovor i relevantne kodove grešaka. Koristi postojeći ugovor iz [arhitekture](ARCHITECTURE.md#početne-rute--nakon-prijelaza-na-laravel) kao polazište. Veći posao podijeli na cjeline koje svaka imaju vidljiv rezultat i vlastitu provjeru, primjerice prijava s dohvatom sesije pa odjava.
 
 ## Stil koda
 
@@ -22,6 +23,12 @@ Ove upute vrijede za Codex i druge AI alate pri radu u ovom repozitoriju. Cilj j
 - Ne dodaj emojije, ukrasne Unicode simbole, ASCII bannere ni oznake poput `NEW`, `FIXED` ili `AI-generated` u kod, logove i commit poruke. Standardni znakovi jezika i hrvatska slova ostaju normalan dio sadržaja.
 - Ne dodaj pohvale vlastitom kodu, npr. „robust“, „elegant“, „production-ready“ ili „enterprise-grade“. Nazivi i dokumentacija trebaju opisivati ponašanje.
 - Ne kompliciraj kod radi oponašanja čovjeka. Čitljivost, ispravnost i dosljednost imaju prednost pred stilskim dojmom.
+
+## Podjela odgovornosti
+
+- Angularova komponenta vodi obrazac, stanje prikaza i navigaciju. HTTP pozive i zajedničke tokove sučelja drži u servisu pripadajuće funkcionalnosti. Primjer je `AuthService` za rute računa i pripremu CSRF zahtjeva.
+- Laravelov kontroler preuzima validirani unos, poziva poslovni slučaj i oblikuje HTTP odgovor. Za unos s više pravila koristi `FormRequest`. Poslovna pravila poput dodjele uloge, izračuna troška ili upisa koji traži transakciju pripadaju servisu. Pristup i vlasništvo provjeri na backendu kroz middleware, policy ili postojeći upit ograničen na korisnika, prema odgovornosti. Provjere u Angularu služe korisniku kao povratna informacija.
+- Za pristup bazi koristi Eloquent ili Query Builder. Dodaj konkretan repozitorij kad više slučajeva uporabe dijeli složen dohvat ili kad pohrana ima zasebnu odgovornost koju vrijedi izdvojiti. Jednostavan upit može ostati u modelu ili servisu koji ga koristi.
 
 ## Komentari
 
@@ -70,25 +77,28 @@ Ovo je praktičan popis za pregled promjene, a ne detektor AI autorstva. Isti pr
 
 ## Provjera prije završetka
 
-1. Pregledaj diff: jesu li promjene povezane sa zadatkom i jesu li ostali duplicirana logika, suvišni komentari, neiskorišten kod ili probni ispisi?
-2. Pokreni provjere primjerene promjeni. Za backend iz korijena projekta pokreni `docker compose exec web composer lint`, `docker compose exec web composer format:check` i `docker compose exec web composer test`; testovi zahtijevaju pokrenute servise i instaliranu shemu. Za frontend pokreni `npm run format:check` i `npm run build` iz `frontend/`. GitHub workflow `.github/workflows/ci.yml` pokreće iste provjere na push i pull request događaje.
-3. Frontend trenutačno nema `test` ni `lint` npm skriptu. Ne prijavljuj ih kao izvršene i ne pretpostavljaj da uspješan build potvrđuje ponašanje u pregledniku.
-4. Za novu poslovnu logiku ili ispravak greške dodaj smislen test kada postoji odgovarajuća infrastruktura; ako ne postoji, provjeri ponašanje drugim prikladnim postupkom i navedi ograničenje. Za samu dokumentaciju provjeri poveznice i diff; aplikacijski build nije potreban.
-5. Ne mijenjaj testove samo da prolaze. Ako provjera ne radi zbog okruženja, opiši prepreku i ne označavaj je uspješnom.
-6. Ažuriraj pogođenu dokumentaciju kada se promijene ponašanje, arhitektura ili plan. Ne označavaj buduću funkcionalnost dovršenom zato što postoji njezin kostur.
-7. Završni izvještaj neka kratko kaže što je promijenjeno, kako je provjereno i postoji li preostalo ograničenje.
+1. Za ispravak greške prvo reproduciraj simptom kroz stvarnu ulaznu točku i suzi uzrok. Za ispravak greške ili novu poslovnu logiku napiši test prije izmjene ponašanja kad postoji testna infrastruktura. Pokreni ga prije i poslije izmjene, tako da prije izmjene pada zbog očekivanog ponašanja, a poslije prolazi. Ako ga okruženje blokira, zabilježi točnu prepreku i provjeri što je moguće sigurnom alternativom.
+2. Laravelove API scenarije pokrij kroz `backend/tests/Feature/`. Za promijenjeni ugovor provjeri stvarni status, JSON i učinak na podatke. Za zaštićene rute provjeri relevantne scenarije anonimnog korisnika, vlasnika i drugog korisnika ili uloge. Odbijeni upis treba ostaviti podatke bez promjene. Kad promjena ovisi o pregledniku, proxyju ili stvarnoj sesiji i kolačićima, dodaj odgovarajuću HTTP ili pregledničku provjeru.
+3. Pregledaj diff u dva prolaza. Prvo usporedi ponašanje i testove s kriterijima prihvaćanja. Zatim provjeri granice kontrolera, servisa i komponente, pristup podacima, obradu grešaka i dupliciranje. Nove ovisnosti, značajnije promjene sheme ili ugovora obrazloži u [odlukama](DECISIONS.md).
+4. Pokreni provjere iz [README-a](../README.md#formatiranje-i-automatske-provjere) za pogođene dijelove. Backend na Windowsu koristi `TEST_BASE_URL` za lokalni Apache. Frontend provjera uključuje `npm run format:check` i `npm run build`. Za promjene prikaza ili interakcije provjeri u pregledniku relevantna stanja na širokom i uskom prikazu, uključujući uspjeh, grešku, učitavanje i rad tipkovnicom gdje su primjenjivi. Frontend trenutačno nema `test` ni `lint` npm skriptu.
+5. Uskladi pogođenu dokumentaciju s provjerenim ponašanjem. Za izmjenu same dokumentacije provjeri diff i poveznice.
+6. U završnom izvještaju navedi pokrenute naredbe ili scenarije, rezultate i preostala ograničenja. Zadatak ostaje otvoren kada relevantna provjera pada ili je blokirana. Testna očekivanja mijenjaj zajedno s opravdanom promjenom zahtjeva.
 
-Formatiranje popravi naredbom `npm run format` u `frontend/` ili `docker compose exec web composer format` iz korijena projekta. Prettier koristi `frontend/.prettierrc`, a PHP CS Fixer `backend/.php-cs-fixer.dist.php` s PSR-12 pravilima bez rizičnih preinaka. Formatter uređuje raspored koda; pravila o komentarima, imenovanju i poslovnoj logici i dalje se provjeravaju pregledom.
+Ako se isti propust ponovi, u test ili CI dodaj provjeru koja ga može uhvatiti. Kad se pravilo procjenjuje pregledom koda, zapiši konkretan primjer u odgovarajući dio ovih pravila. Nakon ispravka provjeri pojavljuje li se isti uzrok u srodnim rutama ili komponentama.
+
+Za prijavljenu sporost prvo izmjeri konkretan scenarij i utvrdi usko grlo. Nakon ciljane izmjene ponovi isto mjerenje i provjeri da se ponašanje nije promijenilo.
+
+Formatiranje popravi naredbom `npm run format` u `frontend/` ili `php vendor/bin/php-cs-fixer fix` iz `backend/`. Prettier koristi `frontend/.prettierrc`, a PHP CS Fixer `backend/.php-cs-fixer.dist.php` s PSR-12 pravilima bez rizičnih preinaka. Formatter uređuje raspored koda; pravila o komentarima, imenovanju i poslovnoj logici i dalje se provjeravaju pregledom.
 
 ## Commit poruke
 
-Koristi Conventional Commits oblik: `tip(opseg): kratak opis`. Opseg nije obavezan. Prefiksi su standardni engleski, a opis za ovaj projekt piši prirodnim hrvatskim jezikom, bez završne točke.
+Koristi Conventional Commits oblik: `type(scope): short description`. Opseg nije obavezan. Cijelu commit poruku piši prirodnim engleskim jezikom, bez završne točke.
 
 - `feat`: nova funkcionalnost; `fix`: ispravak greške.
 - `refactor`: reorganizacija bez promjene ponašanja; `perf`: poboljšanje performansi.
 - `docs`: dokumentacija; `test`: testovi; `style`: samo formatiranje koda.
 - `build`: build i ovisnosti; `ci`: automatizirane provjere; `chore`: ostalo održavanje.
-- Opis treba reći što se promijenilo, npr. `fix(api): odbij pristup tuđem vozilu`, umjesto `fix: razni popravci`.
+- Opis treba reći što se promijenilo, npr. `fix(api): reject access to another user's vehicle`, umjesto `fix: various fixes`.
 - Jedan commit predstavlja jednu smislenu cjelinu. Ne miješaj funkcionalnost, nepovezan refaktor i preformatiranje projekta.
 - Bez emojija, marketinških izraza, dugih popisa datoteka i generičkih fraza poput „enhance functionality“, „comprehensive improvements“ ili „update code“.
 - Tijelo poruke dodaj samo kada treba objasniti razlog, ograničenje ili promjenu ugovora. Za nekompatibilnu promjenu koristi `!` i opiši posljedicu u `BREAKING CHANGE:` podnožju.
@@ -98,11 +108,11 @@ Koristi Conventional Commits oblik: `tip(opseg): kratak opis`. Opseg nije obavez
 Primjeri:
 
 ```text
-feat(vozila): dodaj ručni unos vozila
-fix(api): odbij pristup tuđem vozilu
-refactor(troskovi): izdvoji zajednički izračun ukupnog troška
-docs: dodaj pravila razvoja
-test(api): provjeri istek korisničke sesije
+feat(vehicles): add manual vehicle entry
+fix(api): reject access to another user's vehicle
+refactor(expenses): extract shared total calculation
+docs: add development guidelines
+test(api): verify user session expiration
 ```
 
 ## Izvori i granice zaključaka
@@ -111,5 +121,6 @@ Pregledano 2026-10-25. Pravila su kombinacija korisnikovih stilskih zahtjeva, po
 
 - [GitHub: Review AI-generated code](https://docs.github.com/en/copilot/tutorials/review-ai-generated-code) preporučuje provjeru usklađenosti s projektom, stvarnih API-ja i ovisnosti, funkcionalnosti i testova. Posebno upozorava na izmišljene API-je i uklanjanje testova umjesto ispravka uzroka.
 - [GitClear: The Maintainability Gap](https://www.gitclear.com/the_ai_code_quality_maintainability_gap) opisuje trendove dupliciranja, slabije ponovne uporabe i prikrivanja grešaka u analiziranom skupu promjena. To je istraživanje dobavljača alata i pokazatelj rizika održavanja, a ne dokaz da je određeni obrazac ili pojedina greška nastala zbog AI-ja.
-- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) definira oblik commit poruka i značenje `feat`, `fix` i nekompatibilnih promjena. Hrvatski opis je lokalna odluka ovog projekta.
+- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) definira oblik commit poruka i značenje `feat`, `fix` i nekompatibilnih promjena. Ovaj projekt zahtijeva engleski jezik za cijelu commit poruku.
 - [OpenAI: Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) opisuje učitavanje projektnih uputa. Zato korijenski `AGENTS.md` izričito nalaže čitanje ovog dokumenta; proizvoljna datoteka u `docs/` sama se ne učitava kao standardna projektna uputa.
+- Pregled od 2026-11-25 primjenjuje praksu definiranja API ugovora, regresijskog testa i pregleda promjene u dva prolaza na postojeći Laravel i Angular. [agentic-howto](https://github.com/zhenezi/agentic-howto/tree/63cc11cfb0582f4ab565ea2177a03b9504f4973c)
