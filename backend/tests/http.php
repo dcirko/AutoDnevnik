@@ -8,6 +8,13 @@ $checks = [
     ['GET', '/api/v1/health', 200],
     ['HEAD', '/api/v1/health', 200],
     ['POST', '/api/v1/health', 405],
+    ['GET', '/api/v1/auth/csrf', 204],
+    ['POST', '/api/v1/auth/register', 419],
+    ['POST', '/api/v1/auth/login', 419],
+    ['GET', '/api/v1/auth/me', 401],
+    ['PATCH', '/api/v1/auth/me', 419],
+    ['PATCH', '/api/v1/auth/password', 419],
+    ['POST', '/api/v1/auth/logout', 419],
     ['GET', '/api/v1/not-found', 404],
     ['GET', '/.env', 403],
     ['GET', '/docs/PROJECT.md', 404],
@@ -41,7 +48,12 @@ try {
         if ($method === 'HEAD' && $body !== '') {
             throw new RuntimeException('HEAD odgovor ne smije sadržavati tijelo.');
         }
-        if ((str_starts_with($path, '/api/') || $path === '/') && $method !== 'HEAD') {
+        if ($expected === 204 && ($body !== ''
+            || !preg_match('/^Set-Cookie: XSRF-TOKEN=/mi', $headers)
+            || !preg_match('/^Set-Cookie: autodnevnik_session=.*; httponly/im', $headers))) {
+            throw new RuntimeException('CSRF ruta mora postaviti oba kolačića i vratiti prazan odgovor.');
+        }
+        if ((str_starts_with($path, '/api/') || $path === '/') && $method !== 'HEAD' && $expected !== 204) {
             $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
             if (!preg_match('/^Content-Type: application\/json/mi', $headers)) {
                 throw new RuntimeException('API ne vraća JSON Content-Type.');
@@ -51,6 +63,9 @@ try {
             }
             if ($expected >= 400 && !isset($json['error']['code'], $json['error']['message'])) {
                 throw new RuntimeException('Nevaljan oblik API pogreške.');
+            }
+            if ($expected === 419 && $json['error']['code'] !== 'csrf_token_mismatch') {
+                throw new RuntimeException('Nevaljan odgovor na zahtjev bez CSRF tokena.');
             }
             if (preg_match('/SQLSTATE|mysql:host|DB_PASSWORD|\/var\/www/', $body)) {
                 throw new RuntimeException('API odgovor otkriva interne podatke.');

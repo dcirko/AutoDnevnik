@@ -21,8 +21,8 @@ Za prvu cjelovitu verziju razvijamo jednostavne obrasce, popise i preglede te po
 - Angular i TypeScript frontend u `frontend/`, uz HTML predloške i CSS.
 - Vlastiti REST API koji frontend stvarno koristi; JSON kao primarni format razmjene.
 - Git i kontinuirani razvoj na GitHubu.
-- Docker Compose: PHP/Apache i Composer u web kontejneru, MySQL u zasebnom kontejneru.
-- Laravelove sesije i CSRF zaštita; cilj je isto porijeklo za frontend i API. Razvojni Angular poslužitelj koristit će proxy prema PHP API-ju pri povezivanju funkcionalnosti. Autentifikacija još nije implementirana.
+- Lokalni razvoj na Windowsu koristi Apache, PHP, Composer i servis MySQL84. Docker Compose koristi se za CI.
+- Angularov razvojni poslužitelj prosljeđuje API zahtjeve lokalnom Apacheu. Registracija i prijava koriste Laravelovu sesiju i CSRF zaštitu. Prijavljeni korisnik može uređivati vlastiti profil, promijeniti lozinku i odjaviti se.
 - Za prijedlog projekta odabran je NHTSA vPIC VIN API, uz ručni unos i jasno ograničenu pokrivenost.
 
 ## Kako koristimo dokumentaciju

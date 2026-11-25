@@ -1,11 +1,11 @@
 # Arhitektura
 
 ## Status
-U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i PHP ulazna točka s provjerom pristupa bazi. Korisnik je 2026-10-25 odabrao Laravel 13 umjesto vlastitog PHP usmjeravanja (D-020). Poslovne odluke potvrđene su 2026-10-24 i evidentirane u `DECISIONS.md`. Korisnički računi, javne vijesti i privatni CRUD još nisu implementirani kroz sučelje/API. Nastavnikovo odobrenje frameworka još nije potvrđeno.
+U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i PHP ulazna točka s provjerom pristupa bazi. Korisnik je 2026-10-25 odabrao Laravel 13 umjesto vlastitog PHP usmjeravanja (D-020). Poslovne odluke potvrđene su 2026-10-24 i evidentirane u `DECISIONS.md`. U fazi 3 Angular je povezan s API-jem i dodana je registracija. Slijede prijava, javne vijesti i privatni CRUD. Nastavnikovo odobrenje frameworka još nije potvrđeno.
 
 ## Potvrđeni okvir
-- PHP 8.4 i Laravel 13, MySQL 8.4; Docker Compose s PHP/Apache web servisom i bazom. Laravelov DB sloj koristi PDO.
-- Angular/TypeScript frontend u `frontend/`, uz HTML predloške i CSS, koji će koristiti vlastiti REST API.
+- PHP 8.4 i Laravel 13, MySQL 8.4; lokalni Apache i servis MySQL84 na Windowsu, Docker Compose za CI. Laravelov DB sloj koristi PDO.
+- Angular/TypeScript frontend u `frontend/`, uz HTML predloške i CSS, koristi vlastiti REST API za registraciju.
 - JSON kao primarni format razmjene.
 - Uloge posjetitelja, korisnika, urednika i administratora.
 - CMS za automobilske vijesti i savjete.
@@ -14,7 +14,7 @@ U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i PHP ulazna t
 ## Predloženi tok podataka
 Preglednik šalje HTTP zahtjeve vlastitom PHP API-ju. Backend provjerava ulaze, prijavu, ulogu i vlasništvo, izvršava poslovna pravila i pristupa bazi kroz pripremljene SQL upite. Frontend obrađuje JSON odgovore i prikazuje rezultat.
 
-Odabrano je isto porijeklo za frontend i API te autentifikacija Laravelovom sesijom s CSRF zaštitom promjena. Detaljne postavke i SPA integraciju provjeriti uz implementaciju računa; postojanje frameworka ne znači da je autentifikacija gotova. Lokalno koristimo HTTP isključivo na loopback adresi; javna instalacija zahtijeva HTTPS i Secure sesijski kolačić.
+Odabrano je isto porijeklo za frontend i API te autentifikacija Laravelovom sesijom s CSRF zaštitom promjena. Angular lokalno koristi relativne `/api/v1/` putanje koje razvojni poslužitelj prosljeđuje Apacheu. Lokalno koristimo HTTP isključivo na loopback adresi, a javna instalacija zahtijeva HTTPS i Secure sesijski kolačić.
 
 ## Struktura projekta
 ```text
@@ -35,16 +35,20 @@ compose.yaml    zajedničko pokretanje backenda i baze
 ```
 `backend/public/index.php` učitava Composer i Laravel te predaje zahtjev frameworku. `backend/bootstrap/app.php` registrira API prefiks `/api/v1`, JSON opis servisa na `/` i dogovoreni oblik grešaka bez internih detalja. `backend/routes/api.php` povezuje health rutu s `app/Http/Controllers/HealthController.php`. Kontroler prima Laravelovu DB vezu kroz dependency injection i provjerava čitanje tablice uloga. `config/database.php` definira MySQL vezu i UTC. `artisan` je CLI ulazna točka. `src/` i tehnički PHP predložak više se ne koriste; korisničko sučelje ostaje Angular u `frontend/`.
 
-Laravel 13 instalira se Composerom (MIT licenca, točna verzija u lockfileu). PHPUnit provjerava odgovore i greške; postojeći transakcijski DB i stvarni HTTP testovi ostaju. Kod novih funkcionalnosti koristiti Laravelovu validaciju/autorizaciju i prilagoditi JSON greške prema stvarnom API ugovoru, bez gradnje paralelnog frameworka. Eloquent modeli i autentifikacija još nisu implementirani.
+Laravel 13 instalira se Composerom (MIT licenca, točna verzija u lockfileu). PHPUnit provjerava odgovore i greške, uz transakcijske DB i stvarne HTTP testove. Registracija koristi Laravelovu validaciju i Query Builder. Prijava i provjere pristupa slijede u fazi 3.
 
-## Lokalno okruženje — faza 1
+## Lokalni razvoj na Windowsu
+
+Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend/public/`. PHP i DBeaver koriste istu instancu MySQL-a na 127.0.0.1:3306. Laravel čita pristupne podatke i ključ iz `backend/.env`. Angularov razvojni poslužitelj sluša na portu 4200. [Instalacija i pokretanje](../README.md)
+
+## Docker Compose (CI i ranije razvojno okruženje)
 - `compose.yaml`: servis `web` gradi se iz `backend/docker/php/Dockerfile`, servis `db` koristi službenu sliku `mysql:8.4`.
 - Build kontekst je `./backend`, a samo `./backend` montira se u `/var/www/html`; frontend i dokumentacija nisu dio backend kontejnera. Putanje unutar kontejnera ostaju relativne backend korijenu.
 - Web koristi `php:8.4-apache`, Composer 2, dodanu ekstenziju `pdo_mysql` i `unzip` za instalaciju Composer paketa. Razvojni formatter `php-cs-fixer/shim` koristi PSR-12; nije runtime ovisnost aplikacije. Slike su vezane uz verzijsku granu; točne dobivene zakrpe evidentirati nakon pokretanja.
 - Samo `backend/public/` poslužuje se pregledniku, na `127.0.0.1:8080`. Pristup popisu datoteka je isključen. Apache `FallbackResource /index.php` šalje nepostojeće putanje PHP usmjeravanju; stvarne javne resurse poslužuje normalno.
 - Za lokalni pregled u DBeaveru baza je dostupna na `127.0.0.1:3307` (podesivo kroz `DB_FORWARD_PORT`). Port nije vezan na javna mrežna sučelja. Unutar Dockera aplikacija i dalje koristi `db:3306`. Podaci su u trajnom volumenu `db-data`; koristi se zaseban DB račun, ne root.
 - Korijenski `.env` ostaje lokalna Compose konfiguracija; Compose prosljeđuje DB varijable procesu. Laravel ih čita kroz `env()` u konfiguraciji. Lokalni `backend/.env` sadrži `APP_KEY`, generiran jednom kroz Artisan; oba primjera `.env.example` nemaju tajne. Laravel učitava svoju dotenv podršku; ključ se ne ispisuje ni verzionira.
-- PHP/Composer/MySQL ne instaliraju se posebno na Windows; radi se kroz Docker naredbe iz README-a.
+- CI pokreće Composer i provjere unutar kontejnera.
 
 ## Baza i vlasništvo
 Izvor stvarne sheme je `backend/database/schema.sql`: deset aplikacijskih tablica i tehnička tablica `schema_versions`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne/strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj nije zapis u tablici uloga.
@@ -153,6 +157,8 @@ Korisnik je 2026-10-24 potvrdio električna vozila, model troškova/podsjetnika,
 Električna vozila uključena su, LPG i hibridna vozila nisu dio početnog modela. Jedinica količine izvodi se iz vrste energije (`electricity` znači kWh, ostalo litre); količine različitih jedinica ne zbrajaju se. Trenutačna kilometraža bit će maksimum početne i zabilježene kilometraže iz evidencija; podsjetnik nije očitanje kilometraže. Provjeru vremenskog redoslijeda/ispravaka povijesnih očitanja i prag "uskoro" razraditi uz CRUD i dashboard. Međutablična i vremenska pravila ne može zamijeniti CHECK pojedinog retka.
 
 ### Početne rute — nakon prijelaza na Laravel
+
+Za ručno isprobavanje trenutačnih ruta lokalni Laravel poslužuje [Swagger UI](../README.md#trying-the-api-in-swagger-ui) iz [OpenAPI specifikacije](../backend/resources/api-docs/openapi.yaml).
 | Metoda / putanja | Odgovor |
 | --- | --- |
 | `GET /` | 200, JSON `{"data":{"name":"AutoDnevnik API"}}`; Angular je zasebno na portu 4200 |
@@ -162,7 +168,36 @@ Električna vozila uključena su, LPG i hibridna vozila nisu dio početnog model
 | Druga metoda poznate rute | 405, JSON greška `method_not_allowed`, `Allow: GET, HEAD` |
 | Nepoznata putanja | 404, JSON greška `not_found` |
 
-Ovo je samo tehnički temelj API-ja. Rute vijesti i vozila, prijava, autorizacija, validacija unosa i JSON Schema nisu gotove ovom fazom. JSON tijela ne izlažu konfiguraciju, verzije, tablice ni PDO detalje; detalji nastale greške u ovoj fazi svode se na klasu iznimke u internom logu.
+JSON tijela ne izlažu konfiguraciju, verzije, tablice ni PDO detalje.
+
+### Registracija
+
+| Metoda i putanja | Zahtjev i odgovor |
+| --- | --- |
+| `GET /api/v1/auth/csrf` | Javno. Vraća `204` bez tijela te postavlja sesijski kolačić `autodnevnik_session` i `XSRF-TOKEN`. |
+| `POST /api/v1/auth/register` | Javno, uz Laravelovu CSRF provjeru. Prima JSON s `name`, `email`, `password` i `password_confirmation`. Vraća `201` s `data.id`, `data.name` i `data.email`. Pogreška validacije je `422` s `error.code`, `error.message` i `error.fields`. Neuspjela CSRF provjera je `419` s kodom `csrf_token_mismatch`. Neočekivani kvar vraća generički `500`. |
+
+`Registration` vodi obrazac i prikazuje ishod. Poziva `AuthService`, koji prvo traži CSRF kolačiće pa šalje registraciju. `HttpClient` šalje vrijednost kolačića `XSRF-TOKEN` u zaglavlju `X-XSRF-TOKEN`. Laravelova grupa `web` na rutama računa pokreće sesiju i provjerava zahtjev. Sesijski kolačić ima oznaku `HttpOnly`.
+
+`RegistrationRequest` provjerava ime do 100 znakova, valjan i jedinstven e-mail do 254 znaka te lozinku od najmanje 12 znakova i najviše 72 bajta koja se podudara s potvrdom. `RegistrationService` dohvaća ulogu `user`, sprema hash u `users.password_hash` i koristi Laravelov Query Builder za upis. Baza osigurava jedinstvenost e-maila i pri istodobnim upisima. `RegistrationController` oblikuje JSON odgovor i pretvara sukob e-maila pri upisu u istu pogrešku validacije. Nakon potvrde stvaranja računa obrazac nudi poveznicu na prijavu.
+
+### Korisnička sesija i profil
+
+| Metoda i putanja | Pristup, unos i odgovor |
+| --- | --- |
+| `POST /api/v1/auth/login` | Javno uz CSRF. Prima `email` i `password`. Vraća `200` s profilom i obnovljenom sesijom. Pogrešni podaci, nepostojeći i neaktivni računi vraćaju `401` s kodom `invalid_credentials`. Ograničenje je 10 zahtjeva po IP adresi u minuti (`429` uz `Retry-After`). |
+| `GET /api/v1/auth/me` | Aktivni prijavljeni račun. Vraća `200` s vlastitim profilom. |
+| `PATCH /api/v1/auth/me` | Aktivni prijavljeni račun uz CSRF. Prima `name` i `email` kao u registraciji uz dopušten trenutačni e-mail. Vraća `200` s ažuriranim profilom. |
+| `PATCH /api/v1/auth/password` | Aktivni prijavljeni račun uz CSRF. Prima `current_password`, `password` i `password_confirmation`. Nova lozinka koristi pravila registracije. Vraća `204` i obnavlja trenutačnu sesiju. Pogrešna trenutačna lozinka vraća `422` uz polje `current_password`. |
+| `POST /api/v1/auth/logout` | Aktivni prijavljeni račun uz CSRF. Poništava sesiju, obnavlja CSRF token i vraća `204`. |
+
+Profil je `data` s poljima `id`, `name`, `email` i `role` (`user`, `editor`, `admin`). Račun za profil i lozinku određuje se isključivo iz sesije. Bez prijave zaštićena ruta vraća `401` (`unauthenticated`). Neaktivan račun dobiva `403` (`account_inactive`) i otvorena sesija se poništava. Nedopuštena uloga vraća `403` (`forbidden`). Neuspjela CSRF provjera vraća `419`, nevaljani ulazi `422`, a neočekivani kvar `500` u postojećem JSON formatu.
+
+`Login` i `Profile` vode obrasce i prikaz. Svaki upis kroz `AuthService` počinje pozivom na `/auth/csrf`. Angular šalje kolačiće na isto porijeklo i dodaje zaglavlje `X-XSRF-TOKEN`. Laravelova CSRF zaštita prihvaća zahtjev s oznakom preglednika `Sec-Fetch-Site: same-origin` ili provjerava token.
+
+Laravelov sesijski guard pri prijavi provjerava hash iz postojećeg stupca `users.password_hash` i mijenja identifikator sesije. Na zaštićenim rutama `EnsureAccountAccess` provjerava zapis korisnika iz sesije i dopuštene uloge rute. `AccountController` prima validirani unos iz klasa `FormRequest` i poziva `AccountService`. Promjena lozinke zaključava redak računa tijekom provjere trenutačne i upisa nove lozinke. Promjena lozinke i odjava upravljaju trenutačnom sesijom na uređaju s kojeg je radnja pokrenuta.
+
+`VehiclePolicy::access` uspoređuje ID aktivnog korisnika s `vehicles.owner_id` i vrijedi za sve tri uloge. U fazi 3.5 pojedinačne rute vozila primjenjuju taj policy, a upit za popis vozila filtrira po ID-u vlasnika.
 
 ### Provjere faze 2
 - Instalacija sheme prvo provjerena u novoj izoliranoj bazi, zatim primijenjena na razvojnu bazu. Privremena baza i njezine dodijeljene ovlasti uklonjene su nakon provjera.
@@ -181,7 +216,7 @@ Stvarni javni primjer iz dokumentacije, `/vehicles/DecodeVinValues/5UXWX7C5*BA?f
 Ne obećavamo potpunu pokrivenost hrvatskih/europskih vozila. Ručni unos ostaje dostupan. Prije faze 6 ponoviti provjeru dostupnosti i reprezentativnih VIN-ova; drugog pružatelja uvoditi tek ako se pokaže potrebnim, uz dokumentiranu zamjenu.
 
 ## Otvorene odluke
-- Detalji API ugovora i implementacija sesijske autentifikacije.
+- Ugovori za preostale module, uključujući rute vozila i CMS-a.
 - Provjera pokrivenosti odabranog VIN servisa prije integracije.
 - Validacija povijesnih očitanja i detalji prikaza podsjetnika/obračuna statistike kroz budući API.
 - Okruženje završne predaje.

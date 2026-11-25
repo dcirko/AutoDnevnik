@@ -1,0 +1,98 @@
+.account-card {
+  width: min(100%, 29rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #dce3eb;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+form + form,
+form + .account-actions {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #dce3eb;
+}
+
+fieldset {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+input,
+button {
+  min-height: 2.85rem;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8492a4;
+  color: inherit;
+}
+
+input[aria-invalid='true'] {
+  border-color: #aa2929;
+}
+
+button {
+  margin-top: 0.25rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: #20563e;
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.hint,
+.field .error {
+  font-size: 0.875rem;
+}
+
+.hint {
+  color: #4b586b;
+}
+
+.error {
+  color: #a12020;
+}
+
+.error:empty {
+  display: none;
+}
+
+.success {
+  margin: 0;
+  color: #20563e;
+}

@@ -1,0 +1,398 @@
+openapi: 3.0.3
+info:
+  title: AutoDnevnik API
+  version: '1'
+  description: Lokalna dokumentacija za isprobavanje AutoDnevnikova REST API-ja.
+servers:
+  - url: /
+tags:
+  - name: Sustav
+  - name: Računi
+paths:
+  /:
+    get:
+      tags: [Sustav]
+      summary: Dohvati naziv servisa
+      responses:
+        '200':
+          description: Naziv API-ja.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [name]
+                    properties:
+                      name:
+                        type: string
+                        example: AutoDnevnik API
+  /api/v1/health:
+    get:
+      tags: [Sustav]
+      summary: Provjeri pristup bazi
+      responses:
+        '200':
+          description: Laravel može pročitati tablicu uloga.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    properties:
+                      status:
+                        type: string
+                        enum: [ok]
+        '503':
+          description: Baza je trenutačno nedostupna.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: service_unavailable
+                  message: Usluga trenutačno nije dostupna.
+  /api/v1/auth/csrf:
+    get:
+      tags: [Računi]
+      summary: Pripremi CSRF kolačiće
+      description: Pokreni ovaj zahtjev prije prvog upisa. Swagger UI preuzima XSRF-TOKEN iz preglednika i šalje ga u zaglavlju X-XSRF-TOKEN.
+      responses:
+        '204':
+          description: Prazan odgovor uz kolačiće autodnevnik_session i XSRF-TOKEN.
+  /api/v1/auth/register:
+    post:
+      tags: [Računi]
+      summary: Registriraj račun
+      description: Stvara običan korisnički račun. U Swagger UI-ju prvo izvrši GET /api/v1/auth/csrf pa za svaki novi račun upiši jedinstveni testni e-mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  format: password
+                  minLength: 12
+                  description: Najviše 72 bajta, bez nul-znaka.
+                password_confirmation:
+                  type: string
+                  format: password
+                  description: Mora odgovarati lozinci.
+            example:
+              name: Swagger test
+              email: swagger-test@example.test
+              password: SamoZaLokalniTest123
+              password_confirmation: SamoZaLokalniTest123
+      responses:
+        '201':
+          description: Račun je stvoren.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, name, email]
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+        '419':
+          description: CSRF token nedostaje ili nije valjan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: csrf_token_mismatch
+                  message: Sesija obrasca je istekla. Pokušaj ponovno.
+        '422':
+          description: Nevaljan unos ili zauzet e-mail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: validation_failed
+                  message: Provjeri označena polja.
+                  fields:
+                    email: [Unesi ispravnu e-mail adresu.]
+        '500':
+          description: Neočekivana pogreška pri obradi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/login:
+    post:
+      tags: [Računi]
+      summary: Prijavi se
+      description: Swagger UI šalje CSRF token iz preglednikova kolačića. Ako kolačić nedostaje, prvo izvrši GET /api/v1/auth/csrf.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/AccountProfile'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/LoginLimit'
+        '500':
+          $ref: '#/components/responses/AccountError'
+  /api/v1/auth/me:
+    get:
+      tags: [Računi]
+      summary: Dohvati vlastiti profil
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AccountProfile'
+        '401':
+          $ref: '#/components/responses/SignInRequired'
+        '403':
+          $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountError'
+    patch:
+      tags: [Računi]
+      summary: Uredi vlastiti profil
+      description: Swagger UI šalje CSRF token iz preglednikova kolačića. Ako kolačić nedostaje, prvo izvrši GET /api/v1/auth/csrf.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/AccountProfile'
+        '401':
+          $ref: '#/components/responses/SignInRequired'
+        '403':
+          $ref: '#/components/responses/AccountForbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/AccountError'
+  /api/v1/auth/password:
+    patch:
+      tags: [Računi]
+      summary: Promijeni vlastitu lozinku
+      description: Swagger UI šalje CSRF token iz preglednikova kolačića. Ako kolačić nedostaje, prvo izvrši GET /api/v1/auth/csrf.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/PasswordChanged'
+        '401':
+          $ref: '#/components/responses/SignInRequired'
+        '403':
+          $ref: '#/components/responses/AccountForbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/AccountError'
+  /api/v1/auth/logout:
+    post:
+      tags: [Računi]
+      summary: Odjavi se
+      description: Swagger UI šalje CSRF token iz preglednikova kolačića. Ako kolačić nedostaje, prvo izvrši GET /api/v1/auth/csrf.
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          $ref: '#/components/responses/SignedOut'
+        '401':
+          $ref: '#/components/responses/SignInRequired'
+        '403':
+          $ref: '#/components/responses/AccountForbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '500':
+          $ref: '#/components/responses/AccountError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: autodnevnik_session
+      description: Kolačić postavlja Laravel pri prijavi i preglednik ga šalje automatski.
+  responses:
+    AccountProfile:
+      description: Vlastiti profil i trenutačna uloga.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProfileResponse'
+    InvalidCredentials:
+      description: E-mail ili lozinka nisu ispravni, odnosno račun nije dostupan za prijavu (`invalid_credentials`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SignInRequired:
+      description: Zahtjev traži prijavu (`unauthenticated`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AccountForbidden:
+      description: Račun je deaktiviran i sesija poništena (`account_inactive`) ili uloga nema pristup (`forbidden`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    CsrfMismatch:
+      description: CSRF token nedostaje ili nije valjan (`csrf_token_mismatch`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationFailed:
+      description: Nevaljan unos (`validation_failed`). Detalji su u polju `error.fields`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    LoginLimit:
+      description: Prekoračeno je 10 zahtjeva u minuti po IP adresi (`too_many_requests`).
+      headers:
+        Retry-After:
+          description: Broj sekundi do sljedećeg pokušaja.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AccountError:
+      description: Neočekivana pogreška pri obradi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PasswordChanged:
+      description: Lozinka je promijenjena i trenutačna sesija je obnovljena.
+    SignedOut:
+      description: Sesija je poništena i CSRF token je obnovljen.
+  schemas:
+    ProfileInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          description: Najviše 72 bajta, bez nul-znaka.
+    PasswordChangeInput:
+      type: object
+      required: [current_password, password, password_confirmation]
+      properties:
+        current_password:
+          type: string
+          format: password
+          description: Trenutačna lozinka računa, do 72 bajta i bez nul-znaka.
+        password:
+          type: string
+          format: password
+          minLength: 12
+          description: Najviše 72 bajta, bez nul-znaka.
+        password_confirmation:
+          type: string
+          format: password
+          description: Mora odgovarati novoj lozinci.
+    ProfileResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/ProfileInput'
+            - type: object
+              required: [id, role]
+              properties:
+                id:
+                  type: integer
+                role:
+                  type: string
+                  enum: [user, editor, admin]
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string

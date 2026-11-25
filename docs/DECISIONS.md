@@ -149,3 +149,21 @@ Ovo su zahtjevi dostavljenih izvora, a ne novi korisnikovi tehnički odabiri:
 - **Konfiguracija:** korijenski `.env` ostaje Compose konfiguracija s DB vjerodajnicama. `backend/.env` sadrži lokalni Laravel `APP_KEY` i ne verzionira se. Ključ se generira jednom i ne mijenja pri svakom pokretanju. Laravel i DB veza koriste UTC, a prikaz lokalnog vremena ostaje Europe/Zagreb.
 - **Ovisnosti:** Composer lockfile bilježi Laravel i tranzitivne biblioteke; PHPUnit (BSD-3-Clause) dodan je za provjere odgovora i skrivanja internih grešaka. Postojeći DB i HTTP testovi ostaju.
 - **Izvori:** [Laravel 13 podrška i PHP kompatibilnost](https://laravel.com/framework/docs/releases), [deployment i preduvjeti](https://laravel.com/framework/docs/deployment), [migracije](https://laravel.com/framework/docs/migrations).
+
+## D-021 — Lokalni razvoj na Windowsu
+
+Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prema izboru autora. DBeaver koristi lokalni port 3306. Ranije Docker okruženje ima zasebnu bazu na portu 3307, a GitHub Actions nastavlja koristiti Compose. [Upute za pokretanje](../README.md)
+
+## D-022 — Lokalni Swagger UI
+
+- **Datum** 2026-11-25.
+- **Odluka** Laravel poslužuje Swagger UI na `/api-docs` samo u okruženju `local`. Službeni paket `swagger-api/swagger-ui` (Apache-2.0) zaključan je kao razvojna Composer ovisnost. Datoteke se poslužuju s istog poslužitelja kao API.
+- **Ugovor** OpenAPI zapis održava se uz izmjene ruta. Zasebna specifikacija omogućuje opis projektnog JSON ugovora i kolačića bez dodavanja anotacija u kontrolere.
+- [Swagger UI paket](https://packagist.org/packages/swagger-api/swagger-ui)
+
+## D-023 — Sesija i pristup korisničkom računu
+
+- **Datum** 2026-11-25.
+- **Odluka** Laravelov sesijski guard koristi postojeći `users.password_hash`. Zaštićeni zahtjev učitava trenutačnu aktivnost i ulogu iz baze. Odjava poništava trenutačnu sesiju, a promjena lozinke obnavlja njezin identifikator i CSRF token.
+- **Ugovor** Profil izlaže ime, e-mail, ID i oznaku uloge. Ime i e-mail mogu se urediti samo za račun iz sesije. Promjena lozinke traži trenutačnu lozinku, a prijava je ograničena na 10 zahtjeva po IP adresi u minuti.
+- **Vlasništvo** Policy za vozila provjerava aktivnost i vlasnika. Sve tri uloge podliježu istom pravilu. Primjena na HTTP rute i popis vozila slijedi uz vozila u fazi 3.5.

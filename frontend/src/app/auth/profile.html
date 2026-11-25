@@ -1,0 +1,132 @@
+<section class="account-card" aria-labelledby="profile-title">
+  <h1 id="profile-title">Moj profil</h1>
+
+  @if (loading()) {
+    <p role="status">Učitavanje profila…</p>
+  } @else if (profile(); as account) {
+    <p>Uloga: {{ roleNames[account.role] }}</p>
+    @if (success()) {
+      <p class="success" role="status">{{ success() }}</p>
+    }
+
+    <form
+      [formGroup]="profileForm"
+      (ngSubmit)="saveProfile()"
+      aria-labelledby="account-details-title"
+    >
+      <h2 id="account-details-title">Podaci računa</h2>
+      @let profileError = errorSource() === 'profile' ? error() : null;
+      @if (profileError) {
+        <p class="error" role="alert">{{ profileError.message }}</p>
+      }
+      <fieldset [disabled]="pending() !== null">
+        <div class="field">
+          <label for="profile-name">Ime</label>
+          <input
+            id="profile-name"
+            formControlName="name"
+            autocomplete="name"
+            required
+            maxlength="100"
+            [attr.aria-invalid]="profileError?.fields?.['name'] ? 'true' : null"
+            aria-describedby="profile-name-error"
+          />
+          <span id="profile-name-error" class="error">{{ profileError?.fields?.['name'] }}</span>
+        </div>
+        <div class="field">
+          <label for="profile-email">E-mail adresa</label>
+          <input
+            id="profile-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            required
+            maxlength="254"
+            [attr.aria-invalid]="profileError?.fields?.['email'] ? 'true' : null"
+            aria-describedby="profile-email-error"
+          />
+          <span id="profile-email-error" class="error">{{ profileError?.fields?.['email'] }}</span>
+        </div>
+        <button type="submit">
+          {{ pending() === 'profile' ? 'Spremanje…' : 'Spremi profil' }}
+        </button>
+      </fieldset>
+    </form>
+
+    <form
+      [formGroup]="passwordForm"
+      (ngSubmit)="changePassword()"
+      aria-labelledby="change-password-title"
+    >
+      <h2 id="change-password-title">Promjena lozinke</h2>
+      @let passwordError = errorSource() === 'password' ? error() : null;
+      @if (passwordError) {
+        <p class="error" role="alert">{{ passwordError.message }}</p>
+      }
+      <fieldset [disabled]="pending() !== null">
+        <div class="field">
+          <label for="current-password">Trenutačna lozinka</label>
+          <input
+            id="current-password"
+            type="password"
+            formControlName="current_password"
+            autocomplete="current-password"
+            required
+            [attr.aria-invalid]="passwordError?.fields?.['current_password'] ? 'true' : null"
+            aria-describedby="current-password-error"
+          />
+          <span id="current-password-error" class="error">{{
+            passwordError?.fields?.['current_password']
+          }}</span>
+        </div>
+        <div class="field">
+          <label for="new-password">Nova lozinka</label>
+          <input
+            id="new-password"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            required
+            [attr.aria-invalid]="passwordError?.fields?.['password'] ? 'true' : null"
+            aria-describedby="new-password-hint new-password-error"
+          />
+          <span id="new-password-hint" class="hint">Najmanje 12 znakova.</span>
+          <span id="new-password-error" class="error">{{
+            passwordError?.fields?.['password']
+          }}</span>
+        </div>
+        <div class="field">
+          <label for="confirm-password">Potvrdi novu lozinku</label>
+          <input
+            id="confirm-password"
+            type="password"
+            formControlName="password_confirmation"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+        <button type="submit">
+          {{ pending() === 'password' ? 'Spremanje…' : 'Promijeni lozinku' }}
+        </button>
+      </fieldset>
+    </form>
+
+    <div class="account-actions">
+      @if (errorSource() === 'logout' && error()) {
+        <p class="error" role="alert">{{ error()?.message }}</p>
+      }
+      <button type="button" [disabled]="pending() !== null" (click)="logout()">
+        {{ pending() === 'logout' ? 'Odjavljivanje…' : 'Odjavi se' }}
+      </button>
+    </div>
+  } @else {
+    @if (error(); as failure) {
+      <p class="error" role="alert">{{ failure.message }}</p>
+    }
+    @if (signInRequired()) {
+      <a routerLink="/prijava">Prijavi se</a>
+    } @else {
+      <button type="button" (click)="loadProfile()">Pokušaj ponovno</button>
+    }
+  }
+</section>

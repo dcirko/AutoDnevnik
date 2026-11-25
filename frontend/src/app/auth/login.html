@@ -1,0 +1,39 @@
+<section class="account-card" aria-labelledby="login-title">
+  <h1 id="login-title">Prijava</h1>
+  <form [formGroup]="form" (ngSubmit)="login()">
+    @if (error(); as details) {
+      <p class="error" role="alert">{{ details.message }}</p>
+    }
+    <fieldset [disabled]="pending()">
+      <div class="field">
+        <label for="login-email">E-mail adresa</label>
+        <input
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          required
+          maxlength="254"
+          [attr.aria-invalid]="error()?.fields?.['email'] ? 'true' : null"
+          aria-describedby="login-email-error"
+        />
+        <span id="login-email-error" class="error">{{ error()?.fields?.['email'] }}</span>
+      </div>
+      <div class="field">
+        <label for="login-password">Lozinka</label>
+        <input
+          id="login-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          required
+          [attr.aria-invalid]="error()?.fields?.['password'] ? 'true' : null"
+          aria-describedby="login-password-error"
+        />
+        <span id="login-password-error" class="error">{{ error()?.fields?.['password'] }}</span>
+      </div>
+      <button type="submit">{{ pending() ? 'Prijavljivanje…' : 'Prijavi se' }}</button>
+    </fieldset>
+  </form>
+  <p><a routerLink="/registracija">Izradi račun</a></p>
+</section>

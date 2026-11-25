@@ -30,7 +30,8 @@
     },
     "require-dev": {
         "php-cs-fixer/shim": "^3.95",
-        "phpunit/phpunit": "^12.5"
+        "phpunit/phpunit": "^12.5",
+        "swagger-api/swagger-ui": "^5.36"
     },
     "autoload-dev": {
         "psr-4": {"Tests\\": "tests/"}

@@ -4,16 +4,40 @@ AutoDnevnik is a vehicle ownership web app developed as an individual project fo
 
 ## Project status
 
-The initial MySQL schema, ER diagram, and synthetic demo data are available. The Laravel backend includes a database health endpoint and a migration that adopts the original schema. The Angular frontend is a starter application. Authentication, public articles, the CMS, and owner workflows are planned. The seminar is a separate deliverable. Course approval of the framework is listed as pending in the project notes.
+The initial MySQL schema, ER diagram, and synthetic demo data are available. The Laravel backend includes a database health endpoint and a migration that adopts the original schema. Angular uses the Laravel API for registration, sign-in, profile updates, password changes, and sign-out. Public articles, the CMS, and vehicle ownership workflows are planned. The seminar is a separate deliverable. Course approval of the framework is listed as pending in the project notes.
 
 ## Requirements
 
-- Docker Desktop with Linux containers and Docker Compose for the backend and database
+- PHP 8.4, Composer 2, Apache 2.4, and MySQL 8.4 for native development, or Docker Compose with Linux containers
 - Node.js 24 LTS (24.15.0 or later) and npm for the frontend
 - The containers provide PHP 8.4, Laravel 13, Apache 2.4, Composer 2, and MySQL 8.4
 - The frontend uses Angular 22 and TypeScript. No global Angular CLI installation is needed.
 
-## Backend setup on Windows
+## Native backend setup on Windows
+
+1. Install PHP 8.4 x64 Thread Safe, Composer 2, Apache 2.4 x64, and MySQL Community Server 8.4. Add PHP and Composer to your PATH. In `php.ini`, set `extension_dir` and enable `pdo_mysql`, `curl`, `mbstring`, `openssl`, `fileinfo`, and `zip`.
+2. Configure MySQL as the `MySQL84` Windows service on port 3306. Create the `autodnevnik` database with `utf8mb4_0900_ai_ci` and a local application user with privileges on that database. Use your own local password.
+3. In Apache's `conf/httpd.conf`, listen on `127.0.0.1:8080` and set `DocumentRoot` to this checkout's `backend/public` directory. Load the PHP module with `LoadModule php_module "C:/php/php8apache2_4.dll"`, set `PHPIniDir` to the PHP directory, and add `SetHandler application/x-httpd-php` in a `<FilesMatch "\.php$">` block. Set `DirectoryIndex index.php`. In the directory block for `backend/public`, set `Options -Indexes`, `AllowOverride None`, `Require all granted`, and `FallbackResource /index.php`. Deny access to dotfiles with `Require all denied` in a `<FilesMatch "^\.">` block. Disable the default CGI script alias. Run `httpd.exe -t` with your Apache configuration to check it.
+4. In `backend/`, prepare the directories, copy the sample configuration if needed, and install the dependencies.
+
+```powershell
+New-Item -ItemType Directory -Force -Path 'bootstrap/cache','storage/logs','storage/framework/cache/data','storage/framework/sessions','storage/framework/views' | Out-Null
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+composer install
+composer check-platform-reqs
+```
+
+Set `APP_ENV=local`, `APP_URL=http://127.0.0.1:8080`, `DB_HOST=127.0.0.1`, and `DB_PORT=3306` in `backend/.env`, along with the database name, username, and password. Generate a Laravel key with `php artisan key:generate` if `APP_KEY` is empty. Run `composer db:install` and check the result with `php artisan migrate:status`. Use `composer db:seed` if you need synthetic demo data.
+
+Check MySQL with `Get-Service MySQL84`. If needed, start it with `Start-Service MySQL84` from an administrator PowerShell. Start Apache if port 8080 is free.
+
+```powershell
+& 'C:\Apache\Apache24\bin\httpd.exe' -d 'C:/Apache/Apache24'
+```
+
+Open the [database health endpoint](http://127.0.0.1:8080/api/v1/health) and check for `{"data":{"status":"ok"}}`. For DBeaver, connect to `127.0.0.1:3306` with the credentials in `backend/.env`. Docker's port 3307 points to a separate database.
+
+## Docker backend setup
 
 Run the Compose commands from the repository root. Copy the sample environment only if you have no existing local configuration:
 
@@ -37,7 +61,7 @@ docker compose exec web composer db:install
 
 If backend/.env already exists with an empty APP_KEY, run the same key generation command once. Keep both environment files private. The database installer runs the Laravel migrations. It installs the initial SQL schema on an empty database or adopts a matching existing schema after checking its version, checksum, and tables. It rejects incomplete or unexpected schemas. The initial schema has no destructive rollback. Preserve existing data by avoiding migrate:fresh and migrate:refresh on a populated development database.
 
-Optionally run `docker compose exec web composer db:seed` for synthetic demo data. The seeder runs only in the local environment, skips an existing user dataset, and writes generated accounts to the ignored file `backend/storage/demo-accounts.json`. The login flow is planned for a later phase.
+Optionally run `docker compose exec web composer db:seed` for synthetic demo data. The seeder runs only in the local environment, skips an existing user dataset, and writes generated accounts to the ignored file `backend/storage/demo-accounts.json`.
 
 Open http://localhost:8080 for the API description and http://localhost:8080/api/v1/health for the database check. A healthy database returns `{"data":{"status":"ok"}}`. An unavailable or uninitialized database returns HTTP 503. Apache serves `backend/public/`. For a local MySQL client such as DBeaver, use host 127.0.0.1, port 3307, and the database name and application credentials from the root .env. Containers use db:3306.
 
@@ -49,7 +73,19 @@ npm ci
 npm start
 ```
 
-Open http://localhost:4200. Run `npm run build` in the frontend directory to write a production build to `frontend/dist/autodnevnik/browser/`. The development API proxy, Apache hosting for the production build, and same-origin Laravel sessions with CSRF protection are planned for integration.
+Open [registration](http://localhost:4200/registracija) or [sign-in](http://localhost:4200/prijava). The development server proxies `/api/v1/**` to `http://127.0.0.1:8080`. Run `npm run build` in the frontend directory to write a production build to `frontend/dist/autodnevnik/browser/`. Serve the production frontend and API on the same origin for Laravel session cookies and CSRF protection.
+
+## Trying the API in Swagger UI
+
+Install Composer development dependencies and run Laravel with `APP_ENV=local`. Open [Swagger UI](http://127.0.0.1:8080/api-docs).
+
+1. Use **Try it out** and **Execute** for `GET /api/v1/health` to check the database.
+2. Run `GET /api/v1/auth/csrf` to receive the session and CSRF cookies. Swagger UI adds the CSRF header to write requests on the same origin.
+3. Run `POST /api/v1/auth/register` with a unique test email. A new account returns `201` and a duplicate email returns `422`.
+4. Sign in with `POST /api/v1/auth/login` and view the profile with `GET /api/v1/auth/me`. Use the documented `PATCH` operations to update the test profile or password.
+5. Run `POST /api/v1/auth/logout`. It returns `204`, and the next profile request returns `401`.
+
+If a request returns `419`, run the CSRF endpoint again on the same origin. Update the [OpenAPI specification](backend/resources/api-docs/openapi.yaml) when API routes or their contracts change.
 
 ## Data model
 
@@ -59,7 +95,16 @@ See the [SQL schema](backend/database/schema.sql), [migrations](backend/database
 
 ## Development checks
 
-Run the backend commands from the repository root after installing the schema:
+For native Windows development, run these commands from `backend/` while Apache and MySQL are running.
+
+```powershell
+composer lint
+php vendor/bin/php-cs-fixer fix --dry-run --diff
+$env:TEST_BASE_URL = 'http://127.0.0.1:8080'
+composer test
+```
+
+For Docker, run the backend commands from the repository root after installing the schema.
 
 ```powershell
 docker compose exec web composer lint

@@ -21,8 +21,9 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Testovi i evidentirani rezultati provjere.
 
 ## Zahtjevi AutoDnevnika
-- [x] Odabran Angular/TypeScript i izrađen početni projekt u `frontend/`; poslovno sučelje i API integracija još nisu implementirani.
-- [ ] Registracija, prijava i odjava korisnika.
+- [x] Odabran Angular/TypeScript i izrađen projekt u `frontend/` s registracijom povezanom s Laravel API-jem.
+- [x] Registracija korisnika.
+- [x] Prijava i odjava korisnika.
 - [ ] Dodavanje, pregled, uređivanje i brisanje vlastitih vozila.
 - [ ] Evidencija servisa po vozilu.
 - [ ] Evidencija točenja goriva i kilometraže.
@@ -44,7 +45,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Sesije imaju sigurne postavke kolačića i regeneraciju identifikatora nakon prijave.
 - [ ] API na backendu provjerava prijavu, ulogu i vlasništvo nad resursom.
 - [ ] Korisnik ne može čitati ni mijenjati vozila i evidencije drugog korisnika.
-- [ ] Javna registracija ne omogućuje dodjelu povlaštene uloge.
+- [x] Javna registracija ne omogućuje dodjelu povlaštene uloge.
 - [ ] Tajne i pristupni podaci nisu u Git repozitoriju ni frontend kodu.
 - [ ] API ne izlaže interne greške, SQL ni osjetljive podatke.
 - [ ] Prijava i pozivi vanjskog API-ja imaju primjerenu zaštitu od zlouporabe.
@@ -70,7 +71,7 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [ ] Popis i detalj objavljenih vijesti; kategorije, pretraga naslova/sadržaja i straničenje.
 - [ ] Prikaz naslova, sažetka, sadržaja, kategorije, autora, datuma objave i slike ako postoji.
 - [ ] Podaci iz baze/API-ja, ne samo ručno upisani HTML primjeri.
-- [ ] Profil prijavljenog korisnika.
+- [x] Profil prijavljenog korisnika.
 - [ ] Razumljive oznake obrazaca, greške uz polja, poruke uspjeha, prazni rezultati i nedostupan servis.
 
 ### CMS i kategorije (odjeljak 5)
@@ -83,7 +84,7 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [ ] Zasebna administracija kategorija i definirano pravilo brisanja korištene kategorije.
 
 ### Korisnici i ovlasti (odjeljak 6)
-- [ ] Promjena vlastite lozinke i upravljanje vlastitim profilom.
+- [x] Promjena vlastite lozinke i upravljanje vlastitim profilom.
 - [ ] Urednik izrađuje i uređuje vlastite vijesti; ne smije mijenjati tuđe.
 - [ ] Administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
 - [ ] Administratorski pregled korisnika, promjena uloge i aktivacija/deaktivacija.
@@ -118,15 +119,15 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 ### Dopune sigurnosti (odjeljak 10)
 - [ ] Backend sanitizacija dopuštenog HTML-a iz uređivača vijesti.
 - [ ] Provjera vrste i veličine slika te onemogućeno izvršavanje prenesenih datoteka.
-- [ ] Siguran završetak sesije pri odjavi.
+- [x] Siguran završetak sesije pri odjavi.
 - [ ] HTTPS na javno dostupnoj instalaciji, ako se postavlja.
 - [ ] Ako se uvede XML obrada, spriječiti vanjske entitete i nedopuštene resurse.
 
 ## Minimalni scenariji provjere (odjeljak 13)
 Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere prava pristupa i poslovnih izračuna ciljano automatizirati.
 
-- [ ] Valjana/nevaljana registracija i već registriran e-mail.
-- [ ] Ispravna/pogrešna lozinka, odjava, promjena lozinke i deaktivacija otvorene sesije.
+- [x] Valjana/nevaljana registracija i već registriran e-mail.
+- [x] Ispravna/pogrešna lozinka, odjava, promjena lozinke i deaktivacija otvorene sesije.
 - [ ] Administracija bez prijave, urednik mijenja tuđu vijest, korisnik pokušava promijeniti vlastitu ulogu.
 - [ ] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
 - [ ] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.

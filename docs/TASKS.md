@@ -1,6 +1,29 @@
 # Zadaci i faze rada
 
-## Trenutačno stanje — 2026-10-25
+## Trenutačno stanje — 2026-11-25
+
+Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava s Laravelovom sesijom i dohvat trenutačnog korisnika.
+
+### Lokalno isprobavanje API-ja
+
+- [x] Dodati Swagger UI s trenutačnim rutama, primjerom registracije i pripremom CSRF kolačića. [Upute za Swagger UI](../README.md#trying-the-api-in-swagger-ui)
+- [x] U pregledniku potvrditi health `200`, pripremu CSRF-a `204` i validaciju praznog zahtjeva za registraciju `422`. PHPUnit provjerava dostupnost dokumentacije lokalno i odgovore `404` u produkcijskom okruženju.
+
+### Provjere razvoja nakon pregleda agentic-howto
+
+- [x] Dodati upute za kratke kontrolere, ugovor API-ja prije implementacije, regresijske testove i pregled diffa u dva prolaza. [Pravila razvoja](workflow.md)
+- [ ] Primijeniti pravila na prijavu i dohvat sesije. Prije implementacije zapisati ugovor. Pokriti valjanu prijavu, nevaljane podatke, neaktivan račun i dohvat bez sesije. Potvrditi stvarne kolačiće i prikaz greške preko Angularova proxyja.
+- [ ] Uvesti jednu ponovljivu frontend provjeru u CI. Početi testom registracijskog obrasca za uspjeh, pogreške validacije i povratak gumba iz stanja slanja. Provjeriti da CI prijavi neuspjeh kad očekivano ponašanje izostane.
+- [ ] Razdvojiti evidenciju provjera po sloju. Pokrenuti backend i frontend CI za isti commit, potvrditi da oba posla prolaze i provjeriti jesu li obavezni za spajanje na ciljnu granu.
+- [ ] Kod prvog privatnog CRUD-a dodati scenarije vlasnika i drugog korisnika za čitanje, izmjenu i brisanje. Potvrditi da odbijeni upis ostavlja zapis jednakim.
+- [ ] Nakon stabilizacije prijave dodati jedan test cijelog toka u pregledniku kroz Angular i Laravel. Prijava treba otvoriti zaštićenu stranicu, a odjava zatvoriti pristup.
+- [ ] Prije predaje reproducirati postavljanje na čistoj konfiguraciji i proći ključne tokove po ulogama. Zabilježiti rezultate, poznata ograničenja i referentni commit za demonstraciju.
+
+## Trenutačno stanje — 2026-11-24
+
+Lokalni Apache i PHP poslužuju Laravel na portu 8080. Početna migracija primijenjena je na MySQL84 na portu 3306 i provjeren je uspješan health odgovor. Postojeća Docker baza ostaje zasebna. Sljedeći razvojni zadatak je autentifikacija u fazi 3. [Pokretanje i provjere](../README.md)
+
+## Stanje nakon faze 2 — 2026-10-25
 Korisnik je odabrao Laravel backend uz Angular te zadržavanje postojećih Docker/Apache/MySQL servisa. Prijelaz i provjere opisani su u zadatku niže; raniji zapisi faza ostaju povijest rada. Odobrenje frameworka od nastavnika još nije potvrđeno.
 
 Faza 2: početna shema, ER dijagram, demonstracijski podaci, PHP struktura i provjere su dovršeni. Baza više nije prazna: postoji 10 aplikacijskih tablica i tablica verzije sheme. Korisnik je potvrdio električna vozila uz benzin/dizel, troškove bez dupliciranja, podsjetnike te pravila vlasništva i brisanja. Prijava, javne vijesti i privatni CRUD još nisu implementirani. Repo: https://github.com/dcirko/AutoDnevnik , grana `main`.
@@ -107,30 +130,56 @@ Provjera:
 - Stvarni rezultat provjera i eventualna ograničenja, upisati nakon rada.
 ```
 
-### Prvi mali zadatak faze 3: odjava postojeće sesije
-
-- Status: planirano.
-- Cilj: prijavljeni korisnik može prekinuti svoju sesiju.
-- Preduvjet: prethodno implementirani prijava, sesijski i CSRF mehanizam. Ovaj primjer nije nalog da se faza 3 implementira u sklopu postavljanja razvojnih alata.
-- Opseg: backend odjava i pripadajući Angular poziv/gumb.
-- Izvan opsega: odjava svih uređaja, promjena lozinke i pamćenje prijave.
-- Otvorena pitanja: prije implementacije potvrditi metodu, putanju, statuse i ponašanje kod već istekle sesije; zapisati ih u API ugovor.
-
-Kriteriji prihvaćanja:
-
-- [ ] Korisnik s valjanom sesijom i CSRF tokenom može se odjaviti.
-- [ ] Nakon odjave prethodna sesija više ne otvara zaštićene podatke.
-- [ ] Nevaljan CSRF token odbija zahtjev i ne prekida postojeću sesiju.
-- [ ] Angular nakon uspjeha prikazuje stanje odjavljenog korisnika; kod neuspjeha prikazuje grešku bez lažne potvrde odjave.
-
-Provjera: HTTP test uspješne odjave, ponovnog pristupa sa starom sesijom i nevaljanog CSRF tokena; ručno provjeriti gumb i prikaz greške u pregledniku. Rezultat još nije provjeren jer funkcionalnost nije implementirana.
-
 ## Next — faza 3
-- [ ] Implementirati registraciju, prijavu, odjavu, profil i promjenu lozinke sa sesijama i CSRF zaštitom.
-- [ ] Dodati provjere aktivnog računa, uloge i vlasništva pri svakom zaštićenom zahtjevu.
-- [ ] Izraditi responzivan javni dio u Angularu: početna/o projektu, vijesti i detalj s kategorijom, pretragom i straničenjem; povezati PHP API preko razvojnog proxyja.
-- [ ] Dodati osnovno upravljanje vlastitim vozilima kroz frontend i API.
+- [x] Implementirati prijavu, odjavu, profil i promjenu lozinke sa sesijama i CSRF zaštitom.
+- [x] Provjeravati prijavu, aktivnost, aktualnu ulogu i pristup vlastitom profilu na zaštićenim rutama računa. Pripremiti provjeru vlasništva za rute vozila.
+- [ ] Izraditi responzivan javni dio u Angularu: početna/o projektu, vijesti i detalj s kategorijom, pretragom i straničenjem.
+- [ ] Dodati osnovno upravljanje vlastitim vozilima kroz frontend i API. Primijeniti provjeru vlasništva na pojedinačne zapise i ograničiti popis na vlasnika.
 - [ ] Provjeriti uspješne/neuspješne tokove i ažurirati API dokumentaciju uz implementirane rute.
+
+### Faza 3.1 — razvojni proxy i registracija
+
+- Zadatak je dovršen.
+- Cilj je stvoriti korisnički račun kroz Angularov obrazac i Laravel API.
+- Opseg obuhvaća razvojni proxy, CSRF pripremu, validaciju i zapis u postojeću tablicu `users`.
+- Prijava, odjava, profil i promjena lozinke slijede u zasebnim zadacima.
+- Otvorenih pitanja za ovaj zadatak nema.
+
+- [x] `GET /api/v1/health` preko Angularova porta vraća odgovor API-ja.
+- [x] Registracija sprema običnog korisnika s hashiranom lozinkom. Nevaljana polja i postojeći e-mail vraćaju `422`.
+- [x] Registracijski obrazac pokazuje potvrdu uspješnog unosa ili grešku uz polje.
+- [x] Nevaljani CSRF token vraća `419`, a zahtjev s valjanim tokenom prolazi do validacije.
+
+Prošli su PHP provjera sintakse i formata, 8 PHPUnit testova s 33 tvrdnje, 20 provjera baze i 12 HTTP provjera te Angularova provjera formata i build. Lokalno su kroz razvojni proxy provjereni health i CSRF, a u pregledniku uspješna registracija, prazan obrazac i zauzeti e-mail. Račun stvoren za provjeru u pregledniku uklonjen je nakon testa.
+
+Ugovor registracije i pripreme CSRF-a opisan je u [arhitekturi](ARCHITECTURE.md#registracija).
+
+### Faza 3.2 — prijava, odjava, profil i lozinka
+
+- Status: dovršeno.
+- Cilj: korisnik se prijavljuje, uređuje ime i e-mail, mijenja lozinku i odjavljuje se iz svojeg računa.
+- Opseg: Angularovi obrasci, Laravelova sesija i CSRF, postojeća tablica `users` i lokalni OpenAPI.
+- Otvorenih pitanja za ovaj zadatak nema.
+
+- [x] Ispravna prijava obnavlja sesiju i otvara profil. Pogrešne vjerodajnice vraćaju `401`, nevaljan unos `422`, a prekoračenje broja pokušaja `429`.
+- [x] Profil potvrđuje spremljene podatke, prikazuje validacijske pogreške uz polja i odbija zauzeti e-mail.
+- [x] Promjena lozinke zahtijeva trenutačnu lozinku i potvrdu nove. Nakon promjene stara lozinka više ne prolazi pri prijavi.
+- [x] Odjava poništava staru sesiju i vraća korisnika na prijavu. Nevaljan CSRF token odbija zahtjev bez odjave.
+
+Prošli su PHP lint i provjera formata, 18 PHPUnit testova sa 142 tvrdnje, 20 provjera baze, 17 standardnih HTTP provjera, Angularova provjera formata i build. Kroz Angularov proxy provjereni su prijava, profil, promjena lozinke, odjava i CSRF sa stvarnim kolačićima. Nakon odjave stari sesijski kolačić dobiva `401`. Nevaljani CSRF pri pokušaju odjave vraća `419` i ostavlja postojeću sesiju aktivnom. U pregledniku su provjereni prijava tipkovnicom, pogrešna lozinka, spremanje i ponovno učitavanje profila, prikaz validacije promjene lozinke te odjava. Profil je pregledan na širinama 1280 i 390 px. Swagger UI prikazuje novih pet operacija. Privremeni testni račun uklonjen je nakon provjere. Prvi pokušaj pokretanja testova prije implementacije blokirao je pristup Composerovu autoloaderu u sandboxu.
+
+### Faza 3.3 — aktivnost računa, uloge i vlasništvo
+
+- Status: dovršeno za rute računa i provjeru vlasništva na razini policyja.
+- Cilj: zaštićeni zahtjevi koriste trenutačnu aktivnost i ulogu prijavljenog korisnika te provjeravaju pristup privatnim zapisima na backendu.
+- Opseg: middleware za provjeru pristupa, vlastiti profil iz sesije i Laravelov policy za vozila.
+- Otvorenih pitanja za ovaj zadatak nema.
+
+- [x] Zaštićene rute računa odbijaju anonimni pristup; otkrivanje neaktivnog računa poništava sesiju.
+- [x] Test ograničene rute potvrđuje da promjena uloge odmah mijenja dopuštenja otvorene sesije. Izmjena profila ne može promijeniti tuđi račun, ulogu ili aktivnost.
+- [x] Policy dopušta pristup vlasniku, a odbija tuđe vozilo za sve tri uloge. Povezivanje policyja s HTTP rutama vozila dio je faze 3.5.
+
+Scenariji su provjereni PHPUnitom. Ugovor je zapisan u [arhitekturi](ARCHITECTURE.md#korisnička-sesija-i-profil) i [OpenAPI specifikaciji](../backend/resources/api-docs/openapi.yaml).
 
 ## Faze prema profesorovu rasporedu
 Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne potvrđeni datumi; rokovi dolaze iz LMS-a. AutoDnevnik module uklapamo u iste faze. API uvodimo uz prve funkcionalnosti, a u 9.–10. tjednu dovršavamo njegov ugovor, dokumentaciju i provjere. Sigurnost i testiranje provodimo tijekom cijelog razvoja.
