@@ -1,5 +1,9 @@
 # Zadaci i faze rada
 
+## Trenutačno stanje — 2026-11-28
+
+Faza 3 je dovršena. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Opis provjera vozila nalazi se u [fazi 3.5](#faza-35--vlastita-vozila).
+
 ## Trenutačno stanje — 2026-11-25
 
 Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava s Laravelovom sesijom i dohvat trenutačnog korisnika.
@@ -19,7 +23,7 @@ Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava 
 - [x] Dodati upute za kratke kontrolere, ugovor API-ja prije implementacije, regresijske testove i pregled diffa u dva prolaza. [Pravila razvoja](workflow.md)
 - [x] Dokumentirati ugovor prijave i dohvata sesije. Pokriti valjanu prijavu, nevaljane podatke, neaktivan račun i dohvat bez sesije. Stvarni kolačići i prikaz grešaka kroz proxy opisani su u fazi 3.2.
 - [x] Dodati ponovljivu frontend provjeru registracijskog obrasca u CI. Provjera pokriva potvrdu, pogrešku uz polje i povratak gumba iz stanja slanja. Privremena provjera s izostavljenom potvrdom vratila je neuspjeh na očekivanoj tvrdnji.
-- [ ] Razdvojiti evidenciju provjera po sloju. Pokrenuti backend i frontend CI za isti commit, potvrditi da oba posla prolaze i provjeriti jesu li obavezni za spajanje na ciljnu granu.
+- [x] Razdvojiti provjere po sloju. Frontend i Backend poslovi prošli su na istom commitu `0876030`. GitHub API za `main` vraća `protected: false` i nema aktivnih pravila grane. [GitHub Actions](https://github.com/dcirko/AutoDnevnik/actions/runs/46196915066)
 - [x] Kod prvog privatnog CRUD-a dodati scenarije vlasnika i drugog korisnika za čitanje, izmjenu i brisanje. Potvrditi da odbijeni upis ostavlja zapis jednakim.
 - [x] Provjeriti u pregledniku prijavu, pristup vozilima i odjavu kroz Angularov proxy i Laravel na izoliranoj bazi.
 - [ ] Prije predaje reproducirati postavljanje na čistoj konfiguraciji i proći ključne tokove po ulogama. Zabilježiti rezultate, poznata ograničenja i referentni commit za demonstraciju.
@@ -203,6 +207,7 @@ Scenariji su provjereni PHPUnitom. Ugovor je zapisan u [arhitekturi](ARCHITECTUR
 - Brisanje obuhvaća energetske zapise, servise, troškove i podsjetnike. Promjena pogona se odbija ako vozilo ima energetske zapise.
 - Pet PHPUnit testova prije implementacije palo je na nepostojećim rutama. Nakon implementacije i regresijskih ispravaka prošli su 27 PHPUnit testova s 284 tvrdnje, 20 provjera baze i 27 HTTP provjera. Otkriveni su i ispravljeni prihvat parametara iz URL-a u PATCH-u te redoslijed CSRF provjere i pristupa.
 - Prošli su provjera PHP sintakse i formata, Angularov Prettier i produkcijski build te dva preglednička testa registracije. Playwright je s pravom sesijom i svježe migriranom MySQL bazom provjerio prijavu, izlaz, unos, izmjenu i brisanje vozila, pogrešku uz polje i ponovni pokušaj nakon simuliranog kvara. Test je provjerio prikaze na 1280 i 320 px, kretanje tipkovnicom i zatvaranje potvrde brisanja tipkom Escape.
+- Prvo CI izvođenje pokazalo je razliku u rezultatu scenarija pogrešne lozinke. Scenarij sada čeka prikaz prijave i vrijednosti polja te provjerava poslani JSON i status. Ponovljeni CI prošao je. Završna provjera poruke koristi stanje obrasca i prolazi lokalno.
 - [Ugovor vozila](ARCHITECTURE.md#vlastita-vozila) · [OpenAPI](../backend/resources/api-docs/openapi.yaml)
 
 ## Faze prema profesorovu rasporedu
@@ -270,8 +275,9 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 - Provjeravati validaciju, ovlasti, tuđe resurse i greške uz svaku funkcionalnost.
 - Proučiti korišteni i generirani kod kako bi korisnik mogao objasniti rješenje.
 
-## Sljedeći konkretan korak
-Nakon faze 2 slijedi faza 3. Početi autentifikacijom i provjerama pristupa prije privatnog CRUD-a, zatim javnim vijestima i vozilima. Točan LMS datum još provjeriti; seminar ostaje zaseban i ne blokira razvoj aplikacije.
+## Obuhvat završetka faze 3
+
+Faza obuhvaća javni dio, račune, vlastita vozila i provjere tih tokova. Točan LMS datum i provjere čiste instalacije za predaju ostaju u planu završne pripreme.
 
 ## Zasebno od projekta — seminar
 - [x] Tema: „Usporedba REST i SOAP web servisa u modernim web aplikacijama“.

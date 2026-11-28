@@ -1,11 +1,11 @@
 # Arhitektura
 
 ## Status
-U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i PHP ulazna točka s provjerom pristupa bazi. Korisnik je 2026-10-25 odabrao Laravel 13 umjesto vlastitog PHP usmjeravanja (D-020). Poslovne odluke potvrđene su 2026-10-24 i evidentirane u `DECISIONS.md`. U fazi 3 Angular je povezan s API-jem i dodana je registracija. Slijede prijava, javne vijesti i privatni CRUD. Nastavnikovo odobrenje frameworka još nije potvrđeno.
+U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i provjera pristupa bazi. Korisnik je 2026-10-25 odabrao Laravel 13 (D-020). Faza 3 povezuje Angular i Laravel za registraciju, prijavu, profil, javne vijesti i upravljanje vlastitim vozilima. Nastavnikovo odobrenje frameworka još nije potvrđeno.
 
 ## Potvrđeni okvir
 - PHP 8.4 i Laravel 13, MySQL 8.4; lokalni Apache i servis MySQL84 na Windowsu, Docker Compose za CI. Laravelov DB sloj koristi PDO.
-- Angular/TypeScript frontend u `frontend/`, uz HTML predloške i CSS, koristi vlastiti REST API za registraciju.
+- Angular/TypeScript frontend u `frontend/`, uz HTML predloške i CSS, preko vlastitog REST API-ja pristupa korisničkom računu, javnim vijestima i vlastitim vozilima.
 - JSON kao primarni format razmjene.
 - Uloge posjetitelja, korisnika, urednika i administratora.
 - CMS za automobilske vijesti i savjete.
@@ -106,14 +106,14 @@ Slike prikazuju sva polja početne SQL sheme. Mermaid datoteka zadržava sažeti
 - Brisanje članka kaskadno uklanja metapodatke slike. Brisanje stvarne datoteke treba implementirati uz CMS; FK ne briše datoteke s diska.
 - Brisanje vozila treba provesti u transakciji: nakon provjere vlasnika ukloniti njegove `energy_entries`, zatim vozilo. FK kaskadno uklanja servise, dodatne troškove i podsjetnike. Složeni FK energije namjerno je restriktivan zbog [MySQL pravila za CHECK i referencijalne akcije](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html); izravan pokušaj brisanja vozila s energijom zato se odbija.
 - Složeni FK energije sprječava benzin za električno vozilo i promjenu vrste energije vozila koje već ima te evidencije.
-- CASCADE nije autorizacija: vlasništvo se mora provjeriti na backendu prije svih privatnih radnji, što slijedi uz račune i CRUD.
+- Za privatne radnje backend provjerava vlasništvo prije primjene pravila brisanja.
 
 ### Instalacija i demo podaci
 `composer db:install` pokreće Laravelov `artisan migrate`. Početna migracija `2026_10_25_000000_adopt_initial_schema` na praznoj bazi primjenjuje postojeći `database/schema.sql`; već instaliranu shemu prepoznaje po `schema_versions` checksumu i očekivanim tablicama. Laravel dodaje tehničku tablicu `migrations`, bez izmjene aplikacijskih zapisa. Ako shema ne odgovara ili je instalacija djelomična, migracija odbija nastaviti; nema automatskog DROP-a/resetiranja. Početni `down()` odbija brisanje preuzete sheme. MySQL DDL nema rollback cijele instalacije. Daljnje promjene uvoditi novim migracijama, ne prepisivati SQL s već primijenjenim checksumom.
 
 `composer db:seed` pokreće Laravelov `artisan db:seed` i `database/seeders/DatabaseSeeder.php`. Dopušten je samo uz `APP_ENV=local`; unosi izmišljene podatke u transakciji, bez prepisivanja postojećih korisnika. Sadrži 5 računa (dva vlasnika, urednik, admin, neaktivan korisnik), 3 kategorije, 4 vijesti (3 objavljene, 1 nacrt), 3 vozila (benzin, električno, dizel), 2 servisa, 6 točenja/punjenja, 2 dodatna troška i 4 podsjetnika. Slike će dobiti stvarne demo datoteke uz CMS u fazi 4; trenutačno su njihova ograničenja provjerena testnim metapodacima.
 
-Svaki demo račun dobiva nasumičnu lozinku, u bazu se sprema hash. Lokalni pristupni podaci su isključivo u `backend/storage/demo-accounts.json`, izvan javnog direktorija i Gita. Te račune još nije moguće prijaviti jer autentifikacija dolazi u fazi 3.
+Svaki demo račun dobiva nasumičnu lozinku, a u bazu se sprema hash. Lokalni pristupni podaci čuvaju se u `backend/storage/demo-accounts.json`, izvan javnog direktorija i Gita. Aktivni demo računi mogu se prijaviti kroz isti obrazac kao i ostali korisnici.
 
 Laravelov cache i sesije zasad koriste datoteke, bez dodatnih tablica ili Redisa. Automatsko posluživanje lokalnog storage diska isključeno je; `storage/` nije javni direktorij. SQL datoteka ostaje bajtno nepromijenjena zbog primijenjenog checksuma, pa njezina početna napomena o staroj instalacijskoj skripti ostaje povijesna; aktualna instalacija ide kroz migraciju.
 
@@ -125,7 +125,7 @@ Laravelov cache i sesije zasad koriste datoteke, bez dodatnih tablica ili Redisa
 | Urednik | Izrada i uređivanje vlastitih vijesti/savjeta |
 | Administrator | Sve vijesti, kategorije, korisnici, uloge i aktivacija/deaktivacija računa |
 
-Posjetitelj je neprijavljeno stanje i ne sprema se u bazu. Urednik i administrator imaju i mogućnosti običnog korisnika za vlastita vozila, bez pristupa privatnim evidencijama drugih korisnika. To pravilo korisnik je potvrdio 2026-10-24; provjere u aplikaciji slijede uz autentifikaciju.
+Posjetitelj je neprijavljeno stanje i ne sprema se u bazu. Urednik i administrator imaju iste ovlasti nad vlastitim vozilima kao i obični korisnik. Rute vozila provjeravaju vlasnika za sve tri uloge.
 
 ## Predloženi REST API
 Predlaže se prefiks `/api/v1/` i resursi za autentifikaciju, vozila, servise, gorivo, troškove, podsjetnike, članke i administraciju korisnika. Točne rute i ugovore definirati uz svaku funkcionalnost.
@@ -159,7 +159,7 @@ Korisnik je 2026-10-24 potvrdio električna vozila, model troškova/podsjetnika,
 | Uloge | Korisnik, urednik, administrator; urednik/admin imaju i mogućnosti običnog korisnika nad vlastitim vozilima, bez pristupa tuđima |
 | Vijesti | Jedna kategorija i jedna opcionalna slika; nacrt/objavljeno, uz vrijeme objave; povlačenje vraća u nacrt |
 | Kategorije | Zabraniti brisanje kategorije koja sadrži vijesti; prvo promijeniti kategoriju tih vijesti |
-| Vozilo | Naziv, marka, model, godina i početna kilometraža; VIN opcionalan radi ručnog unosa; obaveznost/ostala polja tek se dogovaraju |
+| Vozilo | Obavezni su naziv, marka, model, modelna godina, pogon i početna kilometraža. VIN i registracijska oznaka su opcionalni. |
 | Servis | Datum, kilometraža, opis i iznos; radionica/napomena opcionalne |
 | Energija | Benzin/dizel u litrama s oznakom punog spremnika; električna punjenja u kWh, bez te oznake; sve uz datum, kilometražu i iznos |
 | Troškovi | Servis i gorivo nose vlastiti iznos; dodatni troškovi za registraciju, osiguranje, parking itd.; dashboard zbraja tri izvora jednom, bez kopiranja iznosa |
