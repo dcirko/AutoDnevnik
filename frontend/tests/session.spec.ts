@@ -33,8 +33,14 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   const rejected = await loginResponse;
   expect(rejected.request().postDataJSON()).toEqual({ email, password: wrongPassword });
-  expect(rejected.status(), JSON.stringify(await rejected.json())).toBe(401);
-  await expect(page.getByRole('alert')).toContainText('nisu ispravni');
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  const fieldErrors = await page.locator('.field .error').allTextContents();
+  expect(
+    rejected.status(),
+    [await alert.textContent(), ...fieldErrors].filter(Boolean).join(' '),
+  ).toBe(401);
+  await expect(alert).toContainText('nisu ispravni');
   await loginPassword.fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
