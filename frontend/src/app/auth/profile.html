@@ -105,7 +105,7 @@
             required
           />
         </div>
-        <button type="submit">
+        <button type="submit" class="button-secondary">
           {{ pending() === 'password' ? 'Spremanje…' : 'Promijeni lozinku' }}
         </button>
       </fieldset>
@@ -115,7 +115,12 @@
       @if (errorSource() === 'logout' && error()) {
         <p class="error" role="alert">{{ error()?.message }}</p>
       }
-      <button type="button" [disabled]="pending() !== null" (click)="logout()">
+      <button
+        type="button"
+        class="button-secondary"
+        [disabled]="pending() !== null"
+        (click)="logout()"
+      >
         {{ pending() === 'logout' ? 'Odjavljivanje…' : 'Odjavi se' }}
       </button>
     </div>

@@ -7,6 +7,8 @@
     "build": "ng build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:browser": "playwright test --project=registration",
+    "test:session": "playwright test --project=session",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
@@ -28,6 +30,7 @@
     "@angular/build": "^22.2.4",
     "@angular/cli": "^22.2.4",
     "@angular/compiler-cli": "^22.2.0",
+    "@playwright/test": "1.64.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
   }

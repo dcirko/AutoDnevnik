@@ -1,13 +1,49 @@
+@import './app/public/public.css';
+@import './app/vehicles/vehicles.css';
+
+:root {
+  color-scheme: light;
+  --color-accent: #efc07b;
+  --color-primary: #0f3460;
+  --color-secondary: #16213e;
+  --color-midnight: #1a1a2e;
+  --color-page: #f4f6fa;
+  --color-surface: #fff;
+  --color-text: var(--color-midnight);
+  --color-text-muted: #4b586b;
+  --color-on-dark: var(--color-surface);
+  --color-on-accent: var(--color-midnight);
+  --color-border: #dce2ec;
+  --color-control-border: #7b879a;
+  --color-accent-border: #8d6026;
+  --color-accent-hover: #e7ae5a;
+  --color-surface-hover: #eaf0f7;
+  --color-focus: var(--color-primary);
+  --color-focus-on-dark: var(--color-accent);
+  --color-error: #a12020;
+  --color-error-surface: #fff1f1;
+  --color-warning: #785000;
+  --color-warning-surface: #fff4d6;
+  --color-success: #20563e;
+  --color-success-surface: #eaf5ee;
+  --shadow-card: 0 0.75rem 2rem rgb(26 26 46 / 8%);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: #f3f6f8;
-  color: #172638;
+  background: var(--color-page);
+  color: var(--color-text);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+}
+
+a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
 }
 
 .site-header {
@@ -16,8 +52,8 @@ body {
   flex-wrap: wrap;
   gap: 0.75rem 2rem;
   padding: 1rem clamp(1rem, 5vw, 3rem);
-  background: #172638;
-  color: #fff;
+  background: var(--color-midnight);
+  color: var(--color-on-dark);
   font-size: 1.15rem;
   font-weight: 700;
 }
@@ -37,12 +73,13 @@ body {
 
 .site-header a:hover,
 .site-header a.active {
+  color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
 
 .site-header :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--color-focus-on-dark);
 }
 
 main {
@@ -50,6 +87,6 @@ main {
 }
 
 :focus-visible {
-  outline: 2px solid #245bb6;
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

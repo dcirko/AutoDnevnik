@@ -63,7 +63,7 @@ export class AuthService {
     return this.withCsrf(() => this.http.post<void>('/api/v1/auth/logout', {}));
   }
 
-  private withCsrf<T>(request: () => Observable<T>): Observable<T> {
+  withCsrf<T>(request: () => Observable<T>): Observable<T> {
     return this.http.get<void>('/api/v1/auth/csrf').pipe(switchMap(request));
   }
 }

@@ -37,6 +37,22 @@ compose.yaml    zajedničko pokretanje backenda i baze
 
 Laravel 13 instalira se Composerom (MIT licenca, točna verzija u lockfileu). PHPUnit provjerava odgovore i greške, uz transakcijske DB i stvarne HTTP testove. Registracija koristi Laravelovu validaciju i Query Builder. Prijava i provjere pristupa slijede u fazi 3.
 
+## Vizualni identitet sučelja
+
+Službena paleta vrijedi za sve stranice, module i komponente AutoDnevnika. Globalne CSS varijable definirane su u [`frontend/src/styles.css`](../frontend/src/styles.css) i dostupne su Angularovim komponentama.
+
+| Boja | CSS varijabla | Uporaba |
+| --- | --- | --- |
+| Warm Sand `#EFC07B` | `--color-accent` | Glavna akcija u prikazu, istaknuta navigacija i fokus na tamnoj podlozi. |
+| Classic Navy `#0F3460` | `--color-primary` | Primarna boja identiteta, poveznice, naglašeni rubovi i fokus na svijetloj podlozi. |
+| Deep Oxford Blue `#16213E` | `--color-secondary` | Podnaslovi, obrubi i tekst sekundarnih akcija te sekundarne tamne površine. |
+| Dark Midnight Blue `#1A1A2E` | `--color-midnight` | Zaglavlje, druge tamne površine i kontrastni tekst na svijetlim ili pješčanim podlogama. |
+
+- Za čist, profesionalan automobilski izgled koristi neutralne pozadine i površine za većinu sadržaja. Tamnim bojama uspostavi strukturu, a Warm Sand koristi štedljivo kako bi glavna akcija u svakoj cjelini bila prepoznatljiva.
+- U stilovima komponenti koristi `var(--color-…)` prema ulozi elementa. Dodatne nijanse i stanja poput prelaska pokazivačem ili onemogućenih kontrola definiraj u globalnim stilovima, gdje ostaju dostupne svim modulima.
+- Crvena označava pogrešku, jantarna upozorenje, a zelena uspjeh. Koristi varijable `--color-error`, `--color-warning` i `--color-success` s pripadajućim površinama. Stanje prenesi i tekstom ili drugom vidljivom oznakom kako bi bilo razumljivo bez raspoznavanja boja.
+- Na Warm Sand koristi tamni tekst, a na tamnoj podlozi svijetli. Provjeri omjer kontrasta od najmanje 4,5 : 1 za običan tekst i 3 : 1 za veliki tekst, vidljive rubove kontrola i indikatore fokusa. Provjeri fokus tipkovnicom na svijetlim i tamnim podlogama.
+
 ## Lokalni razvoj na Windowsu
 
 Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend/public/`. PHP i DBeaver koriste istu instancu MySQL-a na 127.0.0.1:3306. Laravel čita pristupne podatke i ključ iz `backend/.env`. Angularov razvojni poslužitelj sluša na portu 4200. [Instalacija i pokretanje](../README.md)
@@ -170,6 +186,39 @@ Za ručno isprobavanje trenutačnih ruta lokalni Laravel poslužuje [Swagger UI]
 
 JSON tijela ne izlažu konfiguraciju, verzije, tablice ni PDO detalje.
 
+### Vlastita vozila
+
+Rute koriste postojeću sesiju i aktivni račun s ulogom `user`, `editor` ili `admin`. Za upise Laravel provjerava CSRF i čita polja iz JSON tijela. Provjera računa prethodi dohvatu vozila po ID-u, a `VehiclePolicy` provjerava vlasništvo. Tuđe i nepostojeće vozilo vraćaju isti `404`.
+
+| Metoda i putanja | Unos i odgovor |
+| --- | --- |
+| `GET /api/v1/vehicles` | Bez parametara. `200` s `data` i popisom vlastitih vozila, od najnovijeg zapisa. Prazan popis je `[]`. |
+| `POST /api/v1/vehicles` | Ručni unos. `201` s `data` i zapisom novog vozila. |
+| `GET /api/v1/vehicles/{vehicle}` | `200` s `data` i zapisom vozila. |
+| `PATCH /api/v1/vehicles/{vehicle}` | Prihvaća samo dostavljena polja ručnog unosa. `200` s `data` i ažuriranim vozilom. |
+| `DELETE /api/v1/vehicles/{vehicle}` | Bez tijela. Nakon potvrde u sučelju briše vozilo i njegove evidencije u transakciji. Vraća `204` bez tijela. |
+
+Ručni unos traži `name`, `make`, `model`, `model_year`, `energy_type` (`petrol`, `diesel` ili `electricity`) i `initial_odometer_km` (nenegativan cijeli broj). `vin` i `license_plate` mogu biti prazni. VIN ima 17 znakova, normalizira se na velika slova i jedinstven je unutar vozila vlasnika. Javni ugovor zapisa vozila vraća `id` i polja ručnog unosa. Odgovori s privatnim podacima imaju `Cache-Control: no-store`.
+
+Modelna godina je od 1886. do tekuće godine u zoni Europe/Zagreb uvećane za jedan, do najviše 2100 prema ograničenju baze. VIN koristi znamenke i latinična slova bez I, O i Q.
+
+Nevaljan unos, zauzeti VIN i pokušaj promjene pogona vozila s energetskim zapisima vraćaju `422` s pogreškom uz polje. Bez sesije GET vraća `401`, a nedopušten ili neaktivan račun vraća `403`. Neuspjela CSRF provjera vraća `419`. Neočekivani kvar vraća generički `500`.
+
+### Javne vijesti
+
+Sve rute su javne i čitaju samo objavljene vijesti s datumom objave do trenutka zahtjeva.
+
+| Metoda i putanja | Unos i odgovor |
+| --- | --- |
+| `GET /api/v1/articles` | Opcionalni parametri `q` (do 200 znakova, doslovan podniz naslova ili HTML sadržaja), `category_id` (pozitivan cijeli broj) i `page` (1–2147483647, zadano 1). `200` s `data` i `meta` (`page`, `last_page`, `per_page`, `total`). Šest vijesti po stranici, najnovije prve, s ID-em silazno kod istog vremena. Nema rezultata ili stranica izvan raspona vraća prazan popis. Nevaljani parametri vraćaju `422`. |
+| `GET /api/v1/articles/{articleId}` | Pozitivan cjelobrojni ID. `200` s `data`, uključujući `content_html`. Nepostojeći i neobjavljeni zapisi vraćaju `404`. |
+| `GET /api/v1/articles/{articleId}/image` | `200` sa slikom JPEG, PNG ili WebP iz privatne pohrane. Nedostupna slika ili neobjavljena vijest vraća `404`. |
+| `GET /api/v1/categories` | Bez parametara. `200` s `data`, popisom kategorija (`id`, `name`) poredanih po nazivu. |
+
+Stavka vijesti sadrži `id`, `title`, `summary`, `author` (ime), `category` (`id`, `name`), `published_at` (ISO 8601, UTC) i `image` (`null` ili `url` i `alt`). Neočekivani kvar vraća generički `500`. Angular prikazuje HTML kroz ugrađenu sanitizaciju. Slike se dohvaćaju prema ID-u objavljene vijesti iz direktorija `article-images/` na lokalnom disku. U tom direktoriju API prihvaća datoteke s alfanumeričkim nazivom, crticom ili podvlakom te nastavkom JPEG, PNG ili WebP.
+
+Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Popis drži pretragu, kategoriju i stranicu u URL-u te ih zadržava pri povratku s detalja. Angularov `NewsService` vodi HTTP pozive. Laravelov `PublicArticleController` oblikuje odgovor, a `PublicArticles` dijeli upit o objavljenosti za popis, detalj i sliku.
+
 ### Registracija
 
 | Metoda i putanja | Zahtjev i odgovor |
@@ -216,7 +265,7 @@ Stvarni javni primjer iz dokumentacije, `/vehicles/DecodeVinValues/5UXWX7C5*BA?f
 Ne obećavamo potpunu pokrivenost hrvatskih/europskih vozila. Ručni unos ostaje dostupan. Prije faze 6 ponoviti provjeru dostupnosti i reprezentativnih VIN-ova; drugog pružatelja uvoditi tek ako se pokaže potrebnim, uz dokumentiranu zamjenu.
 
 ## Otvorene odluke
-- Ugovori za preostale module, uključujući rute vozila i CMS-a.
+- Ugovori za preostale module, uključujući CMS.
 - Provjera pokrivenosti odabranog VIN servisa prije integracije.
 - Validacija povijesnih očitanja i detalji prikaza podsjetnika/obračuna statistike kroz budući API.
 - Okruženje završne predaje.

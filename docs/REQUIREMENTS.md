@@ -24,7 +24,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Odabran Angular/TypeScript i izrađen projekt u `frontend/` s registracijom povezanom s Laravel API-jem.
 - [x] Registracija korisnika.
 - [x] Prijava i odjava korisnika.
-- [ ] Dodavanje, pregled, uređivanje i brisanje vlastitih vozila.
+- [x] Dodavanje, pregled, uređivanje i brisanje vlastitih vozila.
 - [ ] Evidencija servisa po vozilu.
 - [ ] Evidencija točenja goriva i kilometraže.
 - [ ] Evidencija električnih punjenja (kWh, datum, kilometraža i iznos); u prvoj verziji bez stanja baterije i procjene kWh/100 km.
@@ -32,7 +32,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Podsjetnici za servis, registraciju, tehnički pregled i slične obaveze.
 - [ ] Dashboard sa statistikom troškova i potrošnje.
 - [ ] CMS za uređivanje i objavu vijesti/savjeta.
-- [ ] Javni pregled objavljenih vijesti/savjeta.
+- [x] Javni pregled objavljenih vijesti/savjeta.
 - [ ] Administracija korisnika i uloga.
 - [ ] JSON kao primarni format razmjene API podataka.
 - [ ] Dohvat podataka o vozilu putem vanjskog API-ja, prvenstveno VIN dekodera.
@@ -67,10 +67,10 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkcionalnosti.
 
 ### Javni dio (upute, odjeljak 3)
-- [ ] Responzivna početna stranica s opisom aplikacije i izdvojenim sadržajem te stranica o projektu.
-- [ ] Popis i detalj objavljenih vijesti; kategorije, pretraga naslova/sadržaja i straničenje.
-- [ ] Prikaz naslova, sažetka, sadržaja, kategorije, autora, datuma objave i slike ako postoji.
-- [ ] Podaci iz baze/API-ja, ne samo ručno upisani HTML primjeri.
+- [x] Responzivna početna stranica s opisom aplikacije i izdvojenim sadržajem te stranica o projektu.
+- [x] Popis i detalj objavljenih vijesti; kategorije, pretraga naslova/sadržaja i straničenje.
+- [x] Prikaz naslova, sažetka, sadržaja, kategorije, autora, datuma objave i slike ako postoji.
+- [x] Podaci javnih vijesti dolaze iz baze preko API-ja.
 - [x] Profil prijavljenog korisnika.
 - [ ] Razumljive oznake obrazaca, greške uz polja, poruke uspjeha, prazni rezultati i nedostupan servis.
 
@@ -130,7 +130,7 @@ Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere pra
 - [x] Ispravna/pogrešna lozinka, odjava, promjena lozinke i deaktivacija otvorene sesije.
 - [ ] Administracija bez prijave, urednik mijenja tuđu vijest, korisnik pokušava promijeniti vlastitu ulogu.
 - [ ] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
-- [ ] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.
+- [x] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.
 - [ ] Nevaljan API unos, zahtjev bez ovlasti i valjan/nevaljan JSON Schema primjer.
 - [ ] Vanjski API: uspjeh, nedostupnost i neočekivan odgovor.
 - [ ] Nedopušten upload i mobilni prikaz.

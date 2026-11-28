@@ -1,0 +1,32 @@
+<div class="public-page">
+  <section class="welcome">
+    <h1>AutoDnevnik</h1>
+    <p>Osobni dnevnik za vaša vozila, održavanje, kilometražu i troškove.</p>
+    <a class="button button-accent" routerLink="/registracija">Otvori račun</a>
+  </section>
+
+  <section class="news-section" aria-labelledby="latest-title">
+    <div class="section-heading">
+      <h2 id="latest-title">Najnovije vijesti i savjeti</h2>
+      <a routerLink="/vijesti">Sve vijesti</a>
+    </div>
+    @let state = latest();
+    @switch (state.status) {
+      @case ('loading') {
+        <p class="notice" role="status">Učitavanje vijesti…</p>
+      }
+      @case ('error') {
+        <p class="notice error" role="alert">Vijesti trenutačno nisu dostupne.</p>
+      }
+      @case ('ready') {
+        <div class="news-grid">
+          @for (article of state.value.data.slice(0, 3); track article.id) {
+            <app-article-card [article]="article" />
+          } @empty {
+            <p class="notice">Još nema objavljenih vijesti.</p>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>

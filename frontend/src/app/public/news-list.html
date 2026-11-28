@@ -1,0 +1,110 @@
+<div class="public-page">
+  <h1>Vijesti i savjeti</h1>
+  @let categoryState = categories();
+  <form
+    class="news-filters"
+    [formGroup]="filters"
+    (ngSubmit)="search()"
+    aria-label="Pretraga vijesti"
+  >
+    <div>
+      <label for="news-query">Pretraži vijesti</label>
+      <input
+        id="news-query"
+        type="search"
+        maxlength="200"
+        formControlName="q"
+        [attr.aria-invalid]="filters.controls.q.invalid || null"
+        [attr.aria-describedby]="filters.controls.q.invalid ? 'query-error' : null"
+      />
+      @if (filters.controls.q.invalid) {
+        <p class="meta" id="query-error">Pretraga može sadržavati najviše 200 znakova.</p>
+      }
+    </div>
+    <div>
+      <label for="news-category">Kategorija</label>
+      <select id="news-category" formControlName="category_id">
+        <option value="">Sve kategorije</option>
+        @if (categoryState.status === 'ready') {
+          @for (category of categoryState.value; track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        }
+      </select>
+    </div>
+    <button class="button button-accent" type="submit">Pretraži</button>
+    <a routerLink="/vijesti">Očisti filtre</a>
+  </form>
+  @if (categoryState.status === 'loading') {
+    <p class="meta" role="status">Učitavanje kategorija…</p>
+  } @else if (categoryState.status === 'error') {
+    <p class="notice error" role="alert">Kategorije trenutačno nisu dostupne.</p>
+    <button type="button" class="button" (click)="retryCategories()">
+      Ponovno učitaj kategorije
+    </button>
+  }
+
+  <section class="news-section" aria-label="Rezultati pretrage">
+    @let state = articles();
+    @switch (state.status) {
+      @case ('loading') {
+        <p class="notice" role="status">Učitavanje vijesti…</p>
+      }
+      @case ('error') {
+        @if (state.code === 422) {
+          <p class="notice error" role="alert">
+            Filtri u poveznici nisu valjani. Očisti filtre i pokušaj ponovno.
+          </p>
+        } @else {
+          <p class="notice error" role="alert">Vijesti trenutačno nisu dostupne.</p>
+          <button type="button" class="button" (click)="retryArticles()">Pokušaj ponovno</button>
+        }
+      }
+      @case ('ready') {
+        @let pagination = state.value.meta;
+        <h2>Objavljene vijesti</h2>
+        @if (state.value.data.length) {
+          <div class="news-grid">
+            @for (article of state.value.data; track article.id) {
+              <app-article-card [article]="article" />
+            }
+          </div>
+        } @else if (pagination.page > pagination.last_page) {
+          <p class="notice" role="status">
+            Nema vijesti na ovoj stranici.
+            <a routerLink="." [queryParams]="{ page: null }" queryParamsHandling="merge">
+              Vrati se na prvu stranicu
+            </a>
+          </p>
+        } @else {
+          <p class="notice" role="status">Nema vijesti koje odgovaraju pretrazi.</p>
+        }
+        @if (pagination.last_page > 1 && pagination.page <= pagination.last_page) {
+          <nav class="pagination" aria-label="Stranice vijesti">
+            @if (pagination.page > 1) {
+              <a
+                class="button"
+                routerLink="."
+                [queryParams]="{ page: pagination.page - 1 }"
+                queryParamsHandling="merge"
+              >
+                Prethodna
+              </a>
+            }
+            <span>Stranica {{ pagination.page }} od {{ pagination.last_page }}</span>
+            @if (pagination.page < pagination.last_page) {
+              <a
+                class="button"
+                routerLink="."
+                [queryParams]="{ page: pagination.page + 1 }"
+                queryParamsHandling="merge"
+              >
+                Sljedeća
+              </a>
+            }
+          </nav>
+        }
+      }
+    }
+  </section>
+</div>

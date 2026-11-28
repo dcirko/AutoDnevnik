@@ -1,0 +1,89 @@
+<section class="vehicles-page vehicle-reading">
+  <a routerLink="/vozila">Sva moja vozila</a>
+  <h1>{{ editing ? 'Uredi vozilo' : 'Dodaj vozilo' }}</h1>
+  @let state = vehicle();
+  @switch (state.status) {
+    @case ('loading') {
+      <p role="status">Učitavanje obrasca…</p>
+    }
+    @case ('error') {
+      <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
+      @if (state.error.signIn) {
+        <a routerLink="/prijava">Prijavi se</a>
+      } @else if (!state.error.missing) {
+        <button class="vehicle-action" type="button" (click)="refresh.next()">
+          Pokušaj ponovno
+        </button>
+      }
+    }
+    @case ('ready') {
+      <form class="vehicle-panel" [formGroup]="form" (ngSubmit)="save()">
+        @let failure = error();
+        @if (failure) {
+          <p class="vehicle-notice error" role="alert">{{ failure.message }}</p>
+          @if (failure.signIn) {
+            <a routerLink="/prijava">Prijavi se</a>
+          }
+        }
+        <fieldset class="vehicle-fields" [disabled]="pending()">
+          @for (field of fields; track field.key) {
+            <div>
+              @let fieldId = 'vehicle-' + field.key;
+              @let message = failure?.fields?.[field.key];
+              <label [for]="fieldId">{{ field.label }}</label>
+              @if (field.key === 'energy_type') {
+                <select
+                  [id]="fieldId"
+                  [formControlName]="field.key"
+                  required
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                >
+                  <option value="">Odaberi pogon</option>
+                  @for (option of energyOptions; track option[0]) {
+                    <option [value]="option[0]">{{ option[1] }}</option>
+                  }
+                </select>
+              } @else if ('min' in field) {
+                <input
+                  type="number"
+                  step="1"
+                  [id]="fieldId"
+                  [formControlName]="field.key"
+                  [min]="field.min"
+                  [max]="field.max"
+                  required
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                />
+              } @else {
+                <input
+                  type="text"
+                  [id]="fieldId"
+                  [formControlName]="field.key"
+                  [maxlength]="field.length"
+                  [required]="field.required"
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                />
+              }
+              @if (message) {
+                <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>
+              }
+            </div>
+          }
+        </fieldset>
+        <div class="vehicle-actions">
+          <button class="vehicle-action primary" type="submit" [disabled]="pending()">
+            {{ pending() ? 'Spremanje…' : 'Spremi vozilo' }}
+          </button>
+          @if (state.value; as existing) {
+            <a [routerLink]="['/vozila', existing.id]">Odustani</a>
+          } @else {
+            <a routerLink="/vozila">Odustani</a>
+          }
+        </div>
+      </form>
+    }
+  }
+</section>

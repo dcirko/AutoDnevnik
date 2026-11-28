@@ -167,3 +167,23 @@ Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prem
 - **Odluka** Laravelov sesijski guard koristi postojeći `users.password_hash`. Zaštićeni zahtjev učitava trenutačnu aktivnost i ulogu iz baze. Odjava poništava trenutačnu sesiju, a promjena lozinke obnavlja njezin identifikator i CSRF token.
 - **Ugovor** Profil izlaže ime, e-mail, ID i oznaku uloge. Ime i e-mail mogu se urediti samo za račun iz sesije. Promjena lozinke traži trenutačnu lozinku, a prijava je ograničena na 10 zahtjeva po IP adresi u minuti.
 - **Vlasništvo** Policy za vozila provjerava aktivnost i vlasnika. Sve tri uloge podliježu istom pravilu. Primjena na HTTP rute i popis vozila slijedi uz vozila u fazi 3.5.
+
+## D-024 — Javni dohvat vijesti
+
+- **Datum** 2026-11-28.
+- **Ugovor** Javni popis vraća sažetke i podatke o straničenju. Puni HTML pripada detalju vijesti, a slika ima zasebnu rutu prema ID-u članka. Početna stranica koristi isti popis za najnovije objave.
+- **Pristup** Sve tri rute dijele uvjet objavljenosti. Zasebna ruta slike vezuje pristup datoteci uz status vijesti i čuva internu putanju u privatnoj pohrani.
+- [Ugovor javnih vijesti](ARCHITECTURE.md#javne-vijesti)
+
+## D-025 — Ručni unos i pristup vozilima
+
+- **Datum** 2026-11-28.
+- **Odluka** Autor je potvrdio modelnu godinu do tekuće godine + 1, uz ograničenja postojeće baze. VIN je opcionalan i jedinstven po vlasniku. Popis koristi ID iz sesije, a detalj, izmjena i brisanje koriste policy te isti odgovor `404` za tuđe i nepostojeće vozilo.
+- **Brisanje** Servis zaključava zapis vozila u transakciji, briše energetske zapise, zatim vozilo. Servisi, troškovi i podsjetnici slijede FK pravila.
+- [Ugovor vozila](ARCHITECTURE.md#vlastita-vozila)
+
+## D-026 — Ponovljive pregledničke provjere
+
+- **Datum** 2026-11-28.
+- **Odluka** Playwright Test 1.64.1 (Apache-2.0) je zaključana razvojna ovisnost. Pokreće Chromium, upravlja Angularovim razvojnim poslužiteljem i provjerava stanja obrasca u stvarnom pregledniku.
+- **CI** Frontend provjerava registraciju uz simulirane API odgovore. Backend nakon PHP testova provjerava prijavu, vozila i odjavu s pravim Laravelom i izoliranom MySQL bazom.

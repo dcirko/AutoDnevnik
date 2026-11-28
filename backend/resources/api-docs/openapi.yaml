@@ -8,7 +8,179 @@ servers:
 tags:
   - name: Sustav
   - name: Računi
+  - name: Vijesti
+  - name: Vozila
 paths:
+  /api/v1/vehicles:
+    get:
+      tags: [Vozila]
+      summary: Dohvati vlastita vozila
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Vlastita vozila, od najnovijeg zapisa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Vozila]
+      summary: Ručno dodaj vozilo
+      security: [{ sessionCookie: [] }]
+      description: Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/VehicleInput'
+                - required: [name, make, model, model_year, energy_type, initial_odometer_km]
+      responses:
+        '201': { $ref: '#/components/responses/VehicleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}:
+    parameters:
+      - { name: vehicle, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vozila]
+      summary: Dohvati vlastito vozilo
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/VehicleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/VehicleNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    patch:
+      tags: [Vozila]
+      summary: Uredi vlastito vozilo
+      security: [{ sessionCookie: [] }]
+      description: Šalju se polja za izmjenu uz CSRF token iz kolačića XSRF-TOKEN.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleInput' }
+      responses:
+        '200': { $ref: '#/components/responses/VehicleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/VehicleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Vozila]
+      summary: Obriši vlastito vozilo i povezane evidencije
+      security: [{ sessionCookie: [] }]
+      description: Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      responses:
+        '204':
+          description: Vozilo i povezane evidencije su obrisani.
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/VehicleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/articles:
+    get:
+      tags: [Vijesti]
+      summary: Pretraži objavljene vijesti
+      parameters:
+        - { name: q, in: query, description: Doslovan podniz naslova ili sadržaja., schema: { type: string, maxLength: 200 } }
+        - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+      responses:
+        '200':
+          description: Najnovije objave prve. Prazni rezultati vraćaju prazan popis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PublicArticle' } }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer, example: 6 }
+                      total: { type: integer }
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/PublicArticleError'
+  /api/v1/articles/{articleId}:
+    parameters:
+      - { name: articleId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vijesti]
+      summary: Dohvati objavljenu vijest
+      responses:
+        '200':
+          description: Objavljena vijest sa sadržajem.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/PublicArticle'
+                      - type: object
+                        required: [content_html]
+                        properties:
+                          content_html: { type: string }
+        '404':
+          $ref: '#/components/responses/PublicArticleError'
+        '500':
+          $ref: '#/components/responses/PublicArticleError'
+  /api/v1/articles/{articleId}/image:
+    parameters:
+      - { name: articleId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vijesti]
+      summary: Dohvati sliku objavljene vijesti
+      responses:
+        '200':
+          description: Slika objavljene vijesti.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          $ref: '#/components/responses/PublicArticleError'
+        '500':
+          $ref: '#/components/responses/PublicArticleError'
+  /api/v1/categories:
+    get:
+      tags: [Vijesti]
+      summary: Dohvati kategorije vijesti
+      responses:
+        '200':
+          description: Kategorije po nazivu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ArticleCategory' } }
+        '500':
+          $ref: '#/components/responses/PublicArticleError'
   /:
     get:
       tags: [Sustav]
@@ -265,6 +437,26 @@ components:
       name: autodnevnik_session
       description: Kolačić postavlja Laravel pri prijavi i preglednik ga šalje automatski.
   responses:
+    VehicleDetails:
+      description: Detalji vlastitog vozila.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/Vehicle' }
+    VehicleNotFound:
+      description: Vozilo s tim ID-em nije dostupno prijavljenom računu.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    PublicArticleError:
+      description: Traženi resurs nije dostupan ili je došlo do pogreške pri obradi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     AccountProfile:
       description: Vlastiti profil i trenutačna uloga.
       content:
@@ -323,6 +515,52 @@ components:
     SignedOut:
       description: Sesija je poništena i CSRF token je obnovljen.
   schemas:
+    VehicleInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 100 }
+        make: { type: string, maxLength: 80 }
+        model: { type: string, maxLength: 100 }
+        model_year:
+          type: integer
+          minimum: 1886
+          maximum: 2100
+          description: Tekuća godina u zoni Europe/Zagreb uvećana za jedan, do najviše 2100.
+          example: 2020
+        energy_type: { type: string, enum: [petrol, diesel, electricity] }
+        initial_odometer_km: { type: integer, minimum: 0, maximum: 4294967295 }
+        vin: { type: string, nullable: true, minLength: 17, maxLength: 17, example: JTDBR32E720123456 }
+        license_plate: { type: string, nullable: true, maxLength: 20 }
+    Vehicle:
+      allOf:
+        - $ref: '#/components/schemas/VehicleInput'
+        - type: object
+          required: [id, name, make, model, model_year, energy_type, initial_odometer_km, vin, license_plate]
+          properties:
+            id: { type: integer, minimum: 1 }
+    ArticleCategory:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    PublicArticle:
+      type: object
+      required: [id, title, summary, author, category, published_at, image]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        summary: { type: string }
+        author: { type: string }
+        category: { $ref: '#/components/schemas/ArticleCategory' }
+        published_at: { type: string, format: date-time }
+        image:
+          type: object
+          nullable: true
+          required: [url, alt]
+          properties:
+            url: { type: string, example: /api/v1/articles/12/image }
+            alt: { type: string }
     ProfileInput:
       type: object
       required: [name, email]

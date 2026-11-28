@@ -1,0 +1,104 @@
+<section class="vehicles-page vehicle-reading">
+  <a routerLink="/vozila">Sva moja vozila</a>
+  @let state = detail();
+  @switch (state.status) {
+    @case ('loading') {
+      <h1>Vozilo</h1>
+      <p role="status">Učitavanje vozila…</p>
+    }
+    @case ('error') {
+      <h1>{{ state.error.missing ? 'Vozilo nije pronađeno' : 'Vozilo' }}</h1>
+      @if (!state.error.missing) {
+        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
+        @if (state.error.signIn) {
+          <a routerLink="/prijava">Prijavi se</a>
+        } @else {
+          <button class="vehicle-action" type="button" (click)="refresh.next()">
+            Pokušaj ponovno
+          </button>
+        }
+      }
+    }
+    @case ('ready') {
+      @let vehicle = state.value;
+      <h1>{{ vehicle.name }}</h1>
+      @if (saved) {
+        <p class="vehicle-notice success" role="status">Vozilo je spremljeno.</p>
+      }
+      <div class="vehicle-panel">
+        <dl class="vehicle-specs">
+          <div>
+            <dt>Marka</dt>
+            <dd>{{ vehicle.make }}</dd>
+          </div>
+          <div>
+            <dt>Model</dt>
+            <dd>{{ vehicle.model }}</dd>
+          </div>
+          <div>
+            <dt>Modelna godina</dt>
+            <dd>{{ vehicle.model_year }}</dd>
+          </div>
+          <div>
+            <dt>Pogon</dt>
+            <dd>{{ energyLabels[vehicle.energy_type] }}</dd>
+          </div>
+          <div>
+            <dt>Početna kilometraža</dt>
+            <dd>{{ vehicle.initial_odometer_km | number: '1.0-0' }} km</dd>
+          </div>
+          <div>
+            <dt>VIN</dt>
+            <dd>{{ vehicle.vin || 'Nije unesen' }}</dd>
+          </div>
+          <div>
+            <dt>Registracijska oznaka</dt>
+            <dd>{{ vehicle.license_plate || 'Nije unesena' }}</dd>
+          </div>
+        </dl>
+        <div class="vehicle-actions">
+          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'uredi']"
+            >Uredi vozilo</a
+          >
+          <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
+            Obriši vozilo
+          </button>
+        </div>
+      </div>
+      <dialog
+        class="vehicle-panel"
+        #confirmation
+        aria-labelledby="delete-title"
+        (cancel)="cancelDeletion($event)"
+      >
+        <h2 id="delete-title">Obrisati vozilo?</h2>
+        <p>Trajno ćeš obrisati vozilo „{{ vehicle.name }}” i povezane evidencije.</p>
+        @if (deletionError(); as error) {
+          <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
+          @if (error.signIn) {
+            <a routerLink="/prijava">Prijavi se</a>
+          }
+        }
+        <div class="vehicle-actions">
+          <button
+            class="vehicle-action"
+            type="button"
+            autofocus
+            [disabled]="saving()"
+            (click)="confirmation.close()"
+          >
+            Odustani
+          </button>
+          <button
+            class="vehicle-action danger"
+            type="button"
+            [disabled]="saving()"
+            (click)="delete(vehicle.id, confirmation)"
+          >
+            {{ saving() ? 'Brisanje…' : 'Potvrdi brisanje' }}
+          </button>
+        </div>
+      </dialog>
+    }
+  }
+</section>

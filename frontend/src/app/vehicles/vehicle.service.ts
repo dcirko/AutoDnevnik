@@ -1,0 +1,93 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { catchError, map, Observable, of, startWith } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { accountError } from '../auth/account-error';
+
+export const energyLabels = {
+  petrol: 'Benzin',
+  diesel: 'Dizel',
+  electricity: 'Električni pogon',
+};
+
+export interface Vehicle {
+  id: number;
+  name: string;
+  make: string;
+  model: string;
+  model_year: number;
+  energy_type: keyof typeof energyLabels;
+  initial_odometer_km: number;
+  vin: string | null;
+  license_plate: string | null;
+}
+
+export type VehicleInput = {
+  name: string;
+  make: string;
+  model: string;
+  model_year: number | null;
+  energy_type: Vehicle['energy_type'] | '';
+  initial_odometer_km: number | null;
+  vin: string | null;
+  license_plate: string | null;
+};
+
+export function vehicleError(error: unknown, controls: readonly string[] = []) {
+  const status = error instanceof HttpErrorResponse ? error.status : 0;
+  return {
+    ...accountError(error, controls),
+    signIn: status === 401 || status === 403,
+    missing: status === 404,
+  };
+}
+
+type VehicleState<T> =
+  | { status: 'loading' }
+  | { status: 'ready'; value: T }
+  | { status: 'error'; error: ReturnType<typeof vehicleError> };
+
+export function vehicleState<T>(request: Observable<T>): Observable<VehicleState<T>> {
+  return request.pipe(
+    map((value): VehicleState<T> => ({ status: 'ready', value })),
+    catchError((error: unknown) =>
+      of<VehicleState<T>>({ status: 'error', error: vehicleError(error) }),
+    ),
+    startWith({ status: 'loading' } as const),
+  );
+}
+
+@Injectable({ providedIn: 'root' })
+export class VehicleService {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly url = '/api/v1/vehicles';
+
+  list() {
+    return this.http.get<{ data: Vehicle[] }>(this.url).pipe(map(({ data }) => data));
+  }
+
+  detail(id: string) {
+    return this.http.get<{ data: Vehicle }>(this.vehicleUrl(id)).pipe(map(({ data }) => data));
+  }
+
+  create(vehicle: VehicleInput) {
+    return this.auth
+      .withCsrf(() => this.http.post<{ data: Vehicle }>(this.url, vehicle))
+      .pipe(map(({ data }) => data));
+  }
+
+  update(id: number, changes: Partial<VehicleInput>) {
+    return this.auth
+      .withCsrf(() => this.http.patch<{ data: Vehicle }>(this.vehicleUrl(id), changes))
+      .pipe(map(({ data }) => data));
+  }
+
+  delete(id: number) {
+    return this.auth.withCsrf(() => this.http.delete<void>(this.vehicleUrl(id)));
+  }
+
+  private vehicleUrl(id: number | string): string {
+    return this.url + '/' + encodeURIComponent(id);
+  }
+}

@@ -4,6 +4,11 @@
 
 Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava s Laravelovom sesijom i dohvat trenutačnog korisnika.
 
+### Službena paleta sučelja
+
+- [x] Primijeniti zajedničke CSS varijable na navigaciju, registraciju, prijavu i profil. [Paleta i pravila](ARCHITECTURE.md#vizualni-identitet-sučelja)
+- Prošli su formatiranje, produkcijski build i provjera kontrasta korištenih parova boja. U Chromeu pri širinama od 320 i 1440 px provjereni su prikaz, fokus tipkovnicom te stanja učitavanja, slanja, pogreške i uspjeha uz simulirane odgovore API-ja.
+
 ### Lokalno isprobavanje API-ja
 
 - [x] Dodati Swagger UI s trenutačnim rutama, primjerom registracije i pripremom CSRF kolačića. [Upute za Swagger UI](../README.md#trying-the-api-in-swagger-ui)
@@ -12,11 +17,11 @@ Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava 
 ### Provjere razvoja nakon pregleda agentic-howto
 
 - [x] Dodati upute za kratke kontrolere, ugovor API-ja prije implementacije, regresijske testove i pregled diffa u dva prolaza. [Pravila razvoja](workflow.md)
-- [ ] Primijeniti pravila na prijavu i dohvat sesije. Prije implementacije zapisati ugovor. Pokriti valjanu prijavu, nevaljane podatke, neaktivan račun i dohvat bez sesije. Potvrditi stvarne kolačiće i prikaz greške preko Angularova proxyja.
-- [ ] Uvesti jednu ponovljivu frontend provjeru u CI. Početi testom registracijskog obrasca za uspjeh, pogreške validacije i povratak gumba iz stanja slanja. Provjeriti da CI prijavi neuspjeh kad očekivano ponašanje izostane.
+- [x] Dokumentirati ugovor prijave i dohvata sesije. Pokriti valjanu prijavu, nevaljane podatke, neaktivan račun i dohvat bez sesije. Stvarni kolačići i prikaz grešaka kroz proxy opisani su u fazi 3.2.
+- [x] Dodati ponovljivu frontend provjeru registracijskog obrasca u CI. Provjera pokriva potvrdu, pogrešku uz polje i povratak gumba iz stanja slanja. Privremena provjera s izostavljenom potvrdom vratila je neuspjeh na očekivanoj tvrdnji.
 - [ ] Razdvojiti evidenciju provjera po sloju. Pokrenuti backend i frontend CI za isti commit, potvrditi da oba posla prolaze i provjeriti jesu li obavezni za spajanje na ciljnu granu.
-- [ ] Kod prvog privatnog CRUD-a dodati scenarije vlasnika i drugog korisnika za čitanje, izmjenu i brisanje. Potvrditi da odbijeni upis ostavlja zapis jednakim.
-- [ ] Nakon stabilizacije prijave dodati jedan test cijelog toka u pregledniku kroz Angular i Laravel. Prijava treba otvoriti zaštićenu stranicu, a odjava zatvoriti pristup.
+- [x] Kod prvog privatnog CRUD-a dodati scenarije vlasnika i drugog korisnika za čitanje, izmjenu i brisanje. Potvrditi da odbijeni upis ostavlja zapis jednakim.
+- [x] Provjeriti u pregledniku prijavu, pristup vozilima i odjavu kroz Angularov proxy i Laravel na izoliranoj bazi.
 - [ ] Prije predaje reproducirati postavljanje na čistoj konfiguraciji i proći ključne tokove po ulogama. Zabilježiti rezultate, poznata ograničenja i referentni commit za demonstraciju.
 
 ## Trenutačno stanje — 2026-11-24
@@ -130,12 +135,12 @@ Provjera:
 - Stvarni rezultat provjera i eventualna ograničenja, upisati nakon rada.
 ```
 
-## Next — faza 3
+## Pregled faze 3
 - [x] Implementirati prijavu, odjavu, profil i promjenu lozinke sa sesijama i CSRF zaštitom.
 - [x] Provjeravati prijavu, aktivnost, aktualnu ulogu i pristup vlastitom profilu na zaštićenim rutama računa. Pripremiti provjeru vlasništva za rute vozila.
-- [ ] Izraditi responzivan javni dio u Angularu: početna/o projektu, vijesti i detalj s kategorijom, pretragom i straničenjem.
-- [ ] Dodati osnovno upravljanje vlastitim vozilima kroz frontend i API. Primijeniti provjeru vlasništva na pojedinačne zapise i ograničiti popis na vlasnika.
-- [ ] Provjeriti uspješne/neuspješne tokove i ažurirati API dokumentaciju uz implementirane rute.
+- [x] Izraditi responzivan javni dio u Angularu: početna/o projektu, vijesti i detalj s kategorijom, pretragom i straničenjem.
+- [x] Dodati osnovno upravljanje vlastitim vozilima kroz frontend i API. Primijeniti provjeru vlasništva na pojedinačne zapise i ograničiti popis na vlasnika.
+- [x] Ažurirati API dokumentaciju uz implementirane rute i pokriti uspješne i neuspješne API tokove.
 
 ### Faza 3.1 — razvojni proxy i registracija
 
@@ -180,6 +185,25 @@ Prošli su PHP lint i provjera formata, 18 PHPUnit testova sa 142 tvrdnje, 20 pr
 - [x] Policy dopušta pristup vlasniku, a odbija tuđe vozilo za sve tri uloge. Povezivanje policyja s HTTP rutama vozila dio je faze 3.5.
 
 Scenariji su provjereni PHPUnitom. Ugovor je zapisan u [arhitekturi](ARCHITECTURE.md#korisnička-sesija-i-profil) i [OpenAPI specifikaciji](../backend/resources/api-docs/openapi.yaml).
+
+### Faza 3.4 — javne stranice i vijesti
+
+- Status: dovršeno.
+- Cilj: posjetitelj može pročitati opis projekta, pregledavati objavljene vijesti i pronaći ih prema naslovu, sadržaju ili kategoriji.
+- Početna stranica prikazuje do tri najnovije objave iz API-ja. Popis čuva filtre i stranicu u URL-u. Detalj prikazuje naslov, sažetak, puni sadržaj, autora, kategoriju, datum i sliku ako je dostupna.
+- Popis, detalj i rutu slike ograničava zajednički upit o objavljenosti. Arhitektura i OpenAPI opisuju ulaze, odgovore i pogreške. Lokalne demo slike predviđene su uz CMS.
+- Četiri nova PHPUnit testa prije implementacije vraćala su očekivani `404`. Prošli su PHP lint i PHP CS Fixer, 22 PHPUnit testa sa 189 tvrdnji, 20 provjera baze, 22 HTTP provjere na Apacheu te Angularova provjera formata i produkcijski build.
+- U Chromeu na 1280 i 320 px provjereni su navigacija, fokus tipkovnicom, pretraga i filtar, straničenje, povratak na filtrirani popis, detalj, nedostupan nacrt, prazan rezultat i nevaljani parametri. Podatkovni scenariji koristili su izoliranu MySQL bazu. Kašnjenje i odgovor `503` simulirani su za provjeru učitavanja, pogreške i ponovnog pokušaja.
+- Swagger UI prikazao je četiri nove operacije. Kroz redovni Angularov proxy provjeren je prikaz početne stranice uz praznu razvojnu bazu.
+
+### Faza 3.5 — vlastita vozila
+
+- Opseg obuhvaća popis, detalj, ručni unos, uređivanje i potvrđeno brisanje. Modelna godina ide do tekuće godine + 1, prema izboru autora. Opcionalni VIN valjan je i jedinstven unutar vozila vlasnika.
+- Popis je ograničen na račun iz sesije. Rute detalja, izmjene i brisanja primjenjuju policy za sve tri uloge. Za tuđe i nepostojeće vozilo API vraća isti `404`.
+- Brisanje obuhvaća energetske zapise, servise, troškove i podsjetnike. Promjena pogona se odbija ako vozilo ima energetske zapise.
+- Pet PHPUnit testova prije implementacije palo je na nepostojećim rutama. Nakon implementacije i regresijskih ispravaka prošli su 27 PHPUnit testova s 284 tvrdnje, 20 provjera baze i 27 HTTP provjera. Otkriveni su i ispravljeni prihvat parametara iz URL-a u PATCH-u te redoslijed CSRF provjere i pristupa.
+- Prošli su provjera PHP sintakse i formata, Angularov Prettier i produkcijski build te dva preglednička testa registracije. Playwright je s pravom sesijom i svježe migriranom MySQL bazom provjerio prijavu, izlaz, unos, izmjenu i brisanje vozila, pogrešku uz polje i ponovni pokušaj nakon simuliranog kvara. Test je provjerio prikaze na 1280 i 320 px, kretanje tipkovnicom i zatvaranje potvrde brisanja tipkom Escape.
+- [Ugovor vozila](ARCHITECTURE.md#vlastita-vozila) · [OpenAPI](../backend/resources/api-docs/openapi.yaml)
 
 ## Faze prema profesorovu rasporedu
 Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne potvrđeni datumi; rokovi dolaze iz LMS-a. AutoDnevnik module uklapamo u iste faze. API uvodimo uz prve funkcionalnosti, a u 9.–10. tjednu dovršavamo njegov ugovor, dokumentaciju i provjere. Sigurnost i testiranje provodimo tijekom cijelog razvoja.

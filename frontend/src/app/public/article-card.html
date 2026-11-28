@@ -1,0 +1,17 @@
+@let item = article();
+<article class="news-card">
+  @if (item.image; as image) {
+    <img [src]="image.url" [alt]="image.alt" loading="lazy" />
+  }
+  <div class="card-copy">
+    <p class="category">{{ item.category.name }}</p>
+    <h3>
+      <a [routerLink]="['/vijesti', item.id]" queryParamsHandling="preserve">{{ item.title }}</a>
+    </h3>
+    <p>{{ item.summary }}</p>
+    <p class="meta">
+      <time [attr.datetime]="item.published_at">{{ item.published_at | date: 'd. MMMM y.' }}</time>
+      · {{ item.author }}
+    </p>
+  </div>
+</article>

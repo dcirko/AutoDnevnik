@@ -1,0 +1,37 @@
+<div class="public-page page-reading">
+  <a routerLink="/vijesti" queryParamsHandling="preserve">Sve vijesti i savjeti</a>
+  @let state = article();
+  @switch (state.status) {
+    @case ('loading') {
+      <h1>Vijest</h1>
+      <p class="notice" role="status">Učitavanje vijesti…</p>
+    }
+    @case ('error') {
+      @if (state.code === 404) {
+        <h1>Vijest nije pronađena</h1>
+      } @else {
+        <h1>Vijest</h1>
+        <p class="notice error" role="alert">Vijest trenutačno nije dostupna.</p>
+        <button type="button" class="button" (click)="retry()">Pokušaj ponovno</button>
+      }
+    }
+    @case ('ready') {
+      @let item = state.value;
+      <article class="article-detail">
+        <p class="category">{{ item.category.name }}</p>
+        <h1>{{ item.title }}</h1>
+        <p class="meta">
+          <time [attr.datetime]="item.published_at">{{
+            item.published_at | date: 'd. MMMM y.'
+          }}</time>
+          · {{ item.author }}
+        </p>
+        <p class="lead">{{ item.summary }}</p>
+        @if (item.image; as image) {
+          <img class="detail-image" [src]="image.url" [alt]="image.alt" />
+        }
+        <div class="article-content" [innerHTML]="item.content_html"></div>
+      </article>
+    }
+  }
+</div>

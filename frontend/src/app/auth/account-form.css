@@ -2,9 +2,15 @@
   width: min(100%, 29rem);
   margin-inline: auto;
   padding: clamp(1.25rem, 5vw, 2rem);
-  border: 1px solid #dce3eb;
+  border: 1px solid var(--color-border);
+  border-top: 0.25rem solid var(--color-primary);
   border-radius: 1rem;
-  background: #fff;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.account-card > :last-child {
+  margin-bottom: 0;
 }
 
 h1 {
@@ -14,6 +20,7 @@ h1 {
 
 h2 {
   margin: 0 0 1rem;
+  color: var(--color-secondary);
   font-size: 1.25rem;
 }
 
@@ -21,7 +28,7 @@ form + form,
 form + .account-actions {
   margin-top: 1.75rem;
   padding-top: 1.25rem;
-  border-top: 1px solid #dce3eb;
+  border-top: 1px solid var(--color-border);
 }
 
 fieldset {
@@ -52,27 +59,49 @@ button {
 input {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #8492a4;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
   color: inherit;
 }
 
 input[aria-invalid='true'] {
-  border-color: #aa2929;
+  border-color: var(--color-error);
 }
 
 button {
   margin-top: 0.25rem;
   padding: 0.5rem 1rem;
-  border: 0;
-  background: #20563e;
-  color: #fff;
+  border: 1px solid var(--color-accent-border);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 650;
   cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+button.button-secondary {
+  border-color: var(--color-secondary);
+  background: var(--color-surface);
+  color: var(--color-secondary);
+}
+
+button.button-secondary:hover:not(:disabled) {
+  border-color: var(--color-secondary);
+  background: var(--color-surface-hover);
+}
+
 button:disabled {
-  opacity: 0.7;
   cursor: wait;
+}
+
+input:disabled,
+button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-page);
+  color: var(--color-text-muted);
 }
 
 .hint,
@@ -81,18 +110,29 @@ button:disabled {
 }
 
 .hint {
-  color: #4b586b;
+  color: var(--color-text-muted);
 }
 
 .error {
-  color: #a12020;
+  color: var(--color-error);
 }
 
 .error:empty {
   display: none;
 }
 
+.error[role='alert'],
 .success {
-  margin: 0;
-  color: #20563e;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+}
+
+.error[role='alert'] {
+  background: var(--color-error-surface);
+}
+
+.success {
+  margin: 0 0 1rem;
+  background: var(--color-success-surface);
+  color: var(--color-success);
 }

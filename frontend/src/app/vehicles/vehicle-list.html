@@ -1,0 +1,44 @@
+<section class="vehicles-page">
+  <div class="vehicle-heading">
+    <h1>Moja vozila</h1>
+    @if (list().status === 'ready') {
+      <a class="vehicle-action primary" routerLink="/vozila/novo">Dodaj vozilo</a>
+    }
+  </div>
+  @let state = list();
+  @switch (state.status) {
+    @case ('loading') {
+      <p role="status">Učitavanje vozila…</p>
+    }
+    @case ('error') {
+      <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
+      @if (state.error.signIn) {
+        <a routerLink="/prijava">Prijavi se</a>
+      } @else {
+        <button class="vehicle-action" type="button" (click)="refresh.next()">
+          Pokušaj ponovno
+        </button>
+      }
+    }
+    @case ('ready') {
+      @if (deleted) {
+        <p class="vehicle-notice success" role="status">Vozilo je obrisano.</p>
+      }
+      @if (state.value.length === 0) {
+        <p class="vehicle-panel">Još nemaš dodanih vozila.</p>
+      } @else {
+        <ul class="vehicle-grid">
+          @for (vehicle of state.value; track vehicle.id) {
+            <li class="vehicle-panel">
+              <h2>
+                <a [routerLink]="['/vozila', vehicle.id]">{{ vehicle.name }}</a>
+              </h2>
+              <p>{{ vehicle.make }} {{ vehicle.model }}, {{ vehicle.model_year }}</p>
+              <p class="vehicle-muted">{{ energyLabels[vehicle.energy_type] }}</p>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

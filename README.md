@@ -117,9 +117,13 @@ From the frontend directory:
 ```powershell
 npm run format:check
 npm run build
+npm exec -- playwright install --only-shell chromium
+npm run test:browser
 ```
 
-Backend formatting follows PSR-12 through PHP CS Fixer. Frontend formatting uses Prettier. The backend tests cover JSON response contracts, database behavior, and HTTP checks. Temporary database test records are rolled back. GitHub Actions runs the checks on pushes and pull requests with an isolated MySQL instance. The frontend build currently provides compilation coverage.
+Backend formatting follows PSR-12 through PHP CS Fixer. Frontend formatting uses Prettier. The backend tests cover JSON response contracts, database behavior, and HTTP checks. PHP database tests roll back their test records. The frontend browser check covers a successful registration, field errors and the submit button using simulated API responses.
+
+`npm run test:session` exercises registration, login, vehicles and logout through the real Angular proxy and Laravel. Run it from `frontend/` with Laravel on port 8080 connected to a disposable MySQL database with the schema installed. The test creates an account that stays in that database. GitHub Actions runs this scenario against its isolated MySQL instance.
 
 Use `docker compose stop` to stop the services while preserving the database volume. `docker compose down` also removes containers and the network. Keep the volume if you need the data. MySQL initialization passwords apply when the data volume is first created.
 
