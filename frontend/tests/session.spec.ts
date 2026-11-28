@@ -17,11 +17,25 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Izradi račun' }).click();
   await expect(page.getByRole('status')).toHaveText('Račun je uspješno stvoren.');
   await page.getByRole('link', { name: 'Prijavi se', exact: true }).click();
-  await page.getByLabel('E-mail adresa').fill(email);
-  await page.getByLabel('Lozinka', { exact: true }).fill('Pogrešna testna lozinka');
+  await expect(page.getByRole('heading', { name: 'Prijava', exact: true })).toBeVisible();
+  const loginEmail = page.getByLabel('E-mail adresa');
+  const loginPassword = page.getByLabel('Lozinka', { exact: true });
+  const wrongPassword = 'Pogrešna testna lozinka';
+  await loginEmail.fill(email);
+  await loginPassword.fill(wrongPassword);
+  await expect(loginEmail).toHaveValue(email);
+  await expect(loginPassword).toHaveValue(wrongPassword);
+  const loginResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/auth/login' &&
+      response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Prijavi se' }).click();
+  const rejected = await loginResponse;
+  expect(rejected.request().postDataJSON()).toEqual({ email, password: wrongPassword });
+  expect(rejected.status(), JSON.stringify(await rejected.json())).toBe(401);
   await expect(page.getByRole('alert')).toContainText('nisu ispravni');
-  await page.getByLabel('Lozinka', { exact: true }).fill(password);
+  await loginPassword.fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
   const session = (await context.cookies()).find((cookie) => cookie.name === 'autodnevnik_session');
