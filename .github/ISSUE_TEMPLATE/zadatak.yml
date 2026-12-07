@@ -39,3 +39,8 @@ body:
     attributes:
       label: Kontekst i otvorena pitanja
       description: Poveznice na zahtjeve, odluke i povezane zadatke. Označi odluke koje tek treba donijeti.
+  - type: textarea
+    id: nastavak
+    attributes:
+      label: Nastavak rada
+      description: Ako se rad prekida, zapiši granu ili polazišni commit, potvrđeni napredak, stvarne rezultate provjera i prvi sljedeći korak.

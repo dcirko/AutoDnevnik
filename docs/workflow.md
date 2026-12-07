@@ -4,12 +4,12 @@ Ove upute vrijede za Codex i druge AI alate pri radu u ovom repozitoriju. Cilj j
 
 ## Prije pisanja koda
 
-1. Pročitaj `PROJECT.md`, `REQUIREMENTS.md` i relevantan zadatak u `TASKS.md`. Za tehničke odluke provjeri `DECISIONS.md` i odgovarajući dio `ARCHITECTURE.md`.
+1. Primijeni [upute za odabir konteksta](../AGENTS.md#odabir-konteksta) i provjeri ima li aktivni zadatak zapis za nastavak.
 2. Pregledaj `git status` i postojeći kod koji će promjena zahvatiti. Sačuvaj korisnikove lokalne izmjene i ne uključuj ih usput u svoj commit.
 3. Potraži sličnu funkcionalnost prije dodavanja nove klase, komponente, servisa ili pomoćne funkcije.
 4. Odredi najmanju cjelinu koja ispunjava zahtjev i način provjere. Za razvojni zadatak koristi predložak iz `docs/TASKS.md` ili GitHub obrazac „Razvojni zadatak“. Za veći zahvat kratko navedi korake; za sitnu izmjenu nije potreban zaseban plan.
 5. Ne izmišljaj poslovna pravila, API ugovore ni status dovršenosti. Provjerljive tehničke nepoznanice istraži sam; pitaj kada odgovor bitno mijenja ponašanje aplikacije.
-6. Za novu ili izmijenjenu API rutu prije implementacije zapiši metodu i putanju, pravila pristupa, očekivani unos, odgovor i relevantne kodove grešaka. Koristi postojeći ugovor iz [arhitekture](ARCHITECTURE.md#početne-rute--nakon-prijelaza-na-laravel) kao polazište. Veći posao podijeli na cjeline koje svaka imaju vidljiv rezultat i vlastitu provjeru, primjerice prijava s dohvatom sesije pa odjava.
+6. Za novu ili izmijenjenu API rutu prije implementacije zapiši metodu i putanju, pravila pristupa, očekivani unos, odgovor i relevantne kodove grešaka. Kao polazište koristi postojeći [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml). Veći posao podijeli na cjeline koje svaka imaju vidljiv rezultat i vlastitu provjeru, primjerice prijava s dohvatom sesije pa odjava.
 
 ## Stil koda
 
