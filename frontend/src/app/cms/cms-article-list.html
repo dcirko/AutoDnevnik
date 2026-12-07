@@ -1,0 +1,76 @@
+<section class="public-page cms-page" aria-labelledby="cms-title">
+  <div class="cms-heading">
+    <h1 id="cms-title">Uredništvo vijesti</h1>
+    @if (articles().status === 'ready') {
+      <a routerLink="/urednistvo/novo" class="button button-accent">Nova vijest</a>
+    }
+  </div>
+
+  @let state = articles();
+  @if (state.status === 'loading') {
+    <p class="notice" role="status">Učitavanje vijesti…</p>
+  } @else if (state.status === 'error' && (state.error.code === 401 || state.error.code === 403)) {
+    <p class="notice error" role="alert">{{ state.error.message }}</p>
+    @if (state.error.code === 401) {
+      <a routerLink="/prijava">Prijavi se</a>
+    }
+  } @else {
+    <form class="cms-search" [formGroup]="filters" (ngSubmit)="search()">
+      <div>
+        <label for="cms-search">Pretraži naslov</label>
+        <input id="cms-search" type="search" formControlName="q" maxlength="200" />
+      </div>
+      <button class="button" type="submit">Pretraži</button>
+    </form>
+
+    @if (state.status === 'error') {
+      <p class="notice error" role="alert">{{ state.error.message }}</p>
+      <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
+    } @else {
+      @if (deleted) {
+        <p class="notice success" role="status">Vijest je obrisana.</p>
+      }
+      <ul class="cms-articles" aria-label="Vijesti u uredništvu">
+        @for (article of state.value.data; track article.id) {
+          <li>
+            <h2>
+              <a [routerLink]="['/urednistvo', article.id, 'uredi']">{{ article.title }}</a>
+            </h2>
+            <p class="meta">{{ article.category.name }} · {{ article.author }}</p>
+            <p class="meta">
+              {{ article.status === 'published' ? 'Objavljeno' : 'Nacrt' }} · Izmijenjeno
+              {{ article.updated_at | date: 'd. MMMM y., HH:mm' }}
+            </p>
+          </li>
+        } @empty {
+          <li>Nema vijesti za prikaz.</li>
+        }
+      </ul>
+
+      @let page = state.value.meta;
+      @if (page.last_page > 1 || page.page > 1) {
+        <nav class="cms-actions" aria-label="Stranice uredničkih vijesti">
+          @if (page.page > 1) {
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ page: page.page - 1 }"
+              queryParamsHandling="merge"
+            >
+              Prethodna stranica
+            </a>
+          }
+          <span>Stranica {{ page.page }} / {{ page.last_page }}</span>
+          @if (page.page < page.last_page) {
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ page: page.page + 1 }"
+              queryParamsHandling="merge"
+            >
+              Sljedeća stranica
+            </a>
+          }
+        </nav>
+      }
+    }
+  }
+</section>

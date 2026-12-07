@@ -1,0 +1,145 @@
+<section class="public-page cms-page" aria-labelledby="admin-users-title">
+  <nav class="cms-actions" aria-label="Administracija">
+    <a routerLink="/profil">Moj profil</a>
+    <a routerLink="/urednistvo">Uredništvo vijesti</a>
+    <a routerLink="/administracija/kategorije">Kategorije</a>
+  </nav>
+  <h1 id="admin-users-title">Administracija korisnika</h1>
+
+  @let state = users();
+  @if (state.status === 'loading') {
+    <p class="notice" role="status">Učitavanje korisnika…</p>
+  } @else if (state.status === 'error' && (state.error.code === 401 || state.error.code === 403)) {
+    @if (success()) {
+      <p class="notice success" role="status">{{ success() }}</p>
+    }
+    <p class="notice error" role="alert">{{ state.error.message }}</p>
+    @if (state.error.code === 401) {
+      <a routerLink="/prijava">Prijavi se</a>
+    }
+  } @else {
+    <form class="cms-search" [formGroup]="filters" (ngSubmit)="search()">
+      <div>
+        <label for="user-search">Ime ili e-mail</label>
+        <input id="user-search" type="search" formControlName="q" maxlength="254" />
+      </div>
+      <button class="button" type="submit" [disabled]="pending()">Pretraži</button>
+    </form>
+
+    @if (state.status === 'error') {
+      <p class="notice error" role="alert">{{ state.error.message }}</p>
+      <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
+    } @else {
+      @if (success()) {
+        <p class="notice success" role="status">{{ success() }}</p>
+      }
+      <ul class="cms-articles" aria-label="Korisnički računi">
+        @for (user of state.value.data; track user.id) {
+          <li>
+            <div class="admin-list-item">
+              <div>
+                <h2 [id]="'user-name-' + user.id">{{ user.name }}</h2>
+                <p>{{ user.email }}</p>
+                <p class="meta">
+                  {{ roleNames[user.role] }} · {{ user.is_active ? 'Aktivan' : 'Neaktivan' }}
+                </p>
+              </div>
+              @if (editing()?.id !== user.id) {
+                <button class="button" type="button" [disabled]="pending()" (click)="edit(user)">
+                  Uredi pristup
+                </button>
+              }
+            </div>
+            @if (editing()?.id === user.id) {
+              @let failure = error();
+              <form
+                class="cms-form admin-user-form"
+                [formGroup]="form"
+                (ngSubmit)="save()"
+                [attr.aria-labelledby]="'user-name-' + user.id"
+              >
+                @if (failure) {
+                  <p class="notice error" role="alert">{{ failure.message }}</p>
+                  @if (failure.code === 401) {
+                    <a routerLink="/prijava">Prijavi se</a>
+                  }
+                }
+                <fieldset [disabled]="pending()">
+                  <div>
+                    <label for="admin-user-role">Uloga</label>
+                    <select
+                      #roleSelect
+                      id="admin-user-role"
+                      formControlName="role"
+                      [attr.aria-invalid]="failure?.fields?.['role'] ? 'true' : null"
+                      [attr.aria-describedby]="
+                        failure?.fields?.['role'] ? 'admin-role-error' : null
+                      "
+                    >
+                      <option value="user">Korisnik</option>
+                      <option value="editor">Urednik</option>
+                      <option value="admin">Administrator</option>
+                    </select>
+                    @if (failure?.fields?.['role']; as message) {
+                      <p id="admin-role-error" class="cms-error" role="alert">{{ message }}</p>
+                    }
+                  </div>
+                  <div>
+                    <label class="admin-checkbox">
+                      <input
+                        type="checkbox"
+                        formControlName="is_active"
+                        [attr.aria-invalid]="failure?.fields?.['is_active'] ? 'true' : null"
+                        [attr.aria-describedby]="
+                          failure?.fields?.['is_active'] ? 'admin-active-error' : null
+                        "
+                      />
+                      Aktivan račun
+                    </label>
+                    @if (!form.controls.is_active.value && user.is_active) {
+                      <p class="meta">Deaktivacijom se poništavaju otvorene sesije ovog računa.</p>
+                    }
+                    @if (failure?.fields?.['is_active']; as message) {
+                      <p id="admin-active-error" class="cms-error" role="alert">{{ message }}</p>
+                    }
+                  </div>
+                  <div class="cms-actions">
+                    <button class="button button-accent" type="submit">Spremi pristup</button>
+                    <button class="button" type="button" (click)="cancelEdit()">Odustani</button>
+                  </div>
+                </fieldset>
+              </form>
+            }
+          </li>
+        } @empty {
+          <li>Nema korisnika za prikaz.</li>
+        }
+      </ul>
+
+      @let page = state.value.meta;
+      @if (page.last_page > 1 || page.page > 1) {
+        <nav class="cms-actions" aria-label="Stranice korisničkih računa">
+          @if (page.page > 1 && !pending()) {
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ page: page.page - 1 }"
+              queryParamsHandling="merge"
+            >
+              Prethodna stranica
+            </a>
+          }
+          <span>Stranica {{ page.page }} / {{ page.last_page }}</span>
+          @if (page.page < page.last_page && !pending()) {
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ page: page.page + 1 }"
+              queryParamsHandling="merge"
+            >
+              Sljedeća stranica
+            </a>
+          }
+        </nav>
+      }
+    }
+  }
+</section>

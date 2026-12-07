@@ -4,7 +4,7 @@ AutoDnevnik is a vehicle ownership web app developed as an individual project fo
 
 ## Project status
 
-The initial MySQL schema, ER diagram, and synthetic demo data are available. The Laravel backend includes a database health endpoint and a migration that adopts the original schema. Angular uses the Laravel API for registration, sign-in, profile updates, password changes, and sign-out. Public articles, the CMS, and vehicle ownership workflows are planned. The seminar is a separate deliverable. Course approval of the framework is listed as pending in the project notes.
+Phase 3 is complete. Angular and Laravel support public articles, session-based accounts, and management of owned vehicles. The newsroom workflow now supports writing, publishing, withdrawing and deleting articles, plus managing one image per article. The instructor approved AutoDnevnik and the use of Laravel. The seminar is a separate deliverable. See the [current tasks and verification history](docs/TASKS.md#trenutačno-stanje).
 
 ## Requirements
 
@@ -124,6 +124,8 @@ npm run test:browser
 Backend formatting follows PSR-12 through PHP CS Fixer. Frontend formatting uses Prettier. The backend tests cover JSON response contracts, database behavior, and HTTP checks. PHP database tests roll back their test records. The frontend browser check covers a successful registration, field errors and the submit button using simulated API responses.
 
 `npm run test:session` exercises registration, login, vehicles and logout through the real Angular proxy and Laravel. Run it from `frontend/` with Laravel on port 8080 connected to a disposable MySQL database with the schema installed. The test creates an account that stays in that database. GitHub Actions runs this scenario against its isolated MySQL instance.
+
+`npm run test:cms` checks the newsroom workflow, image management, article deletion, category administration and account administration through the same Angular proxy and Laravel server. First run `php tests/cms-browser-fixture.php` from `backend/` with the test database configuration. The fixture accepts `APP_ENV=test` or `testing` and requires a disposable database name ending in `_test`. Run the browser tests with Laravel pointing to that database. Rerun the fixture before each suite run to reset the synthetic accounts. GitHub Actions prepares the fixture and runs both browser projects against its isolated MySQL instance.
 
 Use `docker compose stop` to stop the services while preserving the database volume. `docker compose down` also removes containers and the network. Keep the volume if you need the data. MySQL initialization passwords apply when the data volume is first created.
 

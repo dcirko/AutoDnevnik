@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\PublicArticleIndexRequest;
+use App\Http\Requests\ArticleIndexRequest;
+use App\Services\Categories;
 use App\Services\PublicArticles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,7 @@ final class PublicArticleController
     {
     }
 
-    public function index(PublicArticleIndexRequest $request): JsonResponse
+    public function index(ArticleIndexRequest $request): JsonResponse
     {
         $filters = $request->validated();
 
@@ -43,13 +44,14 @@ final class PublicArticleController
         abort_if($image === null, 404);
 
         return Storage::disk('local')->response($image->storage_path, headers: [
+            'Cache-Control' => 'no-store',
             'Content-Type' => $image->mime_type,
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
-    public function categories(): JsonResponse
+    public function categories(Categories $categories): JsonResponse
     {
-        return response()->json(['data' => $this->articles->categories()]);
+        return response()->json(['data' => $categories->all()]);
     }
 }

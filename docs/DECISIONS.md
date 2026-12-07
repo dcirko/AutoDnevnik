@@ -140,8 +140,8 @@ Ovo su zahtjevi dostavljenih izvora, a ne novi korisnikovi tehnički odabiri:
 
 ## D-020 — Laravel backend i objašnjenja uz implementaciju
 - **Datum:** 2026-10-25
-- **Status:** korisnik izričito odabrao Laravel i naložio prijelaz; nastavnikovo odobrenje frameworka još nije potvrđeno
-- **Odluka:** Laravel 13 (MIT) na postojećem PHP-u 8.4; zadržati Apache, MySQL 8.4, Docker Compose i odvojeni Angular frontend. Zamjenjuje odabir backenda bez frameworka iz D-008/D-015/D-017; uvjet kolegija iz D-004 ostaje otvoren.
+- **Status:** prijelaz je dovršen. Autor je 2026-12-06 potvrdio nastavnikovo odobrenje korištenja Laravela prema uvjetu iz [D-004](#d-004--uvjet-za-php-framework).
+- **Odluka:** Laravel 13 (MIT) na postojećem PHP-u 8.4 uz Apache, MySQL 8.4, Docker Compose i odvojeni Angular frontend. Zamjenjuje odabir backenda bez frameworka iz D-008/D-015/D-017.
 - **Razlog:** Codex piše većinu implementacije; standardna struktura, dokumentirane mogućnosti i gotovi infrastrukturni mehanizmi olakšavaju održavanje i usporedbu sa Spring Bootom.
 - **Rad s korisnikom:** uz funkcionalnosti objasniti tijek zahtjeva, ključne datoteke, poslovna pravila i stvarne provjere. Autor treba razumjeti i provjeriti predani kod.
 - **Baza:** zadržati izvornu SQL shemu i njezin checksum. Početna Laravel migracija prepoznaje postojeću shemu bez ponovnog kreiranja tablica; praznu bazu instalira iz istog SQL-a. Dodaje se Laravelova evidencija `migrations`. Početni `down()` odbija brisanje preuzetih tablica; daljnje izmjene provode se novim migracijama.
@@ -187,3 +187,27 @@ Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prem
 - **Datum** 2026-11-28.
 - **Odluka** Playwright Test 1.64.1 (Apache-2.0) je zaključana razvojna ovisnost. Pokreće Chromium, upravlja Angularovim razvojnim poslužiteljem i provjerava stanja obrasca u stvarnom pregledniku.
 - **CI** Frontend provjerava registraciju uz simulirane API odgovore. Backend nakon PHP testova provjerava prijavu, vozila i odjavu s pravim Laravelom i izoliranom MySQL bazom.
+
+## D-027 — Urednički tok i obogaćeni tekst
+
+- **Datum** 2026-12-06.
+- **Ovlasti** Autor je potvrdio da urednik može objaviti i povući vlastitu vijest. Administrator može napraviti isto nad vijestima svih autora.
+- **Ovisnosti** Symfony HTML Sanitizer 8.2.0 (MIT) na backendu primjenjuje popis dopuštenih elemenata. Tiptap 3.35.1 (MIT) omogućuje uređivanje teksta i tipkovničke prečace u Angularu. Obrazac s uređivačem učitava se na zahtjev. Verzije su zabilježene u pripadajućim lockfileovima.
+- **Provjera** PHPUnit pokriva ugovor, ovlasti, sanitizaciju i vidljivost. Playwright koristi sintetičkog urednika u izoliranoj bazi te provjerava stvarnu prijavu, nacrt, uređivanje, objavu i povlačenje.
+- [Symfony HTML Sanitizer](https://symfony.com/doc/8.2/html_sanitizer.html) · [Tiptap](https://tiptap.dev/docs/editor/getting-started/install/vanilla-javascript)
+
+## D-028 — Slike i brisanje vijesti
+
+- **Datum** 2026-12-06.
+- **Ovlasti** Autor je potvrdio da urednik može trajno obrisati vlastitu vijest. Administrator može brisati sve vijesti. Sučelje traži potvrdu prije slanja zahtjeva.
+- **Slike** Jedna slika po vijesti, s alternativnim tekstom. Prijenos koristi multipart, validaciju stvarne vrste i dimenzija te generirani naziv u privatnoj pohrani. Privatni pregled koristi postojeću uredničku provjeru vlasništva. Javni pristup ovisi o objavljenosti vijesti.
+- **Dosljednost** Sve izmjene medija i brisanje članka koriste zaključavanje pripadajućeg zapisa. Uspješna zamjena ili brisanje uklanjaju prethodnu datoteku, a neuspjelo spremanje zadržava prethodnu sliku. Zadržava se postojeća shema `article_images`.
+- [Laravel validacija datoteka](https://laravel.com/docs/13.x/validation#validating-files) · [Laravel pohrana datoteka](https://laravel.com/docs/13.x/filesystem)
+
+## D-029 — Administracija kategorija i računa
+
+- **Datum** 2026-12-06.
+- **Kategorije** Aktivni administrator dodaje, preimenuje i briše kategorije. Jedinstveni indeks štiti naziv, a postojeći strani ključ sprječava brisanje kategorije koju koristi bilo koja vijest, uključujući nacrt. API takvo brisanje prijavljuje statusom `409`.
+- **Računi** Administratorski upis mijenja ulogu, aktivnost ili oba polja. Transakcija zaključava postojeći zapis uloge `admin` da se istodobni upisi ne mogu međusobno zaobići pri provjeri posljednjeg aktivnog administratora.
+- **Sesije** Nova migracija dodaje `users.session_version` s početnom vrijednošću `0`. Prijava sprema trenutačnu verziju u sesiju. Deaktivacija povećava vrijednost u istoj transakciji kao promjena aktivnosti, pa prethodna prijava ostaje poništena i nakon ponovne aktivacije. Promjena uloge vrijedi pri sljedećem zaštićenom zahtjevu uz postojeću sesiju.
+- [Administracija kategorija i korisnika](ARCHITECTURE.md#administracija-kategorija-i-korisnika)

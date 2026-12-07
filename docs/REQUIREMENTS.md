@@ -6,9 +6,9 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Frontend aplikacije.
 - [ ] PHP backend.
 - [x] Početna relacijska baza podataka izrađena i provjerena u fazi 2; uporaba kroz poslovne funkcionalnosti slijedi.
-- [ ] CMS/admin sučelje.
-- [ ] Uloge: posjetitelj, korisnik, urednik i administrator.
-- [ ] Modul vijesti/obavijesti (automobilske vijesti i savjeti).
+- [x] CMS/admin sučelje.
+- [x] Uloge: posjetitelj, korisnik, urednik i administrator.
+- [x] Modul vijesti/obavijesti (automobilske vijesti i savjeti).
 - [ ] Vlastiti REST API koji aplikacija stvarno koristi.
 - [ ] Integriran najmanje jedan vanjski API.
 - [ ] Pravilne HTTP metode i statusni kodovi.
@@ -31,9 +31,9 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Evidencija troškova po vozilu.
 - [ ] Podsjetnici za servis, registraciju, tehnički pregled i slične obaveze.
 - [ ] Dashboard sa statistikom troškova i potrošnje.
-- [ ] CMS za uređivanje i objavu vijesti/savjeta.
+- [x] CMS za uređivanje i objavu vijesti/savjeta.
 - [x] Javni pregled objavljenih vijesti/savjeta.
-- [ ] Administracija korisnika i uloga.
+- [x] Administracija korisnika i uloga.
 - [ ] JSON kao primarni format razmjene API podataka.
 - [ ] Dohvat podataka o vozilu putem vanjskog API-ja, prvenstveno VIN dekodera.
 
@@ -54,10 +54,10 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Usporediti zahtjeve s dostavljenim izvornim uputama.
 - [x] Potvrditi obaveznost sheme: JSON Schema ili XSD za barem jedan unos; zbog odabranog JSON-a koristimo JSON Schemu.
 - [x] Provjeriti uvjete PHP pristupa: vlastita struktura dopuštena; framework samo uz dogovor s nastavnikom. Korisnik je 2026-10-25 odabrao Laravel umjesto ranijeg pristupa bez frameworka.
-- [ ] Potvrditi nastavnikovo odobrenje korištenja Laravela; korisnikov odabir ne predstavlja tu potvrdu.
+- [x] Potvrditi nastavnikovo odobrenje korištenja Laravela. Autor je potvrdio odobrenje 2026-12-06. [Odluka D-020](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju)
 - [ ] Potvrditi okruženje izvođenja i zahtjeve završne predaje.
 - [x] Potvrditi okvirni rok: kraj semestra prema korisniku 2026-10-24.
-- [ ] Provjeriti točan LMS datum i status formalne prijave; tema aplikacije je prema korisniku odobrena, radi samostalno.
+- [ ] Provjeriti točan LMS datum i status formalne prijave. Nastavnikovo odobrenje projekta zabilježeno je u [opisu projekta](PROJECT.md#trenutačno-stanje).
 - [x] Dogovoriti temu seminara: „Usporedba REST i SOAP web servisa u modernim web aplikacijama“.
 - [ ] Pročitati posebne upute/predložak seminara povezane u PDF-u i provjeriti formalnu prijavu.
 - [x] Odabrati tehnički minimum faze 1: Docker Compose, PHP 8.4/Apache, MySQL 8.4, Composer 2 i PHP sesije; za vanjski servis odabran NHTSA vPIC nakon provjere dokumentacije i javnog upita.
@@ -75,33 +75,33 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [ ] Razumljive oznake obrazaca, greške uz polja, poruke uspjeha, prazni rezultati i nedostupan servis.
 
 ### CMS i kategorije (odjeljak 5)
-- [ ] Dodavanje, pregled, pretraživanje i uređivanje vijesti te brisanje uz potvrdu.
-- [ ] Naslov, sažetak, sadržaj kroz uređivač obogaćenog teksta i dodjela kategorije.
-- [ ] Prijenos, zamjena i uklanjanje slike.
-- [ ] Nacrt, objava i povlačenje vijesti iz javnog prikaza.
-- [ ] Autor, vrijeme izrade i posljednje izmjene; datum objave za javni prikaz.
-- [ ] Nacrti/povučene vijesti nedostupni javnim stranicama i javnom API-ju, uključujući izravan dohvat ID-a.
-- [ ] Zasebna administracija kategorija i definirano pravilo brisanja korištene kategorije.
+- [x] Dodavanje, pregled, pretraživanje i uređivanje vijesti te brisanje uz potvrdu.
+- [x] Naslov, sažetak, sadržaj kroz uređivač obogaćenog teksta i dodjela postojeće kategorije.
+- [x] Prijenos, zamjena i uklanjanje slike.
+- [x] Nacrt, objava i povlačenje vijesti iz javnog prikaza.
+- [x] Autor, vrijeme izrade i posljednje izmjene; datum objave za javni prikaz.
+- [x] Nacrti i povučene vijesti nedostupni su kroz javni popis, detalj i rutu postojeće slike.
+- [x] Zasebna administracija kategorija i zabrana brisanja kategorije koja sadrži objavljenu vijest ili nacrt.
 
 ### Korisnici i ovlasti (odjeljak 6)
 - [x] Promjena vlastite lozinke i upravljanje vlastitim profilom.
-- [ ] Urednik izrađuje i uređuje vlastite vijesti; ne smije mijenjati tuđe.
-- [ ] Administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
-- [ ] Administratorski pregled korisnika, promjena uloge i aktivacija/deaktivacija.
-- [ ] Deaktivacija blokira i već otvorene sesije; provjeravaju se aktivnost i aktualne ovlasti na backendu.
-- [ ] Zaštićene radnje provjeravaju pravo pristupa konkretnom zapisu, ne samo vidljivost gumba.
-- [ ] Urednička/administratorska uloga ne daje pristup privatnim vozilima i evidencijama drugih korisnika.
+- [x] Urednik može izraditi, urediti, objaviti, povući i obrisati vlastite vijesti te upravljati njihovim slikama. Tuđe su mu nedostupne u uredništvu.
+- [x] Administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
+- [x] Administratorski pregled korisnika, promjena uloge i aktivacija/deaktivacija.
+- [x] Deaktivacija poništava i već otvorene sesije. Backend provjerava aktivnost i aktualne ovlasti.
+- [x] Backend provjerava pravo pristupa konkretnom zapisu pri zaštićenim radnjama nad vijestima i vozilima.
+- [x] Urednička i administratorska uloga ne daju pristup privatnim vozilima drugih korisnika. Isto pravilo vrijedi za buduće evidencije.
 
 ### Organizacija i baza (odjeljci 4 i 7)
 - [x] Početna PHP struktura odvaja konfiguraciju, bazu i prikaz; poslovne obrade dodavati uz buduće funkcionalnosti.
 - [x] Početni model korisnika, uloga, vijesti, kategorija i slika uz entitete AutoDnevnika.
 - [x] Početni primarni/strani ključevi, tipovi, pravila brisanja i jedinstven e-mail provjereni testovima.
-- [x] Instalacijska SQL skripta i izmišljeni demo podaci: sve uloge, više kategorija, nacrti i objavljene vijesti. Stvarne demo slike dodati uz CMS.
+- [x] Instalacijska SQL skripta i izmišljeni demo podaci za sve uloge, više kategorija, objavljene vijesti i nacrt. Objavljene vijesti i nacrt imaju primjere slika s alternativnim tekstom.
 - [ ] Transakcije za promjene povezanih zapisa koje moraju ostati usklađene.
 - [ ] Dokumentirane biblioteke i ovisnosti.
 
 ### API ugovor (odjeljak 8)
-- [ ] Javni dohvat popisa/detalja vijesti, zaštićeno stvaranje/izmjena/brisanje te dohvat kategorija.
+- [x] Javni dohvat popisa i detalja vijesti, zaštićeno stvaranje, izmjena i brisanje te dohvat kategorija.
 - [ ] Content-Type, dosljedan JSON uspjeh/greška, ispravne metode i statusi; 204 nema tijelo.
 - [ ] Validacija obaveznih polja, tipova i dopuštenih vrijednosti; autentifikacija/autorizacija izmjena.
 - [ ] Straničenje i barem jedan filtar; javne vijesti dodatno zadovoljavaju pretragu i kategorije.
@@ -117,8 +117,8 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [ ] Jasno označeni testni odgovori smiju demonstrirati kvar; ne zamjenjuju stvarnu integraciju.
 
 ### Dopune sigurnosti (odjeljak 10)
-- [ ] Backend sanitizacija dopuštenog HTML-a iz uređivača vijesti.
-- [ ] Provjera vrste i veličine slika te onemogućeno izvršavanje prenesenih datoteka.
+- [x] Backend sanitizacija HTML-a iz uređivača vijesti prema popisu dopuštenih elemenata.
+- [x] Provjera vrste, veličine i dimenzija slika, uz privatnu pohranu i posluživanje kao neizvršive slike.
 - [x] Siguran završetak sesije pri odjavi.
 - [ ] HTTPS na javno dostupnoj instalaciji, ako se postavlja.
 - [ ] Ako se uvede XML obrada, spriječiti vanjske entitete i nedopuštene resurse.
@@ -129,11 +129,11 @@ Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere pra
 - [x] Valjana/nevaljana registracija i već registriran e-mail.
 - [x] Ispravna/pogrešna lozinka, odjava, promjena lozinke i deaktivacija otvorene sesije.
 - [ ] Administracija bez prijave, urednik mijenja tuđu vijest, korisnik pokušava promijeniti vlastitu ulogu.
-- [ ] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
+- [x] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
 - [x] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.
 - [ ] Nevaljan API unos, zahtjev bez ovlasti i valjan/nevaljan JSON Schema primjer.
 - [ ] Vanjski API: uspjeh, nedostupnost i neočekivan odgovor.
-- [ ] Nedopušten upload i mobilni prikaz.
+- [x] Nedopušten prijenos slike i mobilni prikaz uredništva.
 - [ ] Pristup vozilu/evidencijama drugog korisnika, brisanje povezanih zapisa i izračuni troškova/potrošnje.
 
 ## Potpuna predaja (odjeljci 14–16, kratke upute i PDF)

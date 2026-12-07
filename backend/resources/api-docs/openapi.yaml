@@ -10,7 +10,322 @@ tags:
   - name: Računi
   - name: Vijesti
   - name: Vozila
+  - name: Uredništvo
+  - name: Administracija
 paths:
+  /api/v1/admin/categories:
+    get:
+      tags: [Administracija]
+      summary: Pregledaj kategorije
+      description: Dostupno aktivnom administratoru.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Sve kategorije poredane po nazivu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ArticleCategory' } }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Administracija]
+      summary: Dodaj kategoriju
+      description: Dostupno aktivnom administratoru. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        $ref: '#/components/requestBodies/CategoryName'
+      responses:
+        '201': { $ref: '#/components/responses/AdminCategory' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/admin/categories/{category}:
+    parameters:
+      - { name: category, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    patch:
+      tags: [Administracija]
+      summary: Preimenuj kategoriju
+      description: Dostupno aktivnom administratoru. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        $ref: '#/components/requestBodies/CategoryName'
+      responses:
+        '200': { $ref: '#/components/responses/AdminCategory' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/AdminNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Administracija]
+      summary: Obriši kategoriju
+      description: Dostupno aktivnom administratoru. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Kategorija je obrisana.
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/AdminNotFound' }
+        '409':
+          description: Kategorija je dodijeljena najmanje jednoj vijesti, uključujući nacrte (`category_in_use`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/admin/users:
+    get:
+      tags: [Administracija]
+      summary: Pronađi korisničke račune
+      description: Dostupno aktivnom administratoru. Uključuje neaktivne račune. Stranica sadrži do 20 zapisa.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 }, description: Doslovan podniz imena ili e-maila. }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+      responses:
+        '200':
+          description: Stranica korisnika poredanih po imenu i ID-u.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer, enum: [20] }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/admin/users/{user}:
+    patch:
+      tags: [Administracija]
+      summary: Promijeni ulogu ili aktivnost računa
+      description: Dostupno aktivnom administratoru uz CSRF token. Uloga se primjenjuje na sljedećem zaštićenom zahtjevu. Deaktivacija poništava zatečene prijave.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [user, editor, admin] }
+                is_active: { type: boolean }
+              anyOf:
+                - required: [role]
+                - required: [is_active]
+      responses:
+        '200':
+          description: Ažurirani korisnički račun.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/AdminNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422':
+          description: Nevaljan unos ili pokušaj deaktivacije ili promjene uloge posljednjeg aktivnog administratora.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/cms/articles:
+    get:
+      tags: [Uredništvo]
+      summary: Pronađi vijesti dostupne uredniku ili administratoru
+      description: Urednik vidi vlastite vijesti, a administrator sve. Uključuje nacrte. Stranica sadrži do 15 zapisa.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Doslovan podniz naslova. }
+        - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+      responses:
+        '200':
+          description: Stranica vijesti poredanih silazno po ID-u.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/CmsArticleSummary' } }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer, enum: [15] }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Uredništvo]
+      summary: Izradi nacrt vijesti
+      description: Autor se određuje prema sesiji. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CmsArticleInput'
+                - required: [title, summary, category_id, content_html]
+      responses:
+        '201': { $ref: '#/components/responses/CmsArticleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/cms/articles/{article}:
+    parameters:
+      - { name: article, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Uredništvo]
+      summary: Dohvati urednički detalj vijesti
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/CmsArticleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    patch:
+      tags: [Uredništvo]
+      summary: Uredi vijest
+      description: Mijenja samo dostavljena polja sadržaja. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsArticleInput' }
+      responses:
+        '200': { $ref: '#/components/responses/CmsArticleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Uredništvo]
+      summary: Obriši vijest i pripadajuću sliku
+      description: Urednik može obrisati vlastitu vijest, a administrator bilo koju. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Vijest je obrisana. }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/cms/articles/{article}/image:
+    parameters:
+      - { name: article, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Uredništvo]
+      summary: Dohvati privatni pregled slike vijesti
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Slika vijesti, uključujući nacrt dostupan prijavljenom uredniku ili administratoru.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Uredništvo]
+      summary: Prenesi ili zamijeni sliku vijesti
+      description: JPEG, PNG ili WebP do 2 MiB i 4096 × 4096 piksela. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image, alt_text]
+              properties:
+                image: { type: string, format: binary }
+                alt_text: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200': { $ref: '#/components/responses/CmsArticleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Uredništvo]
+      summary: Ukloni sliku vijesti
+      description: Ponovljeno uklanjanje s postojeće vijesti također vraća 204. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Vijest je bez slike. }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/cms/articles/{article}/publication:
+    parameters:
+      - { name: article, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      tags: [Uredništvo]
+      summary: Objavi ili povuci vijest
+      description: Vrijednost true objavljuje vijest, a false vraća nacrt i čisti datum objave. Ponovljena objava zadržava datum iste objave. Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [published]
+              properties:
+                published: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/CmsArticleDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/CmsArticleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
   /api/v1/vehicles:
     get:
       tags: [Vozila]
@@ -430,6 +745,16 @@ paths:
         '500':
           $ref: '#/components/responses/AccountError'
 components:
+  requestBodies:
+    CategoryName:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, minLength: 1, maxLength: 100, description: Jedinstven naziv kategorije. }
   securitySchemes:
     sessionCookie:
       type: apiKey
@@ -437,6 +762,41 @@ components:
       name: autodnevnik_session
       description: Kolačić postavlja Laravel pri prijavi i preglednik ga šalje automatski.
   responses:
+    AdminCategory:
+      description: Spremljena kategorija.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/ArticleCategory' }
+    AdminNotFound:
+      description: Kategorija ili korisnik ne postoji.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    CmsArticleDetails:
+      description: Urednički detalj s očišćenim sadržajem i trenutačnim stanjem objave.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                allOf:
+                  - $ref: '#/components/schemas/CmsArticleSummary'
+                  - type: object
+                    required: [content_html, image]
+                    properties:
+                      content_html: { type: string }
+                      image: { $ref: '#/components/schemas/ArticleImage' }
+    CmsArticleNotFound:
+      description: Vijest ili njezina slika nije dostupna prijavljenom računu.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
     VehicleDetails:
       description: Detalji vlastitog vozila.
       content:
@@ -515,6 +875,35 @@ components:
     SignedOut:
       description: Sesija je poništena i CSRF token je obnovljen.
   schemas:
+    AdminUser:
+      type: object
+      required: [id, name, email, role, is_active]
+      properties:
+        id: { type: integer, minimum: 1 }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, editor, admin] }
+        is_active: { type: boolean }
+    CmsArticleInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        summary: { type: string, minLength: 1, maxLength: 500 }
+        category_id: { type: integer, minimum: 1, description: ID postojeće kategorije. }
+        content_html: { type: string, minLength: 1, maxLength: 50000, description: Nakon sanitizacije mora sadržavati tekst. }
+    CmsArticleSummary:
+      type: object
+      required: [id, title, summary, author, category, status, published_at, created_at, updated_at]
+      properties:
+        id: { type: integer, minimum: 1 }
+        title: { type: string }
+        summary: { type: string }
+        author: { type: string }
+        category: { $ref: '#/components/schemas/ArticleCategory' }
+        status: { type: string, enum: [draft, published] }
+        published_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     VehicleInput:
       type: object
       properties:
@@ -544,6 +933,13 @@ components:
       properties:
         id: { type: integer }
         name: { type: string }
+    ArticleImage:
+      type: object
+      nullable: true
+      required: [url, alt]
+      properties:
+        url: { type: string, description: Relativna putanja do javne slike ili privatnog pregleda. }
+        alt: { type: string }
     PublicArticle:
       type: object
       required: [id, title, summary, author, category, published_at, image]
@@ -554,13 +950,7 @@ components:
         author: { type: string }
         category: { $ref: '#/components/schemas/ArticleCategory' }
         published_at: { type: string, format: date-time }
-        image:
-          type: object
-          nullable: true
-          required: [url, alt]
-          properties:
-            url: { type: string, example: /api/v1/articles/12/image }
-            alt: { type: string }
+        image: { $ref: '#/components/schemas/ArticleImage' }
     ProfileInput:
       type: object
       required: [name, email]

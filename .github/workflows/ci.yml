@@ -79,9 +79,11 @@ jobs:
       - name: Pripremi Chromium za test sesije
         working-directory: frontend
         run: npm exec -- playwright install --with-deps --only-shell chromium
-      - name: Provjeri sesiju i vozila kroz Angular i Laravel
+      - name: Pripremi testne podatke za CMS i administraciju
+        run: docker compose exec -T web php tests/cms-browser-fixture.php
+      - name: Provjeri sesiju, vozila, uredništvo i administraciju kroz Angular i Laravel
         working-directory: frontend
-        run: npm run test:session
+        run: npm exec -- playwright test --project=session --project=cms
       - name: Prikaži dijagnostiku kod neuspjeha
         if: failure()
         run: docker compose logs --no-color --tail 100

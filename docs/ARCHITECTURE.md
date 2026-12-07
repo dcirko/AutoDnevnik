@@ -1,7 +1,7 @@
 # Arhitektura
 
 ## Status
-U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i provjera pristupa bazi. Korisnik je 2026-10-25 odabrao Laravel 13 (D-020). Faza 3 povezuje Angular i Laravel za registraciju, prijavu, profil, javne vijesti i upravljanje vlastitim vozilima. Nastavnikovo odobrenje frameworka još nije potvrđeno.
+U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i provjera pristupa bazi. Faza 3 povezuje Angular i Laravel za registraciju, prijavu, profil, javne vijesti i upravljanje vlastitim vozilima. Odabir Laravela i nastavnikovo odobrenje opisuje [D-020](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Potvrđeni okvir
 - PHP 8.4 i Laravel 13, MySQL 8.4; lokalni Apache i servis MySQL84 na Windowsu, Docker Compose za CI. Laravelov DB sloj koristi PDO.
@@ -67,13 +67,13 @@ Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend
 - CI pokreće Composer i provjere unutar kontejnera.
 
 ## Baza i vlasništvo
-Izvor stvarne sheme je `backend/database/schema.sql`: deset aplikacijskih tablica i tehnička tablica `schema_versions`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne/strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj nije zapis u tablici uloga.
+Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija. Ima deset aplikacijskih tablica, `schema_versions` i `migrations`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne i strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj je neprijavljeno stanje.
 
 ### Tablice i važna polja
 | Tablica | Namjena i obavezni podaci |
 | --- | --- |
 | `roles` | Kod user/editor/admin i prikazni naziv |
-| `users` | Uloga, ime, jedinstven e-mail, hash lozinke, aktivnost i vremena izrade/izmjene |
+| `users` | Uloga, ime, jedinstven e-mail, hash lozinke, aktivnost, verzija sesije i vremena izrade/izmjene |
 | `categories` | Jedinstven naziv kategorije vijesti |
 | `articles` | Autor, kategorija, naslov, sažetak, HTML sadržaj, nacrt/objavljeno i vremena izrade/izmjene/objave |
 | `article_images` | Najviše jedna slika po vijesti: putanja, izvorni naziv, MIME, veličina, alternativni tekst; datoteka se sprema zasebno |
@@ -89,8 +89,8 @@ Novac je `DECIMAL(12,2)`, količina `DECIMAL(12,3)`, kilometraža nenegativan ci
 
 Datumi događaja (`occurred_on`, `due_on`) lokalni su kalendarski datumi. Tehnička vremena (`created_at`, `published_at`, `completed_at` itd.) spremaju se u UTC; PDO postavlja vremensku zonu veze na UTC. Sučelje ih prikazuje u Europe/Zagreb.
 
-### ER dijagram početne sheme
-Prikazane su stvarne tablice, polja i kardinalnosti. Potpuna ograničenja nalaze se u SQL datoteci. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
+### ER dijagram
+Prikazane su aplikacijske tablice, polja i kardinalnosti do faze 4. Potpuna ograničenja nalaze se u SQL datoteci i migracijama. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
 
 Dijagram je izdvojen iz Markdowna u zasebne datoteke:
 
@@ -98,12 +98,12 @@ Dijagram je izdvojen iz Markdowna u zasebne datoteke:
 - [SVG vektorska slika](er-diagram.svg)
 - [Mermaid pregled ključeva i veza](er-diagram.mmd)
 
-Slike prikazuju sva polja početne SQL sheme. Mermaid datoteka zadržava sažeti pregled glavnih ključeva i kardinalnosti.
+Slike prikazuju sva polja aplikacijskih tablica i tehničku tablicu `schema_versions`. Mermaid datoteka zadržava sažeti pregled glavnih ključeva i kardinalnosti.
 
 ### Pravila brisanja i promjena
-- Korisnika s vozilima ili člancima ne brišemo fizički; FK to blokira. Administracija će mijenjati `is_active`.
+- Administracija deaktivira korisnički račun preko `is_active`. Postojeći članci i vozila ostaju vezani uz isti račun.
 - Kategoriju koju koristi vijest i ulogu koju koristi korisnik nije dopušteno obrisati (`RESTRICT`).
-- Brisanje članka kaskadno uklanja metapodatke slike. Brisanje stvarne datoteke treba implementirati uz CMS; FK ne briše datoteke s diska.
+- Brisanje članka kaskadno uklanja metapodatke slike. Urednički servis odvaja pripadajuću datoteku od posluživanih slika i nakon upisa uklanja je iz privatne pohrane.
 - Brisanje vozila treba provesti u transakciji: nakon provjere vlasnika ukloniti njegove `energy_entries`, zatim vozilo. FK kaskadno uklanja servise, dodatne troškove i podsjetnike. Složeni FK energije namjerno je restriktivan zbog [MySQL pravila za CHECK i referencijalne akcije](https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html); izravan pokušaj brisanja vozila s energijom zato se odbija.
 - Složeni FK energije sprječava benzin za električno vozilo i promjenu vrste energije vozila koje već ima te evidencije.
 - Za privatne radnje backend provjerava vlasništvo prije primjene pravila brisanja.
@@ -111,7 +111,7 @@ Slike prikazuju sva polja početne SQL sheme. Mermaid datoteka zadržava sažeti
 ### Instalacija i demo podaci
 `composer db:install` pokreće Laravelov `artisan migrate`. Početna migracija `2026_10_25_000000_adopt_initial_schema` na praznoj bazi primjenjuje postojeći `database/schema.sql`; već instaliranu shemu prepoznaje po `schema_versions` checksumu i očekivanim tablicama. Laravel dodaje tehničku tablicu `migrations`, bez izmjene aplikacijskih zapisa. Ako shema ne odgovara ili je instalacija djelomična, migracija odbija nastaviti; nema automatskog DROP-a/resetiranja. Početni `down()` odbija brisanje preuzete sheme. MySQL DDL nema rollback cijele instalacije. Daljnje promjene uvoditi novim migracijama, ne prepisivati SQL s već primijenjenim checksumom.
 
-`composer db:seed` pokreće Laravelov `artisan db:seed` i `database/seeders/DatabaseSeeder.php`. Dopušten je samo uz `APP_ENV=local`; unosi izmišljene podatke u transakciji, bez prepisivanja postojećih korisnika. Sadrži 5 računa (dva vlasnika, urednik, admin, neaktivan korisnik), 3 kategorije, 4 vijesti (3 objavljene, 1 nacrt), 3 vozila (benzin, električno, dizel), 2 servisa, 6 točenja/punjenja, 2 dodatna troška i 4 podsjetnika. Slike će dobiti stvarne demo datoteke uz CMS u fazi 4; trenutačno su njihova ograničenja provjerena testnim metapodacima.
+`composer db:seed` pokreće Laravelov `artisan db:seed` i `database/seeders/DatabaseSeeder.php`. Dopušten je samo uz `APP_ENV=local` i unosi izmišljene podatke u praznu bazu u transakciji. Sadrži 5 računa (dva vlasnika, urednik, admin, neaktivan korisnik), 3 kategorije, 4 vijesti (3 objavljene, 1 nacrt), 3 vozila (benzin, električno, dizel), 2 servisa, 6 točenja/punjenja, 2 dodatna troška i 4 podsjetnika. Dvije objavljene vijesti i nacrt dobivaju JPEG datoteke s alternativnim tekstom u privatnoj pohrani. Izvorne demonstracijske slike nalaze se uz seeder. Postojeće skupove demo podataka seeder preskače.
 
 Svaki demo račun dobiva nasumičnu lozinku, a u bazu se sprema hash. Lokalni pristupni podaci čuvaju se u `backend/storage/demo-accounts.json`, izvan javnog direktorija i Gita. Aktivni demo računi mogu se prijaviti kroz isti obrazac kao i ostali korisnici.
 
@@ -122,7 +122,7 @@ Laravelov cache i sesije zasad koriste datoteke, bez dodatnih tablica ili Redisa
 | --- | --- |
 | Posjetitelj | Objavljene vijesti/savjeti, registracija i prijava |
 | Korisnik | Vlastita vozila, evidencije, podsjetnici i statistika |
-| Urednik | Izrada i uređivanje vlastitih vijesti/savjeta |
+| Urednik | Izrada, uređivanje, objava, povlačenje i brisanje vlastitih vijesti/savjeta te upravljanje njihovim slikama |
 | Administrator | Sve vijesti, kategorije, korisnici, uloge i aktivacija/deaktivacija računa |
 
 Posjetitelj je neprijavljeno stanje i ne sprema se u bazu. Urednik i administrator imaju iste ovlasti nad vlastitim vozilima kao i obični korisnik. Rute vozila provjeravaju vlasnika za sve tri uloge.
@@ -143,7 +143,7 @@ Vlastiti API prihvaća JSON za strukturirane podatke; prijenos slike može imati
 
 ## Obavezna ponašanja potvrđena uputama
 - Backend provjerava aktivnost računa i aktualne ovlasti pri svakom zaštićenom zahtjevu kako deaktivacija i promjena uloge ne bi ostavile stara prava u otvorenoj sesiji.
-- Urednik smije izrađivati/uređivati vlastite članke; tuđim člancima upravlja administrator. Dodatne uredničke radnje precizirati u API ugovoru.
+- Urednik može izraditi, urediti, objaviti, povući i obrisati vlastite vijesti te upravljati njihovim slikama. Administrator ima iste radnje nad svim vijestima.
 - Slike zahtijevaju provjeru sadržaja/vrste i veličine, kontrolirana imena i pohranu bez mogućnosti izvršavanja.
 - Uređivač obogaćenog teksta zahtijeva backend sanitizaciju dopuštenog HTML-a, uz biblioteku čije uvjete i ovisnosti treba provjeriti prije izbora.
 
@@ -218,6 +218,28 @@ Sve rute su javne i čitaju samo objavljene vijesti s datumom objave do trenutka
 Stavka vijesti sadrži `id`, `title`, `summary`, `author` (ime), `category` (`id`, `name`), `published_at` (ISO 8601, UTC) i `image` (`null` ili `url` i `alt`). Neočekivani kvar vraća generički `500`. Angular prikazuje HTML kroz ugrađenu sanitizaciju. Slike se dohvaćaju prema ID-u objavljene vijesti iz direktorija `article-images/` na lokalnom disku. U tom direktoriju API prihvaća datoteke s alfanumeričkim nazivom, crticom ili podvlakom te nastavkom JPEG, PNG ili WebP.
 
 Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Popis drži pretragu, kategoriju i stranicu u URL-u te ih zadržava pri povratku s detalja. Angularov `NewsService` vodi HTTP pozive. Laravelov `PublicArticleController` oblikuje odgovor, a `PublicArticles` dijeli upit o objavljenosti za popis, detalj i sliku.
+
+### Uredništvo vijesti
+
+Urednici i administratori otvaraju uredništvo iz profila. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
+
+Laravel provjerava aktivnost i ulogu prije čitanja zapisa i provodi `ArticlePolicy` pri radu s konkretnom viješću. `CmsArticles` ograničava urednički popis na autora iz sesije i sanitizira HTML pri upisu i prvoj objavi nacrta. Dopušteni su odlomci, prijelomi reda, podebljanje, kurziv, podnaslovi, popisi i citati, bez HTML atributa. Sadržaj bez teksta nakon sanitizacije vraća pogrešku uz polje. Izvorni autor ostaje evidentiran i kada vijest uredi administrator.
+
+Povlačenje vraća vijest u nacrt i čisti datum objave. Postojeće javne rute istim pravilom objavljenosti ograničavaju popis, detalj i sliku. Urednički odgovori koriste `Cache-Control: no-store`. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Kriteriji uredničkog toka](TASKS.md#faza-41--urednički-tok-vijesti)
+
+Urednički detalj prikazuje privatni pregled slike i kad je vijest u nacrtu. Prijenos prihvaća JPEG, PNG ili WebP do 2 MiB i 4096 × 4096 piksela, s alternativnim tekstom do 200 znakova. Backend određuje vrstu prema sadržaju i generira naziv datoteke. Javna i privatna ruta poslužuju samo dopuštene formate uz `nosniff` i `Cache-Control: no-store`.
+
+Promjene slike i brisanje vijesti zaključavaju pripadajuću vijest u MySQL transakciji. Zamjenska datoteka sprema se zasebno. Prethodna slika odvaja se u privatni `article-image-trash/` prije potvrde transakcije i uklanja nakon upisa. Ako upis ili izdvajanje ne uspije, postojeće se stanje zadržava, a zamjenska datoteka uklanja. Kvar završnog brisanja prijavljuje se u zapisnik. Izdvojena datoteka ostaje izvan putanja koje poslužuju javne i uredničke rute. [Odluka D-028](DECISIONS.md#d-028--slike-i-brisanje-vijesti)
+
+### Administracija kategorija i korisnika
+
+Administrator iz profila otvara `/administracija/kategorije` i `/administracija/korisnici`. Angularovi obrasci šalju upite kroz `AdminService`, koji za promjene koristi isti CSRF tok kao profil i uredništvo. Laravel primjenjuje `account:admin` na sve rute te provjerava CSRF na zahtjevima koji mijenjaju stanje.
+
+`AdminCategoryController` koristi `Categories` za popis, spremanje i brisanje. Isti se popis čita i javnom rutom kategorija. Naziv ima najviše 100 znakova i jedinstven je prema postojećoj MySQL kolaciji. Strani ključ odbija brisanje kategorije s povezanom viješću, uključujući nacrt, a API vraća `409`. Sučelje traži potvrdu prije brisanja.
+
+`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu. `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Posljednji aktivni administrator zadržava ulogu i aktivni status.
+
+Prijava sprema `session_version` u sesiju. `EnsureAccountAccess` na svakom zaštićenom zahtjevu provjerava aktivnost, verziju sesije i trenutačnu ulogu. Deaktivacija povećava verziju u bazi, pa ranije sesije ostaju poništene nakon ponovne aktivacije. Sesije stvorene prije migracije vrijede kao verzija `0`. Korisnik s promijenjenom ulogom dobiva aktualne ovlasti pri sljedećem zahtjevu. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Odluka D-029](DECISIONS.md#d-029--administracija-kategorija-i-računa)
 
 ### Registracija
 

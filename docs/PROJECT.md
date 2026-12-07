@@ -26,7 +26,7 @@ Za prvu cjelovitu verziju razvijamo jednostavne obrasce, popise i preglede te po
 - Za prijedlog projekta odabran je NHTSA vPIC VIN API, uz ručni unos i jasno ograničenu pokrivenost.
 
 ## Kako koristimo dokumentaciju
-Prije veće odluke ili izmjene prvo pročitati ovaj dokument i `REQUIREMENTS.md`, zatim `TASKS.md`, `DECISIONS.md` i relevantan dio `ARCHITECTURE.md`.
+Za odabir dokumenata prema zadatku primijeni [upute za kontekst](../AGENTS.md#odabir-konteksta).
 
 - `PROJECT.md` i `REQUIREMENTS.md` glavni su izvor istine za cilj i zahtjeve.
 - `ARCHITECTURE.md` opisuje tehnički pristup i jasno razlikuje prijedloge od potvrđenih odluka.
@@ -36,17 +36,12 @@ Prije veće odluke ili izmjene prvo pročitati ovaj dokument i `REQUIREMENTS.md`
 Kod promjene opsega, arhitekture ili plana ažurirati odgovarajuće dokumente u istoj promjeni. Zadatak označiti dovršenim tek kad rezultat postoji i provjeren je. Nove dokumente `API.md`, `DATABASE.md` i `TESTING.md` izdvojiti tek kada sadržaj preraste postojeće dokumente.
 
 ## Trenutačno stanje
-Korisnik je 2026-10-25 odabrao prijelaz na Laravel uz zadržavanje Angulara, Apachea, MySQL-a i Dockera. Codex piše većinu koda i uz funkcionalnosti objašnjava tijek zahtjeva, odgovornosti datoteka i provjere. Nastavnikovo odobrenje frameworka nije potvrđeno; to ostaje otvorena obaveza iz uputa kolegija. Rezultati migracije evidentiraju se u `TASKS.md`.
 
-Dana 2026-10-19 pregledane su izvorne upute `upute.txt`, kratke upute za predaju `upute 2.txt` i korisnikov PDF `Uvodno predavanje.pdf`. Zahtjevi i faze rada usklađeni su s tim izvorima. Izvorne datoteke služe kao dokaz zahtjeva; tehnički prijedlozi postaju odluke tek nakon dogovora.
+Autor radi samostalno. Dana 2026-12-06 potvrdio je da je nastavnik odobrio projekt AutoDnevnik i [korištenje Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
-Korisnik radi samostalno i potvrdio je da je tema AutoDnevnik odobrena. Prihvaćen je opseg vozila, servisa, goriva/kilometraže, troškova, jednostavnog dashboarda i podsjetnika unutar aplikacije. E-mail podsjetnici nisu dio prve verzije. Obavezni javni sadržaj, CMS, administracija, vlastiti API i vanjski servis ostaju prioritet.
+Dovršena je faza 4. Angular i Laravel podržavaju javne vijesti, vlastita vozila i CMS. Urednik upravlja vlastitim vijestima, a administrator svim vijestima, kategorijama i korisničkim računima. Slijedi faza 5, dovršavanje API-ja i evidencije vozila. [Rezultati provjera](TASKS.md#završetak-faze-4)
 
-Dana 2026-10-20 započela je faza 1. Korisnik je odabrao Docker nakon prijedloga PHP/MySQL/Apache/Composer okruženja. Pripremljene su razvojne konfiguracije, README, primjer lokalne konfiguracije i Git/GitHub repozitorij.
-
-U fazi 2, 2026-10-24, izrađeni su shema baze, ER dijagram, demonstracijski podaci i početna PHP struktura s JSON provjerom pristupa bazi. Korisnik je potvrdio benzinska/dizelska i električna vozila; točenja i punjenja vode se u zajedničkoj evidenciji energije uz odvojene jedinice. Električna vozila za početak prate kWh i troškove, bez stanja baterije i procjene kWh/100 km. Prijava, javne vijesti, CMS i privatni CRUD još nisu implementirani. Rezultati provjera i sljedeći zadaci nalaze se u `TASKS.md`.
-
-Plan prati profesorovih 15 tjedana u `TASKS.md`. Korisnik je 2026-10-24 potvrdio rok do kraja semestra; točan kalendarski datum provjeriti u LMS-u. Smislene izmjene spremamo i šaljemo na GitHub svaki tjedan ili svaka dva tjedna, uz ranije commitove kada je korisna cjelina dovršena.
+Plan prati 15 tjedana kolegija i potvrđeni okvir do kraja semestra. Točan datum predaje treba provjeriti u LMS-u. Dogovoreni ritam objave napretka na GitHubu je svaki tjedan ili svaka dva tjedna.
 
 ## Prijedlog projekta za fazu 1
 - **Naziv:** AutoDnevnik.
@@ -57,7 +52,7 @@ Plan prati profesorovih 15 tjedana u `TASKS.md`. Korisnik je 2026-10-24 potvrdio
 - **Tehnologije:** PHP 8.4 i Laravel 13, MySQL 8.4, Apache, Angular/TypeScript, HTML/CSS, JSON REST API, Laravelove sesije, Composer i Docker Compose. Node.js i npm potrebni su za razvoj i izgradnju frontenda.
 - **Vanjski servis:** NHTSA vPIC za prijedlog marke, modela, modelne godine i dostupnih tehničkih podataka pri unosu VIN-a. Nepotpuna pokrivenost, posebno vozila koja nisu namijenjena američkom tržištu, ne smije blokirati ručni unos.
 - **Organizacija:** samostalan rad; kontinuirano verzioniranje na GitHub računu `dcirko`.
-- **Status:** pripremljen prijedlog u projektnoj dokumentaciji; ništa nije poslano profesoru ili LMS-u kroz ovaj rad. Tema aplikacije već je odobrena prema korisniku.
+- **Status:** nastavnik je odobrio projekt prema potvrdi autora.
 
 ## Seminar — zasebna obaveza
 Seminar i projekt AutoDnevnik su odvojene cjeline, prema korisnikovoj uputi 2026-10-24. Tema seminara je „Usporedba REST i SOAP web servisa u modernim web aplikacijama“. Seminar nije dokumentacija AutoDnevnika niti njegova razvojna faza. Formalni status prijave i poseban predložak još nisu provjereni; te stavke ne blokiraju razvoj aplikacije.

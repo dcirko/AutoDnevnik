@@ -11,11 +11,11 @@ final class User extends Authenticatable
 {
     protected $authPasswordName = 'password_hash';
 
-    protected $hidden = ['password_hash'];
+    protected $hidden = ['password_hash', 'session_version'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'session_version' => 'integer'];
     }
 
     public function role(): BelongsTo

@@ -1,12 +1,14 @@
 # Zadaci i faze rada
 
-## Trenutačno stanje — 2026-11-28
+## Trenutačno stanje
 
-Faza 3 je dovršena. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Opis provjera vozila nalazi se u [fazi 3.5](#faza-35--vlastita-vozila).
+- Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
+- Dovršena je [faza 4](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika). Slijedi faza 5.
+- Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
-## Trenutačno stanje — 2026-11-25
+## Evidencija razvoja — 2026-11-25
 
-Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava s Laravelovom sesijom i dohvat trenutačnog korisnika.
+Razvojni proxy i registracija tada su bili dovršeni. Slijedila je prijava s Laravelovom sesijom i dohvat trenutačnog korisnika.
 
 ### Službena paleta sučelja
 
@@ -28,14 +30,14 @@ Razvojni proxy i registracija dovršeni su u fazi 3. Sljedeći korak je prijava 
 - [x] Provjeriti u pregledniku prijavu, pristup vozilima i odjavu kroz Angularov proxy i Laravel na izoliranoj bazi.
 - [ ] Prije predaje reproducirati postavljanje na čistoj konfiguraciji i proći ključne tokove po ulogama. Zabilježiti rezultate, poznata ograničenja i referentni commit za demonstraciju.
 
-## Trenutačno stanje — 2026-11-24
+## Evidencija razvoja — 2026-11-24
 
-Lokalni Apache i PHP poslužuju Laravel na portu 8080. Početna migracija primijenjena je na MySQL84 na portu 3306 i provjeren je uspješan health odgovor. Postojeća Docker baza ostaje zasebna. Sljedeći razvojni zadatak je autentifikacija u fazi 3. [Pokretanje i provjere](../README.md)
+Lokalni Apache i PHP počeli su posluživati Laravel na portu 8080. Početna migracija primijenjena je na MySQL84 na portu 3306 i provjeren je uspješan health odgovor. Postojeća Docker baza ostala je zasebna. Slijedila je autentifikacija u fazi 3. [Pokretanje i provjere](../README.md)
 
-## Stanje nakon faze 2 — 2026-10-25
-Korisnik je odabrao Laravel backend uz Angular te zadržavanje postojećih Docker/Apache/MySQL servisa. Prijelaz i provjere opisani su u zadatku niže; raniji zapisi faza ostaju povijest rada. Odobrenje frameworka od nastavnika još nije potvrđeno.
+## Evidencija razvoja nakon faze 2 — 2026-10-25
+Korisnik je odabrao Laravel backend uz Angular te zadržavanje postojećih Docker/Apache/MySQL servisa. Prijelaz i provjere opisani su u zadatku niže.
 
-Faza 2: početna shema, ER dijagram, demonstracijski podaci, PHP struktura i provjere su dovršeni. Baza više nije prazna: postoji 10 aplikacijskih tablica i tablica verzije sheme. Korisnik je potvrdio električna vozila uz benzin/dizel, troškove bez dupliciranja, podsjetnike te pravila vlasništva i brisanja. Prijava, javne vijesti i privatni CRUD još nisu implementirani. Repo: https://github.com/dcirko/AutoDnevnik , grana `main`.
+Do kraja faze 2 dovršeni su početna shema, ER dijagram, demonstracijski podaci, PHP struktura i provjere. U bazi je tada bilo 10 aplikacijskih tablica i tablica verzije sheme. Korisnik je potvrdio električna vozila uz benzin/dizel, troškove bez dupliciranja, podsjetnike te pravila vlasništva i brisanja.
 
 ## Faza 1 — provedena priprema
 - [x] Postaviti pet početnih dokumenata.
@@ -85,12 +87,11 @@ Faza 2: početna shema, ER dijagram, demonstracijski podaci, PHP struktura i pro
 
 ## Prijelaz backenda na Laravel — 2026-10-25
 
-- Status: dovršeno; nastavnikovo odobrenje ostaje vanjska otvorena obaveza.
+- Status: tehnički prijelaz dovršen. Odobrenje je naknadno zabilježeno u [D-020](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 - Cilj: standardna Laravel struktura umjesto vlastitog PHP usmjeravanja, uz očuvanje postojeće baze i API ugovora za health.
 - Opseg: Laravel 13, Composer lockfile, Artisan, rute/kontroler, početna migracija, konfiguracija i lokalni ključ, Docker priprema direktorija, testovi, CI i dokumentacija. Ukloniti tehnički PHP HTML predložak.
 - Izvan opsega: autentifikacija, poslovni CRUD, Angular API proxy i objava produkcijskog builda.
 - Kontekst: D-020; PHP 8.4, MySQL 8.4 i Apache ostaju u Dockeru.
-- Otvorena pitanja: nastavnikovo odobrenje frameworka i dalje nije potvrđeno.
 
 Kriteriji prihvaćanja:
 
@@ -114,8 +115,9 @@ Provjereno:
 
 ## Predložak razvojnog zadatka
 
-
 Za jednu malu cjelinu kopirati ovaj predložak u aktivne zadatke ili koristiti GitHub Issues obrazac „Razvojni zadatak“. Kriteriji opisuju provjerljiv ishod, ne samo datoteke koje treba napisati. Nepoznate poslovne odluke razjasniti prije ovisne implementacije. Zadatak je dovršen tek kada su kriteriji ispunjeni, relevantne provjere provedene i dokumentacija usklađena.
+
+Kad se rad na cjelini prekida, zabilježi nastavak uz isti zadatak kako bi ga druga sesija mogla preuzeti.
 
 ```markdown
 ### Naziv zadatka
@@ -137,6 +139,11 @@ Provjera:
 
 - Naredbe ili ručni koraci i očekivani ishodi.
 - Stvarni rezultat provjera i eventualna ograničenja, upisati nakon rada.
+
+Nastavak rada (ako je cjelina nedovršena):
+
+- Grana ili polazišni commit, potvrđeni napredak i poveznice na važne odluke.
+- Prvi sljedeći korak i eventualna prepreka. Izvedene provjere zabilježi u odjeljku Provjera.
 ```
 
 ## Pregled faze 3
@@ -209,6 +216,89 @@ Scenariji su provjereni PHPUnitom. Ugovor je zapisan u [arhitekturi](ARCHITECTUR
 - Prošli su provjera PHP sintakse i formata, Angularov Prettier i produkcijski build te dva preglednička testa registracije. Playwright je s pravom sesijom i svježe migriranom MySQL bazom provjerio prijavu, izlaz, unos, izmjenu i brisanje vozila, pogrešku uz polje i ponovni pokušaj nakon simuliranog kvara. Test je provjerio prikaze na 1280 i 320 px, kretanje tipkovnicom i zatvaranje potvrde brisanja tipkom Escape.
 - Prvo CI izvođenje pokazalo je razliku u rezultatu scenarija pogrešne lozinke. Scenarij sada čeka prikaz prijave i vrijednosti polja te provjerava poslani JSON i status. Ponovljeni CI prošao je. Završna provjera poruke koristi stanje obrasca i prolazi lokalno.
 - [Ugovor vozila](ARCHITECTURE.md#vlastita-vozila) · [OpenAPI](../backend/resources/api-docs/openapi.yaml)
+
+## Faza 4.1 — urednički tok vijesti
+
+- Status: dovršeno 2026-12-06.
+- Cilj: urednik može pronaći, izraditi, urediti, objaviti i povući vlastitu vijest. Administrator ima iste radnje nad svim vijestima. Autor je 2026-12-06 potvrdio uredničke ovlasti za objavu i povlačenje.
+- Opseg: postojeće kategorije, obogaćeni tekst s backend sanitizacijom, urednički popis i obrazac. Slika koja već pripada vijesti javno je dostupna samo dok je vijest objavljena.
+- Granice cjeline: brisanje vijesti, upravljanje slikama, kategorijama i korisnicima ostaju zasebne cjeline faze 4.
+
+| Pristup CMS-u | Prava |
+| --- | --- |
+| Posjetitelj | `401` za čitanje, upisi podliježu i CSRF provjeri. |
+| Korisnik | `403`. |
+| Urednik | Izrada, čitanje, uređivanje, objava i povlačenje vlastitih vijesti. Tuđa i nepostojeća vijest vraćaju `404`. |
+| Administrator | Izrada vlastite vijesti i upravljanje svim postojećim vijestima. Izvorni autor ostaje evidentiran. |
+
+Ugovor za popis, izradu, detalj, izmjenu i promjenu stanja objave nalazi se u [OpenAPI specifikaciji](../backend/resources/api-docs/openapi.yaml). Pravila upisa i javne vidljivosti opisana su u [arhitekturi](ARCHITECTURE.md#uredništvo-vijesti).
+
+Kriteriji prihvaćanja:
+
+- [x] Urednik može izraditi, pronaći, urediti, objaviti i povući vlastitu vijest kroz Angular i Laravel.
+- [x] Tuđi zapis, neaktivan račun, nevaljani podaci i slanje polja za autora ili status ne omogućuju nedopuštenu izmjenu podataka.
+- [x] Javni popis, detalj i postojeća slika skrivaju nacrt i povučenu vijest. Spremljeni HTML sadrži samo dopuštene elemente.
+- [x] PHPUnit i stvarni preglednički tok provjeravaju scenarije. OpenAPI prikazuje rute i dogovorene statuse.
+
+Provjereno:
+
+- Pet novih PHPUnit testova prije implementacije palo je na nepostojećim CMS rutama. Preglednički test prije izrade sučelja stigao je do profila i pao na nedostupnom ulazu u uredništvo.
+- Prošli su 32 PHPUnit testa s 364 tvrdnje, 20 provjera baze i 32 Apache HTTP provjere, uključujući CMS pristup bez sesije i upise bez CSRF-a. Provjere su koristile izdvojenu MySQL 8.4 bazu.
+- Prošli su PHP provjera sintakse i formata, Prettier, produkcijski Angular build i sva četiri Playwright testa. CMS scenarij obuhvaća učitavanje popisa, pogrešku uz polje, formatiranje tipkovnicom te prikaz na 320 i 1280 px.
+- Lokalno su provjerene reference OpenAPI-ja i redoslijed pripreme podataka u CI konfiguraciji. GitHub Actions uključuje novi test nakon objave promjena.
+- `npm audit --omit=dev` prijavio je 0 upozorenja. `composer audit --locked` prijavio je 30 upozorenja u šest postojećih paketa. Novi Symfony HTML Sanitizer nije među njima.
+
+## Faza 4.2 — slike vijesti
+
+- Status: dovršeno 2026-12-06.
+- Urednik upravlja slikama vlastitih vijesti, administrator slikama svih vijesti. Vijest može imati jednu sliku. Novi prijenosi traže alternativni tekst do 200 znakova.
+- `GET /api/v1/cms/articles/{article}/image` vraća `200` sa slikom iz privatne pohrane ili `404`. Zaštićeni detalj sadrži `image` (`url` i `alt`) ili `null`.
+- `POST /api/v1/cms/articles/{article}/image` prihvaća multipart `image` i `alt_text`. JPEG, PNG i WebP do 2 MiB i 4096 × 4096 px provjeravaju se prema sadržaju. Vraća `200` s uredničkim detaljem i novom slikom. Sigurna zamjena uklanja prethodnu datoteku.
+- `DELETE /api/v1/cms/articles/{article}/image` vraća `204` nakon uklanjanja slike. Ponovljeno uklanjanje s postojeće vijesti vraća `204`.
+- Aktivni račun i ovlasti provjeravaju se na backendu. Bez prijave čitanje vraća `401`, korisnička uloga `403`, a tuđa ili nepostojeća vijest `404`. Upis bez CSRF-a vraća `419`, nevaljani unos `422` s pogreškama uz polja.
+- Provjereni su privatni pregled, nedostupnost slike nacrta javnosti, prijenos, zamjena i uklanjanje datoteke. Testovi pokrivaju pogrešnu vrstu, preveliku sliku, nedostajući opis, pokušaj pristupa tuđoj slici te kvar pohrane ili upisa metapodataka.
+
+## Faza 4.3 — brisanje vijesti
+
+- Status: dovršeno 2026-12-06.
+- Autor je potvrdio da urednik može trajno obrisati vlastitu vijest. Administrator može obrisati vijest bilo kojeg autora. Sučelje traži izričitu potvrdu.
+- `DELETE /api/v1/cms/articles/{article}` vraća `204` nakon brisanja zapisa, metapodataka i datoteke slike. Na zahtjev se primjenjuju iste provjere sesije, uloge, vlasništva i CSRF-a kao pri uklanjanju slike.
+- Kriteriji prihvaćanja obuhvaćaju odustajanje od brisanja, odbijanje brisanja tuđe vijesti i nedostupnost obrisane vijesti i slike u uredništvu i javnom dijelu.
+
+Provjere cjeline 4.2 i 4.3:
+
+- Prva četiri nova PHPUnit testa pala su na nepostojećim rutama. Novi Playwright scenarij prije izrade sučelja stigao je do spremljenog nacrta i pao na nedostupnom polju za sliku.
+- Prošli su 37 PHPUnit testova s 443 tvrdnje, 20 provjera baze i 36 Apache HTTP provjera. Testovi su koristili izdvojenu MySQL bazu.
+- Prošlo je svih pet Playwright testova. Novi scenarij koristi pravu sesiju, provjerava polja i privatni pregled, čuvanje nespremljenog naslova pri zamjeni, uklanjanje slike te otkazivanje i potvrdu brisanja. Prikaz je provjeren na 320 i 1280 px.
+- Prošli su PHP provjera sintakse i formata, Prettier, produkcijski Angular build i provjera OpenAPI ruta i referenci. Novi preglednički scenarij koristi postojeći CI projekt za CMS.
+
+## Faza 4.4 — administracija kategorija
+
+- Status: dovršeno 2026-12-06.
+- Administrator pregledava, dodaje, preimenuje i uz potvrdu briše kategorije. Naziv je obvezan, jedinstven i može imati do 100 znakova.
+- `GET /api/v1/admin/categories` vraća `200` s popisom kategorija. `POST /api/v1/admin/categories` prima `name` i vraća `201`. `PATCH /api/v1/admin/categories/{category}` prima `name` i vraća `200`. Uspješno brisanje preko `DELETE` na istoj putanji vraća `204`.
+- `401` označava zahtjev bez prijave, `403` nedopuštenu ulogu ili neaktivan račun, `404` nepostojeću kategoriju, `419` nevaljan CSRF, a `422` nevaljan naziv. Brisanje kategorije s bilo kojom povezanom viješću vraća `409` i ostavlja zapise neoštećene.
+
+## Faza 4.5 — administracija korisnika
+
+- Status: dovršeno 2026-12-06.
+- `GET /api/v1/admin/users` vraća `200` s korisnicima po stranicama i prihvaća `page` te opcionalni `q` za pretragu imena i e-maila. Zapis sadrži `id`, `name`, `email`, `role` i `is_active`.
+- `PATCH /api/v1/admin/users/{user}` prihvaća `role` (`user`, `editor`, `admin`), `is_active` (boolean) ili oba polja. Vraća `200` s ažuriranim zapisom. Vrijede iste provjere sesije, uloge i CSRF-a kao za kategorije. `404` označava nepostojeći račun, a `422` nevaljani unos ili pokušaj deaktivacije odnosno promjene uloge posljednjeg aktivnog administratora.
+- Aktualna uloga vrijedi od idućeg zaštićenog zahtjeva. Deaktivacija poništava zatečene prijave, a ponovna aktivacija omogućuje novu prijavu. Ovlasti nad privatnim vozilima i dalje ovise o vlasništvu.
+
+Provjere cjelina 4.4 i 4.5:
+
+- Četiri nova PHPUnit testa prije implementacije pala su na nepostojećim administratorskim rutama. Završne provjere prošle su na izoliranoj bazi MySQL 8.4. Prošao je 41 PHPUnit test s 524 tvrdnje, 20 provjera baze i 42 HTTP provjere kroz Apache, uključujući odbijanje upisa bez CSRF-a.
+- Prošlo je svih sedam Playwright testova. Administratorski scenariji provjeravaju rad s kategorijama i potvrdu brisanja, sukob pri brisanju korištene kategorije, promjenu uloge, deaktivaciju i ponovnu prijavu. Dvije neovisne sesije provjeravaju da deaktivacija prekida pristup i da se stara sesija ne vraća ni ako račun nije korišten dok je bio neaktivan. Zasloni su provjereni na 320 i 1280 px.
+- Prošli su PHP provjera sintakse, PHP CS Fixer, Prettier i produkcijski Angular build. Novi preglednički scenariji uključeni su u postojeći CI projekt za CMS.
+
+## Završetak faze 4
+
+- Status: dovršeno 2026-12-06.
+- [x] Urednički tok uključuje uređivač obogaćenog teksta, povezivanje s kategorijom, sigurnu pohranu slike, nacrt, objavu, povlačenje i potvrđeno brisanje. Provjere pokrivaju sanitizaciju HTML-a, ograničenja prijenosa i nedostupnost nacrta i njihovih slika javnosti.
+- [x] Aktivni urednik upravlja vlastitim vijestima, a administrator svim vijestima, kategorijama i korisničkim računima. Promjena uloge vrijedi pri sljedećem zahtjevu. Deaktivirane prijave ostaju poništene nakon ponovne aktivacije. Privatna vozila ostaju dostupna samo vlasniku.
+- [x] Na novoj izdvojenoj bazi primijenjene su obje migracije i učitani demo podaci. Kroz Apache su potvrđene dvije javne JPEG slike i privatna slika nacrta uz javni odgovor `404`. Ponovljeni demo unos uredno je preskočio postojeće podatke.
+- [x] Izmijenjeni OpenAPI uspješno se učitao u Swaggeru. Uspoređeno je svih šest administratorskih operacija s Laravelovim rutama i provjerene su lokalne reference. ER dijagram uključuje stupac `session_version`.
 
 ## Faze prema profesorovu rasporedu
 Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne potvrđeni datumi; rokovi dolaze iz LMS-a. AutoDnevnik module uklapamo u iste faze. API uvodimo uz prve funkcionalnosti, a u 9.–10. tjednu dovršavamo njegov ugovor, dokumentaciju i provjere. Sigurnost i testiranje provodimo tijekom cijelog razvoja.

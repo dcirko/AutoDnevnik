@@ -16,10 +16,12 @@ final class EnsureAccountAccess
         $user = $request->user();
         abort_if($user === null, 401);
 
-        if (!$user->is_active) {
+        $session = $request->session();
+        if (!$user->is_active || $session->get('account_session_version', 0) !== $user->session_version) {
             Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $session->invalidate();
+            $session->regenerateToken();
+            abort_if($user->is_active, 401);
 
             return response()->json([
                 'error' => ['code' => 'account_inactive', 'message' => 'Račun nije aktivan.'],

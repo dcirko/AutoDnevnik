@@ -1,0 +1,248 @@
+import { randomUUID } from 'node:crypto';
+import { expect, Page, test } from '@playwright/test';
+
+test('urednik sprema, uređuje, objavljuje i povlači vlastitu vijest', async ({ page }) => {
+  const title = 'Održavanje vozila ' + randomUUID();
+  const updatedTitle = 'Prije puta: ' + title;
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signInAsEditor(page);
+  const loadList = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === '/api/v1/cms/articles',
+    async (route) => {
+      await loadList.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+  try {
+    await expect(page.getByRole('status')).toHaveText('Učitavanje vijesti…');
+  } finally {
+    loadList.resolve();
+  }
+  await expect(page.getByRole('heading', { name: 'Uredništvo vijesti' })).toBeVisible();
+  await page.getByRole('link', { name: 'Nova vijest' }).click();
+  const editor = page.getByRole('textbox', { name: 'Sadržaj vijesti' });
+  await expect(editor).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.getByRole('button', { name: 'Spremi nacrt' }).click();
+  await expect(page.getByLabel('Naslov')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Naslov').fill(title);
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Sažetak')).toBeFocused();
+  await page.getByLabel('Sažetak').fill('Priprema automobila za put.');
+  await page.getByLabel('Kategorija').selectOption({ label: 'CMS preglednički test' });
+  await editor.click();
+  await editor.press('Control+b');
+  await editor.pressSequentially('Provjeri razinu ulja.');
+  await expect(editor.locator('strong')).toHaveText('Provjeri razinu ulja.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Spremi nacrt' }).click();
+  await expect(page).toHaveURL(/\/urednistvo\/\d+\/uredi$/);
+  const id = Number(new URL(page.url()).pathname.split('/')[2]);
+  const publicApi = '/api/v1/articles/' + id;
+  await expect(page.getByText('Nacrt', { exact: true })).toBeVisible();
+  expect((await page.request.get(publicApi)).status()).toBe(404);
+
+  await page.getByLabel('Naslov').fill(updatedTitle);
+  await expect(page.getByRole('button', { name: 'Objavi vijest' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Spremi izmjene' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vijest je spremljena.');
+  await page.getByRole('button', { name: 'Objavi vijest' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vijest je objavljena.');
+  await page.getByRole('link', { name: 'Pogledaj objavu' }).click();
+  await expect(page.getByRole('heading', { name: updatedTitle })).toBeVisible();
+  await expect(page.locator('strong').getByText('Provjeri razinu ulja.')).toBeVisible();
+
+  await page.goBack();
+  await page.getByRole('button', { name: 'Povuci objavu' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vijest je povučena.');
+  expect((await page.request.get(publicApi)).status()).toBe(404);
+  await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+  await page.getByLabel('Pretraži naslov').fill(updatedTitle);
+  await page.getByRole('button', { name: 'Pretraži' }).click();
+  await expect(page.getByRole('link', { name: updatedTitle })).toHaveCount(1);
+});
+
+test('urednik upravlja slikom i potvrđuje brisanje vlastite vijesti', async ({ page }) => {
+  const title = 'Vijest sa slikom ' + randomUUID();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9eQAAAAASUVORK5CYII=',
+    'base64',
+  );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signInAsEditor(page);
+  await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+  await page.getByRole('link', { name: 'Nova vijest' }).click();
+  const editor = page.getByRole('textbox', { name: 'Sadržaj vijesti' });
+  await expect(editor).toBeVisible();
+  const headline = page.getByLabel('Naslov');
+  await headline.fill(title);
+  await expect(headline).toHaveValue(title);
+  await page.getByLabel('Sažetak').fill('Sažetak vijesti o slici.');
+  await page.getByLabel('Kategorija').selectOption({ label: 'CMS preglednički test' });
+  await editor.pressSequentially('Sadržaj vijesti o slici.');
+  await page.getByRole('button', { name: 'Spremi nacrt' }).click();
+  await expect(page).toHaveURL(/\/urednistvo\/\d+\/uredi$/);
+  const id = Number(new URL(page.url()).pathname.split('/')[2]);
+  const publicApi = '/api/v1/articles/' + id;
+
+  const file = page.getByLabel('Datoteka slike');
+  const alt = page.getByLabel('Alternativni tekst');
+  await expect(file).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await file.setInputFiles({
+    name: 'bilješka.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('Običan tekst.'),
+  });
+  await alt.fill('Opis naslovnice');
+  await page.getByRole('button', { name: 'Prenesi sliku' }).click();
+  await expect(file).toHaveAttribute('aria-invalid', 'true');
+
+  await file.setInputFiles({ name: 'naslovnica.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Prenesi sliku' }).click();
+  const firstPreview = page.getByRole('img', { name: 'Opis naslovnice' });
+  await expect(firstPreview).toHaveJSProperty('naturalWidth', 1);
+  const firstUrl = await firstPreview.getAttribute('src');
+  expect((await page.request.get(publicApi + '/image')).status()).toBe(404);
+
+  await page.getByLabel('Naslov').fill('Izmjena: ' + title);
+  await file.setInputFiles({ name: 'zamjena.png', mimeType: 'image/png', buffer: png });
+  await alt.fill('Opis zamjenske slike');
+  await page.getByRole('button', { name: 'Zamijeni sliku' }).click();
+  const secondPreview = page.getByRole('img', { name: 'Opis zamjenske slike' });
+  await expect(secondPreview).toHaveJSProperty('naturalWidth', 1);
+  expect(await secondPreview.getAttribute('src')).not.toBe(firstUrl);
+  await expect(page.getByLabel('Naslov')).toHaveValue('Izmjena: ' + title);
+  await page.getByRole('button', { name: 'Spremi izmjene' }).click();
+  await page.getByRole('button', { name: 'Objavi vijest' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vijest je objavljena.');
+  expect((await page.request.get(publicApi + '/image')).status()).toBe(200);
+
+  await page.getByRole('button', { name: 'Ukloni sliku' }).click();
+  await expect(secondPreview).toHaveCount(0);
+  expect((await page.request.get(publicApi + '/image')).status()).toBe(404);
+  await file.setInputFiles({ name: 'naslovnica.png', mimeType: 'image/png', buffer: png });
+  await alt.fill('Završna naslovnica');
+  await page.getByRole('button', { name: 'Prenesi sliku' }).click();
+  await expect(page.getByRole('img', { name: 'Završna naslovnica' })).toBeVisible();
+
+  const deleteButton = page.getByRole('button', { name: 'Obriši vijest' });
+  await deleteButton.click();
+  const dialog = page.getByRole('dialog', { name: 'Obrisati vijest?' });
+  await expect(dialog.getByRole('button', { name: 'Odustani' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  expect((await page.request.get(publicApi)).status()).toBe(200);
+  await deleteButton.click();
+  await dialog.getByRole('button', { name: 'Potvrdi brisanje' }).click();
+  await expect(page.getByRole('status')).toHaveText('Vijest je obrisana.');
+  expect((await page.request.get(publicApi)).status()).toBe(404);
+  expect((await page.request.get(publicApi + '/image')).status()).toBe(404);
+});
+
+test('administrator upravlja kategorijama i potvrđuje brisanje', async ({ page }) => {
+  const name = 'Kategorija ' + randomUUID();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, 'cms-browser-admin@example.test', 'Sintetička lozinka administratora 42');
+  await page.getByRole('link', { name: 'Kategorije' }).click();
+  await expect(page.getByRole('heading', { name: 'Administracija kategorija' })).toBeVisible();
+  const field = page.getByRole('textbox', { name: 'Naziv kategorije' });
+  await page.getByRole('button', { name: 'Dodaj kategoriju' }).click();
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await field.fill(name);
+  await field.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('Kategorija je dodana.');
+  const row = page.getByRole('listitem').filter({ hasText: name });
+  await row.getByRole('button', { name: 'Preimenuj' }).click();
+  await expect(field).toBeFocused();
+  await field.fill(name + ' nova');
+  await page.getByRole('button', { name: 'Spremi naziv' }).click();
+  await expect(row).toContainText(name + ' nova');
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await row.getByRole('button', { name: 'Obriši' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Obrisati kategoriju?' });
+  await expect(dialog.getByRole('button', { name: 'Odustani' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('Escape');
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Obriši' }).click();
+  await dialog.getByRole('button', { name: 'Potvrdi brisanje' }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('Kategorija je obrisana.');
+  const used = page.getByRole('listitem').filter({ hasText: 'Kategorija s testnim nacrtom' });
+  await used.getByRole('button', { name: 'Obriši' }).click();
+  await dialog.getByRole('button', { name: 'Potvrdi brisanje' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Kategorija se koristi u vijestima. Najprije im dodijeli drugu kategoriju.',
+  );
+  await expect(used).toBeVisible();
+});
+
+test('administrator mijenja ovlasti i poništava otvorene sesije', async ({ page, browser }) => {
+  const email = 'cms-browser-target@example.test';
+  const password = 'Sintetička lozinka korisnika 42';
+  const targetContext = await browser.newContext();
+  const secondSession = await browser.newContext();
+  try {
+    const target = await targetContext.newPage();
+    await signIn(target, email, password);
+    await signIn(await secondSession.newPage(), email, password);
+    await expect(target.getByRole('link', { name: 'Korisnici' })).toHaveCount(0);
+    expect((await target.request.get('/api/v1/admin/users')).status()).toBe(403);
+
+    await signIn(page, 'cms-browser-admin@example.test', 'Sintetička lozinka administratora 42');
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.getByRole('link', { name: 'Korisnici' }).click();
+    await page.getByLabel('Ime ili e-mail').fill(email);
+    await page.getByRole('button', { name: 'Pretraži' }).click();
+    const row = page.getByRole('listitem').filter({ hasText: email });
+    await row.getByRole('button', { name: 'Uredi pristup' }).click();
+    await expect(page.getByLabel('Uloga', { exact: true })).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.getByLabel('Uloga', { exact: true }).selectOption('editor');
+    await page.getByRole('button', { name: 'Spremi pristup' }).click();
+    await expect(page.getByRole('status')).toHaveText('Pristup je ažuriran.');
+    expect((await target.request.get('/api/v1/cms/articles')).status()).toBe(200);
+    expect((await target.request.get('/api/v1/admin/users')).status()).toBe(403);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await row.getByRole('button', { name: 'Uredi pristup' }).click();
+    await page.getByLabel('Aktivan račun').uncheck();
+    await page.getByRole('button', { name: 'Spremi pristup' }).click();
+    await expect(row.getByText('Urednik · Neaktivan', { exact: true })).toBeVisible();
+    expect((await target.request.get('/api/v1/vehicles')).status()).toBe(403);
+
+    await row.getByRole('button', { name: 'Uredi pristup' }).click();
+    await page.getByLabel('Aktivan račun').check();
+    await page.getByRole('button', { name: 'Spremi pristup' }).click();
+    await expect(row.getByText('Urednik · Aktivan', { exact: true })).toBeVisible();
+    expect((await secondSession.request.get('/api/v1/auth/me')).status()).toBe(401);
+    await signIn(target, email, password);
+    await expect(target.getByRole('link', { name: 'Uredništvo vijesti' })).toBeVisible();
+  } finally {
+    await targetContext.close();
+    await secondSession.close();
+  }
+});
+
+async function signInAsEditor(page: Page): Promise<void> {
+  await signIn(page, 'cms-browser-editor@example.test', 'Sintetička lozinka urednika 42');
+}
+
+async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await page.goto('/prijava');
+  await page.getByLabel('E-mail adresa').fill(email);
+  await page.getByLabel('Lozinka', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Prijavi se' }).click();
+  await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+}

@@ -9,6 +9,7 @@
     "format:check": "prettier --check .",
     "test:browser": "playwright test --project=registration",
     "test:session": "playwright test --project=session",
+    "test:cms": "playwright test --project=cms",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,
@@ -23,6 +24,9 @@
     "@angular/forms": "^22.2.0",
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

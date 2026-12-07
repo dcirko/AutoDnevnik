@@ -27,7 +27,10 @@ final class AccountController
             ], 401, ['Cache-Control' => 'no-store']);
         }
 
-        return $this->profileResponse($request->user());
+        $user = $request->user();
+        $request->session()->put('account_session_version', $user->session_version);
+
+        return $this->profileResponse($user);
     }
 
     public function me(Request $request): JsonResponse

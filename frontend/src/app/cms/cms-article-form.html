@@ -1,0 +1,240 @@
+<section class="public-page page-reading cms-page" aria-labelledby="cms-form-title">
+  <a routerLink="/urednistvo">Uredništvo vijesti</a>
+  <h1 id="cms-form-title">{{ editing ? 'Uredi vijest' : 'Nova vijest' }}</h1>
+
+  @let state = initial();
+  @let topics = categories();
+  @if (state.status === 'error') {
+    <p class="notice error" role="alert">{{ state.error.message }}</p>
+    @if (state.error.code === 401) {
+      <a routerLink="/prijava">Prijavi se</a>
+    } @else if (state.error.code !== 403 && state.error.code !== 404) {
+      <button type="button" class="button" (click)="refresh.next()">Pokušaj ponovno</button>
+    }
+  } @else if (state.status === 'loading' || topics.status === 'loading') {
+    <p class="notice" role="status">Učitavanje obrasca…</p>
+  } @else if (topics.status === 'error') {
+    <p class="notice error" role="alert">Kategorije trenutačno nisu dostupne.</p>
+    <button type="button" class="button" (click)="refreshCategories.next()">Pokušaj ponovno</button>
+  } @else if (topics.value.length === 0) {
+    <p class="notice" role="status">Za spremanje vijesti potrebna je barem jedna kategorija.</p>
+  } @else {
+    @let entry = article();
+    @if (entry) {
+      <dl class="cms-metadata">
+        <div>
+          <dt>Stanje</dt>
+          <dd>{{ entry.status === 'published' ? 'Objavljeno' : 'Nacrt' }}</dd>
+        </div>
+        <div>
+          <dt>Autor</dt>
+          <dd>{{ entry.author }}</dd>
+        </div>
+        <div>
+          <dt>Izrađeno</dt>
+          <dd>{{ entry.created_at | date: 'd. MMMM y., HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Izmijenjeno</dt>
+          <dd>{{ entry.updated_at | date: 'd. MMMM y., HH:mm' }}</dd>
+        </div>
+        @if (entry.published_at) {
+          <div>
+            <dt>Objavljeno</dt>
+            <dd>{{ entry.published_at | date: 'd. MMMM y., HH:mm' }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
+    @if (success()) {
+      <p class="notice success" role="status">{{ success() }}</p>
+    }
+    @let failure = error();
+    @if (failure) {
+      <p class="notice error" role="alert">{{ failure.message }}</p>
+      @if (failure.code === 401) {
+        <a routerLink="/prijava">Prijavi se</a>
+      }
+    }
+
+    <form class="cms-form" [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="pending()">
+        <div>
+          <label for="cms-title">Naslov</label>
+          <input
+            id="cms-title"
+            formControlName="title"
+            maxlength="200"
+            required
+            [attr.aria-invalid]="failure?.fields?.['title'] ? 'true' : null"
+            aria-describedby="cms-title-error"
+          />
+          <p class="cms-error" id="cms-title-error">{{ failure?.fields?.['title'] }}</p>
+        </div>
+        <div>
+          <label for="cms-summary">Sažetak</label>
+          <textarea
+            id="cms-summary"
+            formControlName="summary"
+            rows="3"
+            maxlength="500"
+            required
+            [attr.aria-invalid]="failure?.fields?.['summary'] ? 'true' : null"
+            aria-describedby="cms-summary-error"
+          ></textarea>
+          <p class="cms-error" id="cms-summary-error">{{ failure?.fields?.['summary'] }}</p>
+        </div>
+        <div>
+          <label for="cms-category">Kategorija</label>
+          <select
+            id="cms-category"
+            formControlName="category_id"
+            required
+            [attr.aria-invalid]="failure?.fields?.['category_id'] ? 'true' : null"
+            aria-describedby="cms-category-error"
+          >
+            <option [ngValue]="null">Odaberi kategoriju</option>
+            @for (topic of topics.value; track topic.id) {
+              <option [ngValue]="topic.id">{{ topic.name }}</option>
+            }
+          </select>
+          <p class="cms-error" id="cms-category-error">{{ failure?.fields?.['category_id'] }}</p>
+        </div>
+        <div>
+          <p class="cms-label">Sadržaj vijesti</p>
+          <app-cms-rich-text
+            [content]="entry?.content_html ?? ''"
+            [disabled]="pending()"
+            [invalid]="!!failure?.fields?.['content_html']"
+            (changed)="contentChanged($event)"
+          />
+          <p class="cms-error" id="cms-content-error">{{ failure?.fields?.['content_html'] }}</p>
+        </div>
+        <div class="cms-actions">
+          <button type="submit" class="button button-accent">
+            {{ entry ? 'Spremi izmjene' : 'Spremi nacrt' }}
+          </button>
+          @if (entry) {
+            @if (entry.status === 'draft') {
+              <button type="button" class="button" [disabled]="form.dirty" (click)="publish(true)">
+                Objavi vijest
+              </button>
+            } @else {
+              <button type="button" class="button" [disabled]="form.dirty" (click)="publish(false)">
+                Povuci objavu
+              </button>
+              <a [routerLink]="['/vijesti', entry.id]">Pogledaj objavu</a>
+            }
+          }
+        </div>
+      </fieldset>
+      @if (entry && form.dirty) {
+        <p class="meta">Spremi izmjene prije promjene stanja objave.</p>
+      }
+      @if (pending()) {
+        <p class="meta" role="status">Spremanje…</p>
+      }
+    </form>
+
+    @if (entry) {
+      <section class="cms-media" aria-labelledby="cms-image-title">
+        <h2 id="cms-image-title">Slika vijesti</h2>
+        @if (entry.image; as image) {
+          <img class="cms-preview" [src]="image.url" [alt]="image.alt" />
+        } @else {
+          <p>Vijest trenutačno nema sliku.</p>
+        }
+
+        @let uploadError = imageError();
+        @if (uploadError) {
+          <p class="notice error" role="alert">{{ uploadError.message }}</p>
+        }
+        <form class="cms-form" [formGroup]="imageForm" (ngSubmit)="uploadImage(entry, imageFile)">
+          <fieldset [disabled]="pending()">
+            <div>
+              <label for="cms-image-file">Datoteka slike</label>
+              <input
+                #imageFile
+                id="cms-image-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                [attr.aria-invalid]="uploadError?.fields?.['image'] ? 'true' : null"
+                aria-describedby="cms-image-help cms-image-error"
+              />
+              <p class="meta" id="cms-image-help">
+                JPEG, PNG ili WebP, do 2 MiB i 4096 × 4096 piksela.
+              </p>
+              <p class="cms-error" id="cms-image-error">{{ uploadError?.fields?.['image'] }}</p>
+            </div>
+            <div>
+              <label for="cms-image-alt">Alternativni tekst</label>
+              <input
+                id="cms-image-alt"
+                formControlName="alt_text"
+                maxlength="200"
+                required
+                [attr.aria-invalid]="uploadError?.fields?.['alt_text'] ? 'true' : null"
+                aria-describedby="cms-image-alt-error"
+              />
+              <p class="cms-error" id="cms-image-alt-error">
+                {{ uploadError?.fields?.['alt_text'] }}
+              </p>
+            </div>
+            <div class="cms-actions">
+              <button type="submit" class="button">
+                {{ entry.image ? 'Zamijeni sliku' : 'Prenesi sliku' }}
+              </button>
+              @if (entry.image) {
+                <button type="button" class="button" (click)="removeImage(entry, imageFile)">
+                  Ukloni sliku
+                </button>
+              }
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <div class="cms-deletion">
+        <button
+          type="button"
+          class="button cms-danger"
+          [disabled]="pending()"
+          (click)="confirmDeletion(confirmation)"
+        >
+          Obriši vijest
+        </button>
+      </div>
+      <dialog #confirmation aria-labelledby="cms-delete-title" (cancel)="cancelDeletion($event)">
+        <h2 id="cms-delete-title">Obrisati vijest?</h2>
+        <p>
+          Trajno ćeš obrisati vijest „{{ entry.title }}”{{
+            entry.image ? ' i pripadajuću sliku' : ''
+          }}.
+        </p>
+        @if (deletionError(); as failure) {
+          <p class="notice error" role="alert">{{ failure.message }}</p>
+        }
+        <div class="cms-actions">
+          <button
+            type="button"
+            class="button"
+            autofocus
+            [disabled]="pending()"
+            (click)="confirmation.close()"
+          >
+            Odustani
+          </button>
+          <button
+            type="button"
+            class="button cms-danger"
+            [disabled]="pending()"
+            (click)="deleteArticle(entry.id, confirmation)"
+          >
+            {{ pending() ? 'Brisanje…' : 'Potvrdi brisanje' }}
+          </button>
+        </div>
+      </dialog>
+    }
+  }
+</section>

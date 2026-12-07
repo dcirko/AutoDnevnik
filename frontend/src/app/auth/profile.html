@@ -5,6 +5,13 @@
     <p role="status">Učitavanje profila…</p>
   } @else if (profile(); as account) {
     <p>Uloga: {{ roleNames[account.role] }}</p>
+    @if (account.role !== 'user') {
+      <p><a routerLink="/urednistvo">Uredništvo vijesti</a></p>
+    }
+    @if (account.role === 'admin') {
+      <p><a routerLink="/administracija/kategorije">Kategorije</a></p>
+      <p><a routerLink="/administracija/korisnici">Korisnici</a></p>
+    }
     @if (success()) {
       <p class="success" role="status">{{ success() }}</p>
     }

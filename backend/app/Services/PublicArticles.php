@@ -6,13 +6,15 @@ namespace App\Services;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use stdClass;
 
 final class PublicArticles
 {
+    public function __construct(private readonly ArticleImages $images)
+    {
+    }
+
     public function page(?string $search, ?int $categoryId, int $page): array
     {
         $articles = $this->published();
@@ -48,16 +50,11 @@ final class PublicArticles
         return $article === null ? null : $this->summary($article) + ['content_html' => $article->content_html];
     }
 
-    public function categories(): Collection
-    {
-        return DB::table('categories')->orderBy('name')->get(['id', 'name']);
-    }
-
     public function image(int $articleId): ?stdClass
     {
         $article = $this->published()->where('articles.id', $articleId)->first();
 
-        return $article !== null && $this->hasImage($article) ? $article : null;
+        return $this->images->readable($article) ? $article : null;
     }
 
     private function published(): Builder
@@ -84,17 +81,11 @@ final class PublicArticles
             'author' => $article->author,
             'category' => ['id' => $article->category_id, 'name' => $article->category_name],
             'published_at' => Carbon::parse($article->published_at, 'UTC')->toIso8601ZuluString(),
-            'image' => $this->hasImage($article) ? [
+            'image' => $this->images->readable($article) ? [
                 'url' => route('articles.image', ['articleId' => $article->id], absolute: false),
                 'alt' => $article->alt_text,
             ] : null,
         ];
     }
 
-    private function hasImage(stdClass $article): bool
-    {
-        return $article->storage_path !== null
-            && preg_match('~\Aarticle-images/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)\z~i', $article->storage_path) === 1
-            && Storage::disk('local')->fileExists($article->storage_path);
-    }
 }

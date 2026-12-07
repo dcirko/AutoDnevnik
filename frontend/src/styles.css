@@ -1,5 +1,6 @@
 @import './app/public/public.css';
 @import './app/vehicles/vehicles.css';
+@import './app/cms/cms.css';
 
 :root {
   color-scheme: light;

@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -17,6 +19,7 @@ final class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $pdo = null;
+        $imagePaths = [];
         try {
             if (!app()->environment('local')) {
                 throw new RuntimeException('Demo podaci dopušteni su samo u lokalnom okruženju.');
@@ -70,17 +73,30 @@ final class DatabaseSeeder extends Seeder
             }
             $day = new DateTimeImmutable('today', new DateTimeZone('Europe/Zagreb'));
             foreach ([
-                ['Priprema vozila za zimu', 'Provjerite gume, svjetla i tekućine.', $categories[0], 'published', $users['editor']],
-                ['Sigurnost na mokroj cesti', 'Prilagodite brzinu uvjetima na cesti.', $categories[1], 'published', $users['admin']],
-                ['Kako voditi evidenciju punjenja', 'Zabilježite energiju i cijenu punjenja.', $categories[2], 'published', $users['editor']],
-                ['Demo nacrt — nije za javni prikaz', 'Ovaj zapis služi provjeri privatnosti nacrta.', $categories[0], 'draft', $users['editor']],
-            ] as [$title, $summary, $category, $status, $author]) {
-                $insert(
+                ['Priprema vozila za zimu', 'Provjerite gume, svjetla i tekućine.', $categories[0], 'published', $users['editor'], 'winter-tyre.jpg', 'Zimska guma na automobilu parkiranom na tlu prekrivenom injem.'],
+                ['Sigurnost na mokroj cesti', 'Prilagodite brzinu uvjetima na cesti.', $categories[1], 'published', $users['admin'], null, null],
+                ['Kako voditi evidenciju punjenja', 'Zabilježite energiju i cijenu punjenja.', $categories[2], 'published', $users['editor'], 'ev-charging.jpg', 'Kabel punionice priključen na srebrni električni automobil.'],
+                ['Demo nacrt — nije za javni prikaz', 'Ovaj zapis služi provjeri privatnosti nacrta.', $categories[0], 'draft', $users['editor'], 'winter-tyre.jpg', 'Zimska guma na automobilu parkiranom na tlu prekrivenom injem.'],
+            ] as [$title, $summary, $category, $status, $author, $image, $alt]) {
+                $article = $insert(
                     $pdo,
                     'INSERT INTO articles (author_id, category_id, title, summary, content_html, status, published_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
                     [$author, $category, $title, $summary, '<p>' . $summary . '</p>', $status,
                         $status === 'published' ? gmdate('Y-m-d H:i:s', $day->modify('-2 days')->getTimestamp()) : null]
                 );
+                if ($image !== null) {
+                    $contents = file_get_contents(__DIR__ . '/images/' . $image);
+                    $path = 'article-images/' . Str::uuid() . '.jpg';
+                    $imagePaths[] = $path;
+                    if ($contents === false || !Storage::disk('local')->put($path, $contents)) {
+                        throw new RuntimeException('Nije moguće spremiti demo sliku vijesti.');
+                    }
+                    $insert(
+                        $pdo,
+                        'INSERT INTO article_images (article_id, storage_path, original_name, mime_type, size_bytes, alt_text) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$article, $path, $image, 'image/jpeg', strlen($contents), $alt]
+                    );
+                }
             }
 
             $vehicles = [];
@@ -151,6 +167,13 @@ final class DatabaseSeeder extends Seeder
         } catch (Throwable $exception) {
             if ($pdo instanceof PDO && $pdo->inTransaction()) {
                 $pdo->rollBack();
+            }
+            if ($imagePaths !== []) {
+                try {
+                    Storage::disk('local')->delete($imagePaths);
+                } catch (Throwable $cleanupFailure) {
+                    report($cleanupFailure);
+                }
             }
             throw $exception;
         }

@@ -1,0 +1,216 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { combineLatest, finalize, map, Observable, startWith, Subject, switchMap, tap } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { NewsService } from '../public/news.service';
+import { CmsRichText } from './cms-rich-text';
+import { CmsArticle, CmsService, cmsError, cmsState } from './cms.service';
+
+@Component({
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, CmsRichText],
+  templateUrl: './cms-article-form.html',
+})
+export class CmsArticleForm {
+  private readonly cms = inject(CmsService);
+  private readonly auth = inject(AuthService);
+  private readonly news = inject(NewsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly forms = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly refresh = new Subject<void>();
+  protected readonly refreshCategories = new Subject<void>();
+  protected readonly pending = signal(false);
+  protected readonly success = signal('');
+  protected readonly error = signal<ReturnType<typeof cmsError> | null>(null);
+  protected readonly imageError = signal<ReturnType<typeof cmsError> | null>(null);
+  protected readonly deletionError = signal<ReturnType<typeof cmsError> | null>(null);
+  protected readonly article = signal<CmsArticle | null>(null);
+  protected readonly editing = this.route.snapshot.paramMap.has('id');
+  protected readonly form = this.forms.nonNullable.group({
+    title: '',
+    summary: '',
+    category_id: this.forms.control<number | null>(null),
+    content_html: '',
+  });
+  protected readonly imageForm = this.forms.nonNullable.group({ alt_text: '' });
+
+  protected readonly initial = toSignal(
+    combineLatest([this.route.paramMap, this.refresh.pipe(startWith(undefined))]).pipe(
+      switchMap(([params]) => {
+        const id = params.get('id');
+        return id ? cmsState(this.cms.detail(id)) : this.newArticle();
+      }),
+      tap((state) => {
+        if (state.status === 'ready') {
+          this.error.set(null);
+          this.imageError.set(null);
+          this.success.set('');
+          this.resetForm(state.value);
+          this.imageForm.reset({ alt_text: state.value?.image?.alt ?? '' });
+        }
+      }),
+    ),
+    { requireSync: true },
+  );
+
+  protected readonly categories = toSignal(
+    this.refreshCategories.pipe(
+      startWith(undefined),
+      switchMap(() => this.news.categories()),
+    ),
+    { requireSync: true },
+  );
+
+  protected contentChanged(content: string): void {
+    this.form.controls.content_html.setValue(content);
+    this.form.controls.content_html.markAsDirty();
+  }
+
+  protected save(): void {
+    if (this.pending() || this.initial().status !== 'ready') return;
+
+    const article = this.article();
+    const input = this.form.getRawValue();
+    this.send(
+      article ? this.cms.update(article.id, input) : this.cms.create(input),
+      (saved) => {
+        if (article) {
+          this.resetForm(saved);
+          this.success.set('Vijest je spremljena.');
+        } else {
+          void this.router.navigate(['/urednistvo', saved.id, 'uredi']);
+        }
+      },
+      this.error,
+      Object.keys(this.form.controls),
+    );
+  }
+
+  protected publish(published: boolean): void {
+    const article = this.article();
+    if (!article || this.pending() || this.form.dirty) return;
+
+    this.send(
+      this.cms.changePublication(article.id, published),
+      (saved) => {
+        this.resetForm(saved);
+        this.success.set(published ? 'Vijest je objavljena.' : 'Vijest je povučena.');
+      },
+      this.error,
+      ['content_html'],
+    );
+  }
+
+  protected uploadImage(entry: CmsArticle, field: HTMLInputElement): void {
+    if (this.pending()) return;
+
+    const request = this.cms.uploadImage(
+      entry.id,
+      field.files?.item(0) ?? null,
+      this.imageForm.controls.alt_text.value,
+    );
+    this.send(
+      request,
+      (saved) => {
+        this.updateImage(entry, saved, field);
+        this.success.set('Slika je spremljena.');
+      },
+      this.imageError,
+      ['image', 'alt_text'],
+    );
+  }
+
+  protected removeImage(entry: CmsArticle, field: HTMLInputElement): void {
+    if (this.pending()) return;
+
+    const request = this.cms
+      .removeImage(entry.id)
+      .pipe(switchMap(() => this.cms.detail(String(entry.id))));
+    this.send(
+      request,
+      (saved) => {
+        this.updateImage(entry, saved, field);
+        this.success.set('Slika je uklonjena.');
+      },
+      this.imageError,
+    );
+  }
+
+  protected confirmDeletion(dialog: HTMLDialogElement): void {
+    this.deletionError.set(null);
+    dialog.showModal();
+  }
+
+  protected cancelDeletion(event: Event): void {
+    if (this.pending()) event.preventDefault();
+  }
+
+  protected deleteArticle(id: number, dialog: HTMLDialogElement): void {
+    if (this.pending()) return;
+
+    this.send(
+      this.cms.delete(id),
+      () => {
+        dialog.close();
+        void this.router.navigate(['/urednistvo'], { state: { articleDeleted: true } });
+      },
+      this.deletionError,
+    );
+  }
+
+  private newArticle() {
+    return cmsState(this.auth.me()).pipe(
+      map((state) => {
+        if (state.status !== 'ready') return state;
+        if (state.value.data.role === 'user') {
+          return {
+            status: 'error',
+            error: { code: 403, message: 'Nemaš dopuštenje za pristup uredništvu.', fields: {} },
+          } as const;
+        }
+        return { status: 'ready', value: null } as const;
+      }),
+    );
+  }
+
+  private resetForm(article: CmsArticle | null): void {
+    this.article.set(article);
+    this.form.reset({
+      title: article?.title ?? '',
+      summary: article?.summary ?? '',
+      category_id: article?.category.id ?? null,
+      content_html: article?.content_html ?? '',
+    });
+  }
+
+  private updateImage(entry: CmsArticle, saved: CmsArticle, field: HTMLInputElement): void {
+    this.article.set({ ...entry, image: saved.image, updated_at: saved.updated_at });
+    this.imageForm.reset({ alt_text: saved.image?.alt ?? '' });
+    field.value = '';
+  }
+
+  private send<T>(
+    request: Observable<T>,
+    next: (result: T) => void,
+    errorState: typeof this.error,
+    fields: readonly string[] = [],
+  ): void {
+    errorState.set(null);
+    this.success.set('');
+    this.pending.set(true);
+    request
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.pending.set(false)),
+      )
+      .subscribe({
+        next,
+        error: (error: unknown) => errorState.set(cmsError(error, fields)),
+      });
+  }
+}

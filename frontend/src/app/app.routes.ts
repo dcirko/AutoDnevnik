@@ -18,6 +18,35 @@ export const routes: Routes = [
   { path: 'registracija', title: 'Registracija | AutoDnevnik', component: Registration },
   { path: 'prijava', title: 'Prijava | AutoDnevnik', component: Login },
   { path: 'profil', title: 'Moj profil | AutoDnevnik', component: Profile },
+  {
+    path: 'administracija/kategorije',
+    title: 'Administracija kategorija | AutoDnevnik',
+    loadComponent: () =>
+      import('./cms/admin-categories').then(({ AdminCategories }) => AdminCategories),
+  },
+  {
+    path: 'administracija/korisnici',
+    title: 'Administracija korisnika | AutoDnevnik',
+    loadComponent: () => import('./cms/admin-users').then(({ AdminUsers }) => AdminUsers),
+  },
+  {
+    path: 'urednistvo',
+    title: 'Uredništvo vijesti | AutoDnevnik',
+    loadComponent: () =>
+      import('./cms/cms-article-list').then(({ CmsArticleList }) => CmsArticleList),
+  },
+  {
+    path: 'urednistvo/novo',
+    title: 'Nova vijest | AutoDnevnik',
+    loadComponent: () =>
+      import('./cms/cms-article-form').then(({ CmsArticleForm }) => CmsArticleForm),
+  },
+  {
+    path: 'urednistvo/:id/uredi',
+    title: 'Uredi vijest | AutoDnevnik',
+    loadComponent: () =>
+      import('./cms/cms-article-form').then(({ CmsArticleForm }) => CmsArticleForm),
+  },
   { path: 'vozila', title: 'Moja vozila | AutoDnevnik', component: VehicleList },
   { path: 'vozila/novo', title: 'Dodaj vozilo | AutoDnevnik', component: VehicleForm },
   { path: 'vozila/:id/uredi', title: 'Uredi vozilo | AutoDnevnik', component: VehicleForm },

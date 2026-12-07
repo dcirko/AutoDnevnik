@@ -4,11 +4,12 @@
     "type": "project",
     "require": {
         "php": "~8.4.0",
-        "ext-pdo": "*",
-        "ext-pdo_mysql": "*",
         "ext-curl": "*",
         "ext-json": "*",
-        "laravel/framework": "^13.17"
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "laravel/framework": "^13.17",
+        "symfony/html-sanitizer": "^8.1.11"
     },
     "autoload": {
         "psr-4": {

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\CmsArticleController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\RegistrationController;
@@ -15,6 +18,29 @@ Route::get('/articles/{articleId}', [PublicArticleController::class, 'show'])->w
 Route::get('/articles/{articleId}/image', [PublicArticleController::class, 'image'])
     ->whereNumber('articleId')->name('articles.image');
 Route::get('/categories', [PublicArticleController::class, 'categories']);
+
+Route::prefix('admin')->middleware(['web', 'account:admin'])->group(function (): void {
+    Route::get('/categories', [AdminCategoryController::class, 'index']);
+    Route::post('/categories', [AdminCategoryController::class, 'store']);
+    Route::patch('/categories/{category}', [AdminCategoryController::class, 'update'])->whereNumber('category');
+    Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy'])->whereNumber('category');
+    Route::get('/users', [AdminUserController::class, 'index']);
+    Route::patch('/users/{user}', [AdminUserController::class, 'update'])->whereNumber('user');
+});
+
+Route::prefix('cms/articles')->middleware(['web', 'account:editor,admin'])->group(function (): void {
+    Route::get('/', [CmsArticleController::class, 'index']);
+    Route::post('/', [CmsArticleController::class, 'store']);
+    Route::whereNumber('article')->group(function (): void {
+        Route::get('/{article}', [CmsArticleController::class, 'show'])->can('manage', 'article');
+        Route::patch('/{article}', [CmsArticleController::class, 'update'])->can('manage', 'article');
+        Route::delete('/{article}', [CmsArticleController::class, 'destroy'])->can('manage', 'article');
+        Route::put('/{article}/publication', [CmsArticleController::class, 'publication'])->can('manage', 'article');
+        Route::get('/{article}/image', [CmsArticleController::class, 'image'])->can('manage', 'article')->name('cms.articles.image');
+        Route::post('/{article}/image', [CmsArticleController::class, 'storeImage'])->can('manage', 'article');
+        Route::delete('/{article}/image', [CmsArticleController::class, 'destroyImage'])->can('manage', 'article');
+    });
+});
 
 Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->group(function (): void {
     Route::get('/', [VehicleController::class, 'index']);

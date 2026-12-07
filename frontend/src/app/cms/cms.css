@@ -1,0 +1,229 @@
+.cms-page {
+  .cms-heading,
+  .cms-actions,
+  .cms-search,
+  .cms-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .cms-heading {
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .cms-heading h1 {
+    margin: 0;
+  }
+
+  > a + h1 {
+    margin-top: 1rem;
+  }
+
+  .cms-search {
+    align-items: end;
+    margin-bottom: 1rem;
+  }
+
+  .cms-search > div {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+  }
+
+  .cms-form fieldset {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  label,
+  .cms-label {
+    display: block;
+    margin: 0 0 0.35rem;
+    font-weight: 650;
+  }
+
+  input,
+  textarea,
+  select,
+  .cms-editor {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 0.4rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  input,
+  textarea,
+  select,
+  .cms-editor-surface .tiptap {
+    padding: 0.55rem 0.75rem;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .cms-tools {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .cms-tools button[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: var(--color-surface-hover);
+  }
+
+  .cms-editor-surface .tiptap {
+    min-height: 10rem;
+  }
+
+  .cms-editor.invalid,
+  [aria-invalid='true'] {
+    border-color: var(--color-error);
+  }
+
+  .cms-error {
+    margin: 0.3rem 0 0;
+    color: var(--color-error);
+    font-size: 0.875rem;
+  }
+
+  .cms-error:empty {
+    margin: 0;
+  }
+
+  .cms-articles,
+  .cms-metadata {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cms-articles li,
+  .cms-metadata {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    background: var(--color-surface);
+  }
+
+  .cms-articles :is(h2, p),
+  .cms-metadata dd {
+    margin: 0;
+  }
+
+  .cms-articles h2 {
+    margin-bottom: 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .admin-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-user-form {
+    max-width: 24rem;
+    margin-top: 1rem;
+  }
+
+  .admin-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .admin-checkbox input {
+    width: 1.25rem;
+    height: 1.25rem;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--color-primary);
+  }
+
+  .admin-checkbox input:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  .cms-metadata {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+
+  .cms-metadata dt {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .notice.success {
+    color: var(--color-success);
+    background: var(--color-success-surface);
+  }
+
+  .cms-media,
+  .cms-deletion {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .cms-media h2,
+  dialog h2 {
+    margin-top: 0;
+  }
+
+  .cms-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 18rem;
+    margin-bottom: 1rem;
+    border-radius: 0.4rem;
+    object-fit: contain;
+  }
+
+  .cms-danger {
+    border-color: var(--color-error);
+    color: var(--color-error);
+  }
+
+  .cms-danger:hover {
+    background: var(--color-error-surface);
+  }
+
+  dialog {
+    width: min(calc(100% - 2rem), 30rem);
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  dialog::backdrop {
+    background: var(--color-midnight);
+    opacity: 0.55;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+}

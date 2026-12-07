@@ -1,0 +1,94 @@
+<section class="public-page cms-page" aria-labelledby="categories-title">
+  <nav class="cms-actions" aria-label="Administracija">
+    <a routerLink="/profil">Moj profil</a>
+    <a routerLink="/urednistvo">Uredništvo vijesti</a>
+    <a routerLink="/administracija/korisnici">Korisnici</a>
+  </nav>
+  <h1 id="categories-title">Administracija kategorija</h1>
+
+  @let state = categories();
+  @if (state.status === 'loading') {
+    <p class="notice" role="status">Učitavanje kategorija…</p>
+  } @else if (state.status === 'error') {
+    <p class="notice error" role="alert">{{ state.error.message }}</p>
+    @if (state.error.code === 401) {
+      <a routerLink="/prijava">Prijavi se</a>
+    } @else if (state.error.code !== 403) {
+      <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
+    }
+  } @else {
+    @if (success()) {
+      <p class="notice success" role="status">{{ success() }}</p>
+    }
+    @if (error(); as failure) {
+      <p class="notice error" role="alert">{{ failure.message }}</p>
+      @if (failure.code === 401) {
+        <p><a routerLink="/prijava">Prijavi se</a></p>
+      }
+    }
+
+    <form class="cms-search" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div>
+        <label for="category-name">Naziv kategorije</label>
+        <input
+          #nameInput
+          id="category-name"
+          formControlName="name"
+          maxlength="100"
+          required
+          [readOnly]="pending()"
+          [attr.aria-invalid]="formError() ? 'true' : null"
+          [attr.aria-describedby]="formError() ? 'category-name-error' : null"
+          (input)="formError.set('')"
+        />
+        @if (formError()) {
+          <p id="category-name-error" class="cms-error" role="alert">{{ formError() }}</p>
+        }
+      </div>
+      <button class="button button-accent" type="submit" [disabled]="pending()">
+        {{ editing() ? 'Spremi naziv' : 'Dodaj kategoriju' }}
+      </button>
+      @if (editing()) {
+        <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+          Odustani
+        </button>
+      }
+    </form>
+
+    <ul class="cms-articles" aria-label="Kategorije vijesti">
+      @for (category of state.value; track category.id) {
+        <li class="admin-list-item">
+          <h2>{{ category.name }}</h2>
+          <div class="cms-actions">
+            <button class="button" type="button" [disabled]="pending()" (click)="edit(category)">
+              Preimenuj
+            </button>
+            <button
+              class="button cms-danger"
+              type="button"
+              [disabled]="pending()"
+              (click)="confirmDelete(category, deleteDialog)"
+            >
+              Obriši
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li>Nema kategorija.</li>
+      }
+    </ul>
+  }
+
+  <dialog #deleteDialog aria-labelledby="delete-category-title">
+    <h2 id="delete-category-title">Obrisati kategoriju?</h2>
+    <p>Kategorija „{{ deleting()?.name }}” bit će trajno obrisana ako nema povezanih vijesti.</p>
+    <div class="cms-actions">
+      <button class="button" type="button" autofocus (click)="deleteDialog.close()">
+        Odustani
+      </button>
+      <button class="button cms-danger" type="button" (click)="remove(deleteDialog)">
+        Potvrdi brisanje
+      </button>
+    </div>
+  </dialog>
+</section>

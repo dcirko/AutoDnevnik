@@ -6,7 +6,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-final class PublicArticleIndexRequest extends FormRequest
+final class ArticleIndexRequest extends FormRequest
 {
     public function validationData(): array
     {
