@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Vehicle;
+use App\Models\VehicleRecordKind;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use stdClass;
+
+final class VehicleRecords
+{
+    public function page(Vehicle $vehicle, VehicleRecordKind $kind, int $page): array
+    {
+        $records = $this->forVehicle($vehicle, $kind)->orderByDesc('occurred_on')->orderByDesc('id')
+            ->paginate(20, $kind->columns(), page: $page);
+
+        return [
+            'data' => $records->getCollection()->map(fn (stdClass $row) => $this->serialize($kind, $row)),
+            'meta' => [
+                'page' => $records->currentPage(),
+                'last_page' => $records->lastPage(),
+                'per_page' => $records->perPage(),
+                'total' => $records->total(),
+            ],
+        ];
+    }
+
+    public function find(Vehicle $vehicle, VehicleRecordKind $kind, string $record): array
+    {
+        $this->ensureRecordId($record);
+        $row = $this->forVehicle($vehicle, $kind)->find((int) $record, $kind->columns());
+        abort_if($row === null, 404);
+
+        return $this->serialize($kind, $row);
+    }
+
+    public function create(Vehicle $vehicle, VehicleRecordKind $kind, array $attributes): array
+    {
+        return DB::transaction(function () use ($vehicle, $kind, $attributes): array {
+            $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
+            if ($kind === VehicleRecordKind::Energy) {
+                $this->validateFullTank($locked, $attributes['is_full_tank'] ?? null);
+                $attributes['energy_type'] = $locked->energy_type;
+            }
+            $id = $this->forVehicle($locked, $kind)->insertGetId($attributes + ['vehicle_id' => $locked->id]);
+
+            return $this->find($locked, $kind, (string) $id);
+        }, 3);
+    }
+
+    public function update(Vehicle $vehicle, VehicleRecordKind $kind, string $record, array $attributes): array
+    {
+        return DB::transaction(function () use ($vehicle, $kind, $record, $attributes): array {
+            $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
+            $current = $this->find($locked, $kind, $record);
+            if ($kind === VehicleRecordKind::Energy) {
+                $this->validateFullTank($locked, array_replace($current, $attributes)['is_full_tank']);
+            }
+            if ($attributes !== []) {
+                $this->forVehicle($locked, $kind)->where('id', (int) $record)->update($attributes);
+            }
+
+            return $attributes === [] ? $current : $this->find($locked, $kind, $record);
+        }, 3);
+    }
+
+    public function delete(Vehicle $vehicle, VehicleRecordKind $kind, string $record): void
+    {
+        $this->ensureRecordId($record);
+        DB::transaction(function () use ($vehicle, $kind, $record): void {
+            $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
+            abort_if($this->forVehicle($locked, $kind)->where('id', (int) $record)->delete() === 0, 404);
+        }, 3);
+    }
+
+    public function summary(Vehicle $vehicle): array
+    {
+        $sources = DB::table('vehicles')->where('id', $vehicle->id)
+            ->selectRaw('initial_odometer_km AS odometer_km, 0 AS amount_eur');
+        foreach (VehicleRecordKind::cases() as $kind) {
+            $sources->unionAll($this->forVehicle($vehicle, $kind)
+                ->selectRaw('MAX(odometer_km) AS odometer_km, SUM(amount_eur) AS amount_eur'));
+        }
+        $totals = DB::query()->fromSub($sources, 'records')
+            ->selectRaw('MAX(odometer_km) AS current_odometer_km, SUM(amount_eur) AS total_cost_eur')->first();
+        abort_if($totals->current_odometer_km === null, 404);
+
+        return ['current_odometer_km' => (int) $totals->current_odometer_km, 'total_cost_eur' => $totals->total_cost_eur];
+    }
+
+    private function forVehicle(Vehicle $vehicle, VehicleRecordKind $kind): Builder
+    {
+        return DB::table($kind->table())->where('vehicle_id', $vehicle->id);
+    }
+
+    private function ensureRecordId(string $record): void
+    {
+        abort_if(filter_var($record, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false, 404);
+    }
+
+    private function serialize(VehicleRecordKind $kind, stdClass $row): array
+    {
+        $record = (array) $row;
+        if ($kind === VehicleRecordKind::Energy) {
+            $record['is_full_tank'] = $row->is_full_tank === null ? null : (bool) $row->is_full_tank;
+            $record['unit'] = $row->energy_type === 'electricity' ? 'kWh' : 'l';
+        }
+
+        return $record;
+    }
+
+    private function validateFullTank(Vehicle $vehicle, ?bool $fullTank): void
+    {
+        $electric = $vehicle->energy_type === 'electricity';
+        if ($electric !== ($fullTank === null)) {
+            throw ValidationException::withMessages([
+                'is_full_tank' => [$electric ? 'Električno punjenje nema oznaku punog spremnika.' : 'Označi je li spremnik bio pun.'],
+            ]);
+        }
+    }
+}

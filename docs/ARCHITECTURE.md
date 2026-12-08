@@ -204,6 +204,14 @@ Modelna godina je od 1886. do tekuće godine u zoni Europe/Zagreb uvećane za je
 
 Nevaljan unos, zauzeti VIN i pokušaj promjene pogona vozila s energetskim zapisima vraćaju `422` s pogreškom uz polje. Bez sesije GET vraća `401`, a nedopušten ili neaktivan račun vraća `403`. Neuspjela CSRF provjera vraća `419`. Neočekivani kvar vraća generički `500`.
 
+### Evidencije vozila
+
+Poveznica **Evidencije vozila** na detalju vozila otvara Angularov prikaz servisa, točenja ili punjenja i dodatnih troškova. `VehicleRecordsService` poziva Laravel i priprema CSRF za upise. Postojeći `VehiclePolicy` provjerava vlasnika, a `VehicleRecords` ograničava pristup zapisu na odabrano vozilo i vrstu evidencije. `VehicleRecordRequest` provjerava JSON tijelo. Popisi vraćaju 20 zapisa po stranici, od novijeg datuma i ID-a. [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml)
+
+Servis i unos energije zahtijevaju očitanje kilometraže. Dodatni trošak može imati očitanje. Radionica je neobavezna, a napomena o servisu može se upisati u opis. Sažetak uzima najveće početno ili uneseno očitanje, pa ispravak ili brisanje prethodnog maksimuma može sniziti trenutačni prikaz. Vozilo određuje je li količina energije u litrama ili kWh. Za benzin i dizel šalje se oznaka punog spremnika, a za električno punjenje sprema se `null`.
+
+API prima iznos i količinu kao decimalne nizove. MySQL zbraja iznose iz svake od triju evidencija u decimalnoj aritmetici, uz `UNION ALL` nad tri zasebna zbroja. Sažetak se računa na zahtjev. Upisi zaključavaju pripadajuće vozilo u transakciji, zajedno s postojećim operacijama promjene pogona i brisanja vozila. Koriste se postojeći stupci i ograničenja baze.
+
 ### Javne vijesti
 
 Sve rute su javne i čitaju samo objavljene vijesti s datumom objave do trenutka zahtjeva.

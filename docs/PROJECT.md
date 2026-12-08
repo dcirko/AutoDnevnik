@@ -39,7 +39,7 @@ Kod promjene opsega, arhitekture ili plana ažurirati odgovarajuće dokumente u 
 
 Autor radi samostalno. Dana 2026-12-06 potvrdio je da je nastavnik odobrio projekt AutoDnevnik i [korištenje Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
-Dovršena je faza 4. Angular i Laravel podržavaju javne vijesti, vlastita vozila i CMS. Urednik upravlja vlastitim vijestima, a administrator svim vijestima, kategorijama i korisničkim računima. Slijedi faza 5, dovršavanje API-ja i evidencije vozila. [Rezultati provjera](TASKS.md#završetak-faze-4)
+Angular i Laravel podržavaju javne vijesti, vlastita vozila, CMS i administratorske alate. Faza 5 povezala je evidencije servisa, točenja i punjenja, kilometraže i troškova te uvela automatsku provjeru API ugovora. Slijedi faza 6 s VIN dohvatom, podsjetnicima i dashboardom. [Rezultati provjera](TASKS.md#pregled-procesa-i-provjera)
 
 Plan prati 15 tjedana kolegija i potvrđeni okvir do kraja semestra. Točan datum predaje treba provjeriti u LMS-u. Dogovoreni ritam objave napretka na GitHubu je svaki tjedan ili svaka dva tjedna.
 

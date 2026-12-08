@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stvaranje nacrta vijesti",
+  "type": "object",
+  "required": ["title", "summary", "category_id", "content_html"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "category_id": { "type": "integer", "minimum": 1, "description": "ID postojeće kategorije." },
+    "content_html": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50000,
+      "description": "Nakon sanitizacije mora sadržavati tekst."
+    }
+  }
+}

@@ -50,5 +50,11 @@ export const routes: Routes = [
   { path: 'vozila', title: 'Moja vozila | AutoDnevnik', component: VehicleList },
   { path: 'vozila/novo', title: 'Dodaj vozilo | AutoDnevnik', component: VehicleForm },
   { path: 'vozila/:id/uredi', title: 'Uredi vozilo | AutoDnevnik', component: VehicleForm },
+  {
+    path: 'vozila/:id/evidencije',
+    title: 'Evidencije vozila | AutoDnevnik',
+    loadComponent: () =>
+      import('./vehicles/vehicle-records').then(({ VehicleRecords }) => VehicleRecords),
+  },
   { path: 'vozila/:id', title: 'Vozilo | AutoDnevnik', component: VehicleDetail },
 ];

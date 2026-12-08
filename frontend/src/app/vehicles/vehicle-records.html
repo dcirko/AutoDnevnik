@@ -1,0 +1,414 @@
+<section class="vehicles-page vehicle-reading vehicle-records">
+  @let context = vehicle();
+  @switch (context.status) {
+    @case ('loading') {
+      <a routerLink="/vozila">Sva moja vozila</a>
+      <h1>Evidencije vozila</h1>
+      <p role="status">Učitavanje vozila…</p>
+    }
+    @case ('error') {
+      <a routerLink="/vozila">Sva moja vozila</a>
+      <h1>{{ context.error.missing ? 'Vozilo nije pronađeno' : 'Evidencije vozila' }}</h1>
+      @if (!context.error.missing) {
+        <p class="vehicle-notice error" role="alert">{{ context.error.message }}</p>
+        @if (context.error.signIn) {
+          <a routerLink="/prijava">Prijavi se</a>
+        } @else {
+          <button class="vehicle-action" type="button" (click)="reloadVehicle()">
+            Pokušaj ponovno
+          </button>
+        }
+      }
+    }
+    @case ('ready') {
+      @let selectedVehicle = context.value;
+      @let electric = selectedVehicle.energy_type === 'electricity';
+      @let kind = selection().kind;
+      @let editing = editor();
+      @let activeEditor = editing?.vehicleId === selectedVehicle.id ? editing : null;
+      <a [routerLink]="['/vozila', selectedVehicle.id]">Natrag na vozilo</a>
+      <h1>Evidencije vozila</h1>
+      <p class="vehicle-muted vehicle-records-name">{{ selectedVehicle.name }}</p>
+
+      <div class="vehicle-panel vehicle-records-summary">
+        @let totals = summary();
+        @switch (totals.status) {
+          @case ('loading') {
+            <p role="status">Učitavanje sažetka…</p>
+          }
+          @case ('error') {
+            <p class="vehicle-notice error" role="alert">{{ totals.error.message }}</p>
+            @if (totals.error.signIn) {
+              <a routerLink="/prijava">Prijavi se</a>
+            } @else {
+              <button class="vehicle-action" type="button" (click)="reload()">
+                Ponovno učitaj sažetak
+              </button>
+            }
+          }
+          @case ('ready') {
+            <dl class="vehicle-specs">
+              <div>
+                <dt>Trenutačna kilometraža</dt>
+                <dd>{{ totals.value.current_odometer_km | number: '1.0-0' }} km</dd>
+              </div>
+              <div>
+                <dt>Ukupni evidentirani troškovi</dt>
+                <dd>{{ formatCost(totals.value.total_cost_eur) }}</dd>
+              </div>
+            </dl>
+          }
+        }
+      </div>
+
+      <div class="vehicle-actions vehicle-records-kinds" role="group" aria-label="Vrsta evidencije">
+        <button
+          class="vehicle-action"
+          type="button"
+          [attr.aria-pressed]="kind === 'services'"
+          [disabled]="activeEditor !== null"
+          (click)="choose('services')"
+        >
+          Servisi
+        </button>
+        <button
+          class="vehicle-action"
+          type="button"
+          [attr.aria-pressed]="kind === 'energy'"
+          [disabled]="activeEditor !== null"
+          (click)="choose('energy')"
+        >
+          {{ electric ? 'Punjenja' : 'Točenja goriva' }}
+        </button>
+        <button
+          class="vehicle-action"
+          type="button"
+          [attr.aria-pressed]="kind === 'expenses'"
+          [disabled]="activeEditor !== null"
+          (click)="choose('expenses')"
+        >
+          Dodatni troškovi
+        </button>
+      </div>
+
+      @if (message()) {
+        <p class="vehicle-notice success" role="status">{{ message() }}</p>
+      }
+
+      @if (activeEditor) {
+        @let error = formError();
+        @let fields = error?.fields;
+        <form
+          class="vehicle-panel vehicle-records-form"
+          [formGroup]="form"
+          (ngSubmit)="save(selectedVehicle)"
+          aria-labelledby="record-form-title"
+        >
+          <h2 id="record-form-title">
+            {{ activeEditor.record === null ? 'Dodaj zapis' : 'Uredi zapis' }}
+          </h2>
+          @if (error) {
+            <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
+            @if (error.signIn) {
+              <a routerLink="/prijava">Prijavi se</a>
+            }
+          }
+          <fieldset class="vehicle-fields" [disabled]="saving()">
+            <div>
+              <label for="record-date">Datum</label>
+              <input
+                id="record-date"
+                #dateField
+                type="date"
+                formControlName="occurred_on"
+                min="1000-01-01"
+                required
+                [attr.aria-invalid]="fields?.['occurred_on'] ? 'true' : null"
+                [attr.aria-describedby]="fields?.['occurred_on'] ? 'occurred_on-error' : null"
+              />
+              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'occurred_on' }" />
+            </div>
+            <div>
+              <label for="record-odometer">Kilometraža (km)</label>
+              <input
+                id="record-odometer"
+                type="number"
+                formControlName="odometer_km"
+                min="0"
+                max="4294967295"
+                step="1"
+                [required]="kind !== 'expenses'"
+                [attr.aria-invalid]="fields?.['odometer_km'] ? 'true' : null"
+                [attr.aria-describedby]="fields?.['odometer_km'] ? 'odometer_km-error' : null"
+              />
+              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'odometer_km' }" />
+            </div>
+            <div>
+              <label for="record-amount">Iznos (EUR)</label>
+              <input
+                id="record-amount"
+                inputmode="decimal"
+                formControlName="amount_eur"
+                required
+                [attr.aria-invalid]="fields?.['amount_eur'] ? 'true' : null"
+                [attr.aria-describedby]="fields?.['amount_eur'] ? 'amount_eur-error' : null"
+              />
+              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'amount_eur' }" />
+            </div>
+            @if (kind === 'energy') {
+              <div>
+                <label for="record-quantity">Količina ({{ electric ? 'kWh' : 'l' }})</label>
+                <input
+                  id="record-quantity"
+                  inputmode="decimal"
+                  formControlName="quantity"
+                  required
+                  [attr.aria-invalid]="fields?.['quantity'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['quantity'] ? 'quantity-error' : null"
+                />
+                <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'quantity' }" />
+              </div>
+              @if (!electric) {
+                <div>
+                  <label class="vehicle-records-check">
+                    <input
+                      type="checkbox"
+                      formControlName="is_full_tank"
+                      [attr.aria-invalid]="fields?.['is_full_tank'] ? 'true' : null"
+                      [attr.aria-describedby]="
+                        fields?.['is_full_tank'] ? 'is_full_tank-error' : null
+                      "
+                    />
+                    Pun spremnik
+                  </label>
+                  <ng-container
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'is_full_tank' }"
+                  />
+                </div>
+              }
+              <div class="vehicle-records-wide">
+                <label for="record-note">Napomena (neobavezno)</label>
+                <textarea
+                  id="record-note"
+                  formControlName="note"
+                  rows="3"
+                  maxlength="500"
+                  [attr.aria-invalid]="fields?.['note'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['note'] ? 'note-error' : null"
+                ></textarea>
+                <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'note' }" />
+              </div>
+            } @else {
+              @if (kind === 'services') {
+                <div>
+                  <label for="record-workshop">Radionica (neobavezno)</label>
+                  <input
+                    id="record-workshop"
+                    formControlName="workshop"
+                    maxlength="150"
+                    [attr.aria-invalid]="fields?.['workshop'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['workshop'] ? 'workshop-error' : null"
+                  />
+                  <ng-container
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'workshop' }"
+                  />
+                </div>
+              } @else {
+                <div>
+                  <label for="record-category">Kategorija</label>
+                  <select
+                    id="record-category"
+                    formControlName="category"
+                    required
+                    [attr.aria-invalid]="fields?.['category'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['category'] ? 'category-error' : null"
+                  >
+                    <option value="">Odaberi kategoriju</option>
+                    @for (category of categories; track category[0]) {
+                      <option [value]="category[0]">{{ category[1] }}</option>
+                    }
+                  </select>
+                  <ng-container
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'category' }"
+                  />
+                </div>
+              }
+              <div class="vehicle-records-wide">
+                <label for="record-description">Opis</label>
+                <textarea
+                  id="record-description"
+                  formControlName="description"
+                  rows="3"
+                  [attr.maxlength]="kind === 'services' ? 16000 : 500"
+                  required
+                  [attr.aria-invalid]="fields?.['description'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['description'] ? 'description-error' : null"
+                ></textarea>
+                <ng-container
+                  *ngTemplateOutlet="fieldError; context: { $implicit: 'description' }"
+                />
+              </div>
+            }
+          </fieldset>
+          <div class="vehicle-actions">
+            <button type="submit" class="vehicle-action primary" [disabled]="saving()">
+              {{ saving() ? 'Spremanje…' : 'Spremi zapis' }}
+            </button>
+            <button
+              type="button"
+              class="vehicle-action"
+              [disabled]="saving()"
+              (click)="closeEditor()"
+            >
+              Odustani
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="vehicle-actions vehicle-records-add">
+          <button
+            #addButton
+            type="button"
+            class="vehicle-action primary"
+            (click)="edit(selectedVehicle)"
+          >
+            Dodaj zapis
+          </button>
+        </div>
+        @let collection = entries();
+        @switch (collection.status) {
+          @case ('loading') {
+            <p role="status">Učitavanje evidencije…</p>
+          }
+          @case ('error') {
+            <p class="vehicle-notice error" role="alert">{{ collection.error.message }}</p>
+            @if (collection.error.signIn) {
+              <a routerLink="/prijava">Prijavi se</a>
+            } @else {
+              <button class="vehicle-action" type="button" (click)="reload()">
+                Pokušaj ponovno
+              </button>
+            }
+          }
+          @case ('ready') {
+            <ul class="vehicle-records-list">
+              @for (record of collection.value.data; track record.id) {
+                <li class="vehicle-panel">
+                  <div class="vehicle-records-item">
+                    @if ('quantity' in record) {
+                      <h2>{{ record.quantity | number: '1.0-3' }} {{ record.unit }}</h2>
+                    } @else {
+                      <h2>{{ record.description }}</h2>
+                    }
+                    <strong>{{ formatCost(record.amount_eur) }}</strong>
+                  </div>
+                  <p class="vehicle-muted">
+                    <time [attr.datetime]="record.occurred_on">{{
+                      record.occurred_on | date: 'dd.MM.yyyy.' : 'UTC'
+                    }}</time>
+                    @if (record.odometer_km !== null) {
+                      · {{ record.odometer_km | number: '1.0-0' }} km
+                    }
+                    @if ('category' in record) {
+                      · {{ categoryLabels[record.category] }}
+                    }
+                    @if ('is_full_tank' in record && record.is_full_tank !== null) {
+                      · {{ record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje' }}
+                    }
+                  </p>
+                  @if ('workshop' in record && record.workshop) {
+                    <p>{{ record.workshop }}</p>
+                  }
+                  @if ('note' in record && record.note) {
+                    <p>{{ record.note }}</p>
+                  }
+                  <div class="vehicle-actions">
+                    <button
+                      class="vehicle-action"
+                      type="button"
+                      (click)="edit(selectedVehicle, record)"
+                    >
+                      Uredi zapis
+                    </button>
+                    <button
+                      class="vehicle-action danger"
+                      type="button"
+                      (click)="confirm(record, confirmation)"
+                    >
+                      Obriši zapis
+                    </button>
+                  </div>
+                </li>
+              } @empty {
+                <li>U ovoj evidenciji još nema zapisa.</li>
+              }
+            </ul>
+            @let meta = collection.value.meta;
+            @if (meta.last_page > 1 || meta.page > 1) {
+              <nav class="vehicle-actions vehicle-records-pages" aria-label="Stranice evidencije">
+                <button
+                  class="vehicle-action"
+                  type="button"
+                  [disabled]="meta.page <= 1"
+                  (click)="goToPage(meta.page - 1)"
+                >
+                  Prethodna
+                </button>
+                <span>Stranica {{ meta.page }} od {{ meta.last_page }}</span>
+                <button
+                  class="vehicle-action"
+                  type="button"
+                  [disabled]="meta.page >= meta.last_page"
+                  (click)="goToPage(meta.page + 1)"
+                >
+                  Sljedeća
+                </button>
+              </nav>
+            }
+          }
+        }
+      }
+
+      <dialog
+        class="vehicle-panel"
+        #confirmation
+        aria-labelledby="delete-record-title"
+        (cancel)="cancelDeletion($event)"
+      >
+        <h2 id="delete-record-title">Obrisati zapis?</h2>
+        <p>Zapis će se trajno ukloniti iz evidencije vozila.</p>
+        @if (deletionError(); as error) {
+          <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
+          @if (error.signIn) {
+            <a routerLink="/prijava">Prijavi se</a>
+          }
+        }
+        <div class="vehicle-actions">
+          <button
+            class="vehicle-action"
+            type="button"
+            autofocus
+            [disabled]="saving()"
+            (click)="confirmation.close()"
+          >
+            Odustani
+          </button>
+          <button
+            class="vehicle-action danger"
+            type="button"
+            [disabled]="saving()"
+            (click)="delete(selectedVehicle, confirmation)"
+          >
+            {{ saving() ? 'Brisanje…' : 'Potvrdi brisanje' }}
+          </button>
+        </div>
+      </dialog>
+    }
+  }
+</section>
+
+<ng-template #fieldError let-field>
+  @if (formError()?.fields?.[field]; as error) {
+    <p class="vehicle-field-error" [id]="field + '-error'">{{ error }}</p>
+  }
+</ng-template>

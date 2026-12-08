@@ -211,3 +211,17 @@ Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prem
 - **Računi** Administratorski upis mijenja ulogu, aktivnost ili oba polja. Transakcija zaključava postojeći zapis uloge `admin` da se istodobni upisi ne mogu međusobno zaobići pri provjeri posljednjeg aktivnog administratora.
 - **Sesije** Nova migracija dodaje `users.session_version` s početnom vrijednošću `0`. Prijava sprema trenutačnu verziju u sesiju. Deaktivacija povećava vrijednost u istoj transakciji kao promjena aktivnosti, pa prethodna prijava ostaje poništena i nakon ponovne aktivacije. Promjena uloge vrijedi pri sljedećem zaštićenom zahtjevu uz postojeću sesiju.
 - [Administracija kategorija i korisnika](ARCHITECTURE.md#administracija-kategorija-i-korisnika)
+
+## D-030 — Zajednički API za evidencije vozila
+
+- **Datum** 2026-12-08.
+- **Pristup** Vrsta evidencije u ruti bira postojeću tablicu. Čitanje ili upis traže vlasništvo vozila, a svaki ID zapisa provjerava se i unutar tog vozila i vrste evidencije. Promjene zapisa i vozila dijele redoslijed zaključavanja nad vozilom.
+- **Iznosi i kilometraža** Iznosi i količine putuju kao decimalni nizovi. Sažetak zbraja tri izvora u MySQL-u i uzima najveće važeće očitanje iz vozila i evidencija. Za ispravke povijesnih unosa dopušten je unos nižeg očitanja uz očuvanje ostalih zapisa.
+- [Evidencije vozila](ARCHITECTURE.md#evidencije-vozila)
+
+## D-031 — Automatska provjera API dokumentacije
+
+- **Datum** 2026-12-08.
+- **Ovisnosti** OpenAPI Spec Validator 0.9.0 (Apache-2.0) provjerava OpenAPI 3.0. `jsonschema` 4.26.0 (MIT) provjerava JSON Schemu i ogledne podatke. Obje ovisnosti pripadaju provjeri razvoja na Pythonu 3.13, s verzijama zaključanima u `backend/tests/api-contract-requirements.txt`.
+- **Provjera** Skripta uspoređuje metode i putanje s Laravelovim popisom ruta te provjerava da JSON Schema za stvaranje nacrta prati OpenAPI polja. Testovi Laravel API-ja i Playwrighta pokrivaju ponašanje zahtjeva, obrade i sučelja.
+- [OpenAPI Spec Validator](https://pypi.org/project/openapi-spec-validator/0.9.0/) · [jsonschema](https://pypi.org/project/jsonschema/4.26.0/)

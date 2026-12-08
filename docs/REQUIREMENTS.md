@@ -9,7 +9,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] CMS/admin sučelje.
 - [x] Uloge: posjetitelj, korisnik, urednik i administrator.
 - [x] Modul vijesti/obavijesti (automobilske vijesti i savjeti).
-- [ ] Vlastiti REST API koji aplikacija stvarno koristi.
+- [x] Vlastiti REST API koji aplikacija koristi za javne vijesti, račune, CMS, administraciju, vozila i evidencije.
 - [ ] Integriran najmanje jedan vanjski API.
 - [ ] Pravilne HTTP metode i statusni kodovi.
 - [ ] Validacija ulaznih podataka na backendu.
@@ -25,16 +25,16 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Registracija korisnika.
 - [x] Prijava i odjava korisnika.
 - [x] Dodavanje, pregled, uređivanje i brisanje vlastitih vozila.
-- [ ] Evidencija servisa po vozilu.
-- [ ] Evidencija točenja goriva i kilometraže.
-- [ ] Evidencija električnih punjenja (kWh, datum, kilometraža i iznos); u prvoj verziji bez stanja baterije i procjene kWh/100 km.
-- [ ] Evidencija troškova po vozilu.
+- [x] Evidencija servisa po vozilu.
+- [x] Evidencija točenja goriva i kilometraže.
+- [x] Evidencija električnih punjenja (kWh, datum, kilometraža i iznos). Procjena potrošnje električnih vozila i praćenje stanja baterije ostaju izvan opsega prve verzije.
+- [x] Evidencija troškova po vozilu s točnim zbrojem servisa, točenja ili punjenja i dodatnih troškova.
 - [ ] Podsjetnici za servis, registraciju, tehnički pregled i slične obaveze.
 - [ ] Dashboard sa statistikom troškova i potrošnje.
 - [x] CMS za uređivanje i objavu vijesti/savjeta.
 - [x] Javni pregled objavljenih vijesti/savjeta.
 - [x] Administracija korisnika i uloga.
-- [ ] JSON kao primarni format razmjene API podataka.
+- [x] JSON kao primarni format razmjene API podataka.
 - [ ] Dohvat podataka o vozilu putem vanjskog API-ja, prvenstveno VIN dekodera.
 
 ## Sigurnost
@@ -102,11 +102,11 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 
 ### API ugovor (odjeljak 8)
 - [x] Javni dohvat popisa i detalja vijesti, zaštićeno stvaranje, izmjena i brisanje te dohvat kategorija.
-- [ ] Content-Type, dosljedan JSON uspjeh/greška, ispravne metode i statusi; 204 nema tijelo.
-- [ ] Validacija obaveznih polja, tipova i dopuštenih vrijednosti; autentifikacija/autorizacija izmjena.
-- [ ] Straničenje i barem jedan filtar; javne vijesti dodatno zadovoljavaju pretragu i kategorije.
-- [ ] JSON Schema barem jednog zahtjeva za unos i demonstrirana provjera valjanog/nevaljanog primjera.
-- [ ] Stvarna uporaba API-ja u aplikaciji, najmanje popis i detalj vijesti.
+- [x] Content-Type, dosljedan JSON uspjeh/greška, ispravne metode i statusi. Odgovor `204` ima prazno tijelo.
+- [x] Validacija obaveznih polja, tipova i dopuštenih vrijednosti te autorizacija izmjena na implementiranim rutama.
+- [x] Straničenje i barem jedan filtar. Javne vijesti nude pretragu i filtriranje po kategoriji.
+- [x] JSON Schema za stvaranje nacrta vijesti. Automatska provjera prihvaća valjani primjer i odbija nevaljani na poljima `title` i `category_id`. Laravel dodatno provjerava postojanje kategorije i sadržaj nakon sanitizacije. [JSON Schema](../backend/resources/api-docs/create-article.schema.json) · [Provjera](../backend/tests/api-contract.py)
+- [x] Stvarna uporaba API-ja u aplikaciji, uključujući popis i detalj vijesti te evidencije vozila.
 
 ### Vanjski servis (odjeljak 9)
 - [ ] Prije izbora provjeriti dokumentaciju, dostupnost, pokrivenost i ograničenja.

@@ -181,3 +181,92 @@
     opacity: 0.55;
   }
 }
+
+.vehicle-records {
+  .vehicle-records-name {
+    margin: -0.5rem 0 1rem;
+  }
+
+  .vehicle-records-summary,
+  .vehicle-records-kinds,
+  .vehicle-records-add {
+    margin-bottom: 1rem;
+  }
+
+  .vehicle-records-summary :is(.vehicle-specs, p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .vehicle-records-kinds button[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
+  }
+
+  .vehicle-records-kinds button:disabled {
+    cursor: default;
+  }
+
+  .vehicle-records-form h2 {
+    margin-bottom: 1rem;
+  }
+
+  .vehicle-records-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-control-border);
+    border-radius: 0.4rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    resize: vertical;
+  }
+
+  .vehicle-records-wide {
+    grid-column: 1 / -1;
+  }
+
+  .vehicle-records-check {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  input[type='checkbox'] {
+    width: 1.15rem;
+    min-height: 1.15rem;
+    accent-color: var(--color-primary);
+  }
+
+  .vehicle-records-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .vehicle-records-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+  }
+
+  .vehicle-records-item h2 {
+    margin: 0;
+  }
+
+  .vehicle-records-list p {
+    margin: 0.35rem 0 0;
+    white-space: pre-line;
+  }
+
+  .vehicle-records-list .vehicle-actions,
+  .vehicle-records-pages {
+    margin-top: 0.75rem;
+  }
+}

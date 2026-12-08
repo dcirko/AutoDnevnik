@@ -407,6 +407,141 @@ paths:
         '404': { $ref: '#/components/responses/VehicleNotFound' }
         '419': { $ref: '#/components/responses/CsrfMismatch' }
         '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/records-summary:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+    get:
+      tags: [Vozila]
+      summary: Prikaži trenutačnu kilometražu i zbroj troškova vozila
+      description: Pristup ima vlasnik. Zbroj uključuje svaki servis, energetski zapis i dodatni trošak jednom.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Najveća početna ili evidentirana kilometraža te zbroj svih zapisa u EUR.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [current_odometer_km, total_cost_eur]
+                    properties:
+                      current_odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
+                      total_cost_eur: { type: string, pattern: '^[0-9]+\.[0-9]{2}$', example: '106.15' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/VehicleNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/records/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+      - $ref: '#/components/parameters/RecordKind'
+    get:
+      tags: [Vozila]
+      summary: Prikaži stranicu evidencije vozila
+      description: Pristup ima vlasnik. Zapisi su poredani od najnovijeg datuma i najvećeg ID-a.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+      responses:
+        '200':
+          description: Stranica s najviše 20 zapisa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/VehicleRecord' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Vozila]
+      summary: Dodaj zapis u evidenciju vozila
+      description: Vlasnik šalje CSRF token iz kolačića XSRF-TOKEN. Polja se biraju prema parametru kind.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - allOf:
+                    - $ref: '#/components/schemas/ServiceEntryInput'
+                    - required: [occurred_on, amount_eur, odometer_km, description]
+                - allOf:
+                    - $ref: '#/components/schemas/EnergyEntryInput'
+                    - required: [occurred_on, amount_eur, odometer_km, quantity]
+                - allOf:
+                    - $ref: '#/components/schemas/ExpenseInput'
+                    - required: [occurred_on, amount_eur, category, description]
+            examples:
+              services: { value: { occurred_on: '2026-04-04', amount_eur: '74.60', odometer_km: 1300, description: Zamjena ulja } }
+              energy: { value: { occurred_on: '2026-04-05', amount_eur: '27.15', odometer_km: 1450, quantity: '18.700', is_full_tank: false } }
+              expenses: { value: { occurred_on: '2026-04-06', amount_eur: '4.40', category: parking, description: Parkiranje } }
+      responses:
+        '201': { $ref: '#/components/responses/RecordDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/records/{kind}/{record}:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+      - $ref: '#/components/parameters/RecordKind'
+      - { name: record, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vozila]
+      summary: Prikaži pojedinačni zapis vozila
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/RecordDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    patch:
+      tags: [Vozila]
+      summary: Izmijeni odabrana polja zapisa
+      description: Vlasnik šalje CSRF token iz kolačića XSRF-TOKEN. Izostavljena polja zadržavaju vrijednost.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+                - $ref: '#/components/schemas/ServiceEntryInput'
+                - $ref: '#/components/schemas/EnergyEntryInput'
+                - $ref: '#/components/schemas/ExpenseInput'
+      responses:
+        '200': { $ref: '#/components/responses/RecordDetails' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Vozila]
+      summary: Obriši zapis iz evidencije vozila
+      description: Vlasnik šalje CSRF token iz kolačića XSRF-TOKEN.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Zapis je obrisan. }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
   /api/v1/articles:
     get:
       tags: [Vijesti]
@@ -745,6 +880,19 @@ paths:
         '500':
           $ref: '#/components/responses/AccountError'
 components:
+  parameters:
+    RecordVehicle:
+      name: vehicle
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+      description: ID vozila u vlasništvu prijavljenog korisnika.
+    RecordKind:
+      name: kind
+      in: path
+      required: true
+      schema: { type: string, enum: [services, energy, expenses] }
+      description: Vrsta evidencije (servisi, točenja i punjenja ili dodatni troškovi).
   requestBodies:
     CategoryName:
       required: true
@@ -808,6 +956,20 @@ components:
               data: { $ref: '#/components/schemas/Vehicle' }
     VehicleNotFound:
       description: Vozilo s tim ID-em nije dostupno prijavljenom računu.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    RecordDetails:
+      description: Podaci pojedinačnog zapisa vlastitog vozila.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/VehicleRecord' }
+    RecordNotFound:
+      description: Traženo vozilo, vrsta evidencije ili zapis nije dostupan.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
@@ -875,6 +1037,67 @@ components:
     SignedOut:
       description: Sesija je poništena i CSRF token je obnovljen.
   schemas:
+    PageMeta:
+      type: object
+      required: [page, last_page, per_page, total]
+      properties:
+        page: { type: integer, minimum: 1 }
+        last_page: { type: integer, minimum: 1 }
+        per_page: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+    RecordOdometer: { type: integer, minimum: 0, maximum: 4294967295 }
+    RecordCommonInput:
+      type: object
+      properties:
+        occurred_on: { type: string, format: date, description: Lokalni kalendarski datum od godine 1000. }
+        amount_eur: { type: string, pattern: '^[0-9]{1,10}(\.[0-9]{1,2})?$', example: '74.60' }
+    ServiceEntryInput:
+      allOf:
+        - $ref: '#/components/schemas/RecordCommonInput'
+        - type: object
+          properties:
+            odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
+            description: { type: string, minLength: 1, maxLength: 16000 }
+            workshop: { type: string, nullable: true, maxLength: 150 }
+    EnergyEntryInput:
+      allOf:
+        - $ref: '#/components/schemas/RecordCommonInput'
+        - type: object
+          properties:
+            odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
+            quantity: { type: string, pattern: '^[0-9]{1,9}(\.[0-9]{1,3})?$', description: Pozitivna količina u litrama ili kWh prema pogonu. }
+            is_full_tank: { type: boolean, nullable: true, description: Obvezno za benzin i dizel. Kod električnog punjenja izostavi ili pošalji null. }
+            note: { type: string, nullable: true, maxLength: 500 }
+    ExpenseInput:
+      allOf:
+        - $ref: '#/components/schemas/RecordCommonInput'
+        - type: object
+          properties:
+            category: { type: string, enum: [registration, insurance, parking, toll, equipment, other] }
+            description: { type: string, minLength: 1, maxLength: 500 }
+            odometer_km: { type: integer, nullable: true, minimum: 0, maximum: 4294967295 }
+    VehicleRecord:
+      allOf:
+        - type: object
+          required: [id, occurred_on, amount_eur]
+          properties:
+            id: { type: integer, minimum: 1 }
+            amount_eur: { type: string, pattern: '^[0-9]{1,10}\.[0-9]{2}$' }
+        - oneOf:
+            - allOf:
+                - $ref: '#/components/schemas/ServiceEntryInput'
+                - required: [odometer_km, description, workshop]
+            - allOf:
+                - $ref: '#/components/schemas/EnergyEntryInput'
+                - type: object
+                  required: [odometer_km, quantity, is_full_tank, note, energy_type, unit]
+                  properties:
+                    quantity: { type: string, pattern: '^[0-9]{1,9}\.[0-9]{3}$' }
+                    energy_type: { type: string, enum: [petrol, diesel, electricity] }
+                    unit: { type: string, enum: [l, kWh] }
+            - allOf:
+                - $ref: '#/components/schemas/ExpenseInput'
+                - required: [category, description, odometer_km]
     AdminUser:
       type: object
       required: [id, name, email, role, is_active]

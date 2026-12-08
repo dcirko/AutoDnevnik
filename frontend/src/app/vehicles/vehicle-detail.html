@@ -57,9 +57,10 @@
           </div>
         </dl>
         <div class="vehicle-actions">
-          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'uredi']"
-            >Uredi vozilo</a
+          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'evidencije']"
+            >Evidencije vozila</a
           >
+          <a class="vehicle-action" [routerLink]="['/vozila', vehicle.id, 'uredi']">Uredi vozilo</a>
           <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
             Obriši vozilo
           </button>

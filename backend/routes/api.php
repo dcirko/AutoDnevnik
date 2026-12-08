@@ -10,6 +10,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehicleRecordsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -49,6 +50,14 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
         Route::get('/{vehicle}', [VehicleController::class, 'show'])->can('access', 'vehicle');
         Route::patch('/{vehicle}', [VehicleController::class, 'update'])->can('access', 'vehicle');
         Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->can('access', 'vehicle');
+        Route::get('/{vehicle}/records-summary', [VehicleRecordsController::class, 'summary'])->can('access', 'vehicle');
+        Route::prefix('/{vehicle}/records/{kind}')->middleware('can:access,vehicle')->group(function (): void {
+            Route::get('/', [VehicleRecordsController::class, 'index']);
+            Route::post('/', [VehicleRecordsController::class, 'store']);
+            Route::get('/{record}', [VehicleRecordsController::class, 'show'])->whereNumber('record');
+            Route::patch('/{record}', [VehicleRecordsController::class, 'update'])->whereNumber('record');
+            Route::delete('/{record}', [VehicleRecordsController::class, 'destroy'])->whereNumber('record');
+        });
     });
 });
 

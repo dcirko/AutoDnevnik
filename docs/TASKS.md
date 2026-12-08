@@ -3,7 +3,8 @@
 ## Trenutačno stanje
 
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
-- Dovršena je [faza 4](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika). Slijedi faza 5.
+- Dovršena je [faza 4](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
+- [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Nakon objave treba potvrditi novi CI posao na GitHubu. Slijedi [faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika).
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Evidencija razvoja — 2026-11-25
@@ -332,11 +333,34 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 - **Rezultat:** obavezni CMS i administracija rade uz provjerene granice ovlasti.
 
 ### Faza 5 — 9.–10. tjedan: cjelovit vlastiti API i evidencije
-- Sustavno dovršiti rute, metode, statuse, JSON odgovore, filtre i straničenje.
-- Dokumentirati rute i provjeriti ih kroz HTTP zahtjeve te frontend.
-- Dodati JSON Schemu barem jednog unosa (kandidat: stvaranje vijesti) i provjeru valjanog/nevaljanog primjera.
-- Na vozila nadograditi servise, gorivo/kilometražu i dodatne troškove; spriječiti dvostruko zbrajanje.
-- **Rezultat:** dokumentiran i provjeren API koji aplikacija koristi, uz osnovne evidencije. Ako tematske evidencije kasne, dovršiti ih u fazi 6 uz prioritet obaveznom API-ju.
+
+- [x] **Točka 3 razvojnog plana, API.** Usklađen je OpenAPI s postojećim i novim rutama. CI valjanost specifikacije i popis operacija provjerava automatski. PHPUnit i HTTP provjere pokrivaju odgovore, filtre, straničenje i ovlasti.
+- [x] **Točka 3, JSON Schema.** Za stvaranje nacrta provjeren je valjani i nevaljani primjer. Rezultati su zabilježeni uz [zahtjev kolegija](REQUIREMENTS.md#api-ugovor-odjeljak-8).
+- [x] **Točka 3, CI dijagnostika.** Prijenos Playwright zapisa konfiguriran je u oba postojeća posla nakon neuspjeha pregledničkog koraka. Lokalno je potvrđeno stvaranje datoteke `trace.zip`. Izvođenje prijenosa na GitHubu slijedi nakon objave promjena.
+- [x] Dodani su servisi, točenja goriva, punjenja, kilometraža i dodatni troškovi po vozilu. Provjereni su vlasništvo, iznosi i jedinice te jednokratno zbrajanje svakog troška. Postojeće migracije primijenjene su na praznoj MySQL bazi.
+- [x] **Točka 4 razvojnog plana.** Pregledane su provjere slika i brisanja (4.2–4.3), administracije (4.4–4.5) te API-ja i evidencija (5). Rezultati usporedbe zapisani su u [pregledu provjera](#pregled-procesa-i-provjera).
+- **Rezultat** Dokumentiran i lokalno provjeren API koji aplikacija koristi, uz osnovne evidencije.
+
+#### Evidencije vozila — API ugovor prije implementacije
+
+- Status: provedeno 2026-12-08. Koriste se postojeće tablice `service_entries`, `energy_entries` i `expenses`. Kilometraža se unosi uz događaj, a dodatni trošak može ostati bez nje.
+- `GET /api/v1/vehicles/{vehicle}/records/{kind}` vraća `200` s `data` i `meta` (`page`, `last_page`, `per_page`, `total`). Stranica ima 20 zapisa, poredanih silazno po datumu i ID-u. Opcionalni `page` mora biti pozitivan cijeli broj.
+- `POST` na istoj putanji vraća `201` s `data`; `GET` i `PATCH` na putanji s nastavkom `/{record}` vraćaju `200` s `data`, a `DELETE` vraća `204` bez tijela. `PATCH` mijenja samo prisutna polja. Zapisi izlažu samo svoj `id` i polja evidencije, uz vrstu energije i jedinicu kad je riječ o točenju ili punjenju.
+- `kind` je `services`, `energy` ili `expenses`. Zajednički su `occurred_on` (datum događaja) i `amount_eur` (nenegativan decimalni niz, do dvije decimale). Servis traži `odometer_km` i `description`, uz opcionalni `workshop`. Energija traži `odometer_km` i `quantity` (pozitivan decimalni niz, do tri decimale), uz opcionalni `note`. Tekuće gorivo traži `is_full_tank`, a električno punjenje može imati `null`. Pogon i jedinica izvode se iz vozila. Dodatni trošak traži `category` i `description`, uz opcionalni `odometer_km`. Ispravci starijih očitanja su dopušteni.
+- `GET /api/v1/vehicles/{vehicle}/records-summary` vraća `200` s `data.current_odometer_km` i `data.total_cost_eur`. Kilometraža je najveće početno ili uneseno očitanje, a zbroj koristi svaki zapis iz sva tri izvora jednom. Iznosi u odgovorima imaju dvije decimale, količina tri.
+- Sesija, aktivan račun i vlasništvo obvezni su za svaku operaciju. `401` označava zahtjev bez prijave, `403` neaktivan račun, `404` tuđe ili nepostojeće vozilo odnosno zapis izvan vozila i vrste evidencije. Upisi bez CSRF-a vraćaju `419`, a nevaljani unos ili `page` vraća `422` s pogreškama uz polja.
+- Prihvaćanje uključuje postojeće demo zapise, upis, ispravak, potvrđeno brisanje, odbijeni pristup tuđem zapisu i točan zbroj nakon izmjene. Provjere uključuju Laravel, HTTP i preglednik s pravom sesijom.
+
+#### Pregled procesa i provjera
+
+- Četiri nova PHPUnit testa prije implementacije pala su na nepostojećim rutama. Novi Playwright scenarij stigao je do spremljenog vozila i pao na nedostupnoj poveznici za evidencije.
+- Na svježe migriranoj, izdvojenoj bazi MySQL 8.4 prošlo je 45 PHPUnit testova s 642 tvrdnje, 20 provjera baze i 48 HTTP provjera kroz Apache. Provjereni su i ranije stvoreni zapisi iz postojeće sheme. U fazi 5 nema novih migracija.
+- Prošlo je svih osam Playwright scenarija. Scenarij evidencija na 1280 i 320 px pokriva učitavanje, grešku i ponovni dohvat, validaciju, rad tipkovnicom te stvarni upis, izmjenu, odustajanje i potvrdu brisanja. Zbroj i kilometraža provjereni su nakon upisa i izmjena.
+- Prošli su PHP provjera sintakse, PHP CS Fixer, Prettier, produkcijski Angular build i provjera API ugovora. Na GitHubu još treba potvrditi izvođenje novog CI koraka i prijenos traga za neuspjeli preglednički test.
+
+- U cjelinama 4.2–4.3 i 4.4–4.5 reference i rute provjeravane su zasebnim lokalnim provjerama. U fazi 5 dodana je jedna ponovljiva CI provjera za cijelu specifikaciju. Prvi prolaz otkrio je nedostajuću referencu `PageMeta`, a kontrolni prolaz s uklonjenom rutom za sažetak prijavio je točan višak u OpenAPI-ju. Nakon ispravaka svih 39 operacija je pokriveno.
+- U fazi 4 zabilježene su provjere širina 320 i 1280 px. U fazi 5 te su širine i tipkovnički fokus uključeni u ponovljivi scenarij. Playwright zapisi pomogli su pronaći lokalni problem s Laravel ključem i zasebno ispraviti test tipkovničkog fokusa u Chromiumovu polju datuma.
+- Za potrošnju konteksta po cjelinama nema usporedivih mjerenja.
 
 ### Faza 6 — 11.–12. tjedan: vanjski servis i povezivanje AutoDnevnika
 - Integrirati prethodno odabrani VIN servis kroz backend; korisnik potvrđuje/uređuje dobivene podatke.
