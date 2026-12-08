@@ -3,7 +3,7 @@
 ## Trenutačno stanje
 
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
-- Dovršena je [faza 4](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
+- Dovršene su [faza 4 i točka 2 razvojnog plana](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
 - [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Nakon objave treba potvrditi novi CI posao na GitHubu. Slijedi [faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika).
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
@@ -296,6 +296,7 @@ Provjere cjelina 4.4 i 4.5:
 ## Završetak faze 4
 
 - Status: dovršeno 2026-12-06.
+- [x] **Točka 2 razvojnog plana.** U [cjelini 4.1](#faza-41--urednički-tok-vijesti) definirani su matrica CMS ovlasti i API ugovor. PHPUnit testovi pokrenuti su prije implementacije, a prvi urednički tok provjeren je kroz Angular i Laravel s pravom sesijom. Cjeline 4.2–4.5 proširile su provjere na slike, brisanje, kategorije i račune.
 - [x] Urednički tok uključuje uređivač obogaćenog teksta, povezivanje s kategorijom, sigurnu pohranu slike, nacrt, objavu, povlačenje i potvrđeno brisanje. Provjere pokrivaju sanitizaciju HTML-a, ograničenja prijenosa i nedostupnost nacrta i njihovih slika javnosti.
 - [x] Aktivni urednik upravlja vlastitim vijestima, a administrator svim vijestima, kategorijama i korisničkim računima. Promjena uloge vrijedi pri sljedećem zahtjevu. Deaktivirane prijave ostaju poništene nakon ponovne aktivacije. Privatna vozila ostaju dostupna samo vlasniku.
 - [x] Na novoj izdvojenoj bazi primijenjene su obje migracije i učitani demo podaci. Kroz Apache su potvrđene dvije javne JPEG slike i privatna slika nacrta uz javni odgovor `404`. Ponovljeni demo unos uredno je preskočio postojeće podatke.
@@ -324,13 +325,16 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 - Registracija, prijava, odjava, profil i promjena lozinke, uz sesije i provjere pristupa.
 - Početni privatni dio: popis/detalj i ručni unos/uređivanje/brisanje vlastitog vozila.
 - **Rezultat:** funkcionalan responzivan javni dio i računi; vlasnik upravlja svojim vozilima kroz početni API.
+- [x] **Točka 1 razvojnog plana, prijelaz u fazu 4.** Usklađen je status projekta te dodane [upute za odabir konteksta](../AGENTS.md#odabir-konteksta) i zapis za nastavak rada u [predlošku zadatka](#predložak-razvojnog-zadatka).
 
 ### Faza 4 — 7.–8. tjedan: CMS i ovlasti
-- Vijesti: uređivač obogaćenog teksta, slika, kategorija, nacrt, objava/povlačenje i potvrđeno brisanje.
-- Urednik uređuje vlastite vijesti; administrator sve vijesti i kategorije.
-- Administracija korisnika, promjena uloge i aktivacija/deaktivacija s učinkom na otvorene sesije.
-- Sanitizacija HTML-a, siguran upload i blokiranje javnog pristupa nacrtima.
-- **Rezultat:** obavezni CMS i administracija rade uz provjerene granice ovlasti.
+
+- [x] [4.1 Urednički tok vijesti](#faza-41--urednički-tok-vijesti) — pretraga, nacrt, uređivanje, sanitizacija HTML-a, objava i povlačenje. Ovdje je provedena točka 2.
+- [x] [4.2 Slike vijesti](#faza-42--slike-vijesti) — prijenos, zamjena, uklanjanje i ovlasti pregleda.
+- [x] [4.3 Brisanje vijesti](#faza-43--brisanje-vijesti) — potvrda brisanja i uklanjanje pripadajuće slike.
+- [x] [4.4 Administracija kategorija](#faza-44--administracija-kategorija) — uređivanje kategorija uz zaštitu onih koje se koriste.
+- [x] [4.5 Administracija korisnika](#faza-45--administracija-korisnika) — promjena uloge i aktivnosti s učinkom na otvorene sesije.
+- [x] [4.6 Završna provjera faze 4](#završetak-faze-4) — CMS i administracija provjereni po ulogama, uz usklađen OpenAPI u dokumentiranom opsegu.
 
 ### Faza 5 — 9.–10. tjedan: cjelovit vlastiti API i evidencije
 
@@ -364,20 +368,21 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 
 ### Faza 6 — 11.–12. tjedan: vanjski servis i povezivanje AutoDnevnika
 - Integrirati prethodno odabrani VIN servis kroz backend; korisnik potvrđuje/uređuje dobivene podatke.
-- Obraditi timeout, pogrešku, nepotpun odgovor i ručni unos kada servis ne pomogne.
+- **Nastavak točke 3 razvojnog plana.** Uz VIN integraciju provjeriti uspješan dohvat, timeout, pogrešku, nepotpun odgovor i povratak na ručni unos.
 - Dovršiti evidencije, podsjetnike unutar aplikacije i jednostavan dashboard.
-- Provjeriti izračune, privatnost svih zapisa i cjelovit tok korisnika.
+- Provjeriti izračune troškova i potrošnje, pragove dospijeća podsjetnika, privatnost zapisa i cjelovit tok korisnika.
 - **Rezultat:** stvarna vanjska razmjena podataka i povezana funkcionalna verzija AutoDnevnika.
 
 ### Faza 7 — 13.–14. tjedan: završna provjera i dokumentacija
 - Izvesti i evidentirati sve obavezne pozitivne/negativne scenarije iz `REQUIREMENTS.md`.
 - Provjeriti mobilni prikaz, XSS/CSRF, upload, sesije, ovlasti i privatnost zapisa.
 - Uskladiti README, ER, API, opis integracije, ovisnosti i rezultate testiranja.
-- Provjeriti pokretanje prema uputama na čistoj konfiguraciji; pripremiti prezentaciju projekta.
+- Na čistoj konfiguraciji potvrditi pokretanje prema uputama i ponoviti ključne tokove po ulogama. Zabilježiti rezultate i referentni commit za demonstraciju.
+- Pripremiti prezentaciju projekta.
 - **Rezultat:** stabilna aplikacija koja se može ponovljivo pokrenuti i dokumentacija usklađena s kodom.
 
 ### Faza 8 — 15. tjedan: demonstracija i predaja
-- Scenarij obrane: javni dio, različite uloge, CMS/kategorije/korisnici, vozila/evidencije, vlastiti/vanjski API i barem jedna greška.
+- Za obranu koristiti provjerene tokove iz faze 7. Obuhvatiti javni dio, različite uloge, CMS, kategorije, korisnike, vozila, evidencije, vlastiti i vanjski API te barem jedan scenarij greške.
 - Snimiti video, objaviti ga na YouTubeu kao Unlisted ili Public i pripremiti screenshots.
 - Pripremiti .txt s podacima/poveznicama i prezentaciju projekta.
 - Predati projektne materijale na Moodle/LMS i Teams prema aktualnim uputama. Seminar i njegov Turnitin postupak zasebna su obaveza.
