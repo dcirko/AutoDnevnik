@@ -4,7 +4,7 @@
 
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
 - Dovršene su [faza 4 i točka 2 razvojnog plana](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
-- [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Nakon objave treba potvrditi novi CI posao na GitHubu. Slijedi [faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika).
+- [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova. Slijedi [faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika).
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Evidencija razvoja — 2026-11-25
@@ -340,9 +340,12 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 
 - [x] **Točka 3 razvojnog plana, API.** Usklađen je OpenAPI s postojećim i novim rutama. CI valjanost specifikacije i popis operacija provjerava automatski. PHPUnit i HTTP provjere pokrivaju odgovore, filtre, straničenje i ovlasti.
 - [x] **Točka 3, JSON Schema.** Za stvaranje nacrta provjeren je valjani i nevaljani primjer. Rezultati su zabilježeni uz [zahtjev kolegija](REQUIREMENTS.md#api-ugovor-odjeljak-8).
-- [x] **Točka 3, CI dijagnostika.** Prijenos Playwright zapisa konfiguriran je u oba postojeća posla nakon neuspjeha pregledničkog koraka. Lokalno je potvrđeno stvaranje datoteke `trace.zip`. Izvođenje prijenosa na GitHubu slijedi nakon objave promjena.
+- [x] **Točka 3, CI dijagnostika.** Prijenos Playwright zapisa konfiguriran je u oba postojeća posla nakon neuspjeha pregledničkog koraka. Lokalno je potvrđeno stvaranje datoteke `trace.zip`. Prijenos na GitHubu potvrđen je zasebnim testom registracije.
 - [x] Dodani su servisi, točenja goriva, punjenja, kilometraža i dodatni troškovi po vozilu. Provjereni su vlasništvo, iznosi i jedinice te jednokratno zbrajanje svakog troška. Postojeće migracije primijenjene su na praznoj MySQL bazi.
 - [x] **Točka 4 razvojnog plana.** Pregledane su provjere slika i brisanja (4.2–4.3), administracije (4.4–4.5) te API-ja i evidencija (5). Rezultati usporedbe zapisani su u [pregledu provjera](#pregled-procesa-i-provjera).
+- [x] Na grani `phase-5` prošla su oba posla, uključujući provjeru API ugovora. [GitHub Actions](https://github.com/dcirko/AutoDnevnik/actions/runs/48112363354)
+- [x] Na zasebnoj grani `phase-5-trace-check` kontrolirani pad testa registracije pokrenuo je prijenos. Korak spremanja prošao je i arhiva `playwright-registration` (30 808 bajtova) uspješno je preuzeta. [Dijagnostička provjera](https://github.com/dcirko/AutoDnevnik/actions/runs/48655600557/job/149542487889)
+- [x] Snimljen je zaslon dodatnih troškova demo vozila Gradski benzinac na [320 px](faza-5-dodatni-troskovi-320.png) i [1280 px](faza-5-dodatni-troskovi-1280.png). Oba prikaza koriste istu sesiju i podatke iz izdvojene MySQL baze. Provjereni su zapis godišnjeg osiguranja, ukupan iznos od 496,50 € i izostanak vodoravnog pomicanja pri obje širine.
 - **Rezultat** Dokumentiran i lokalno provjeren API koji aplikacija koristi, uz osnovne evidencije.
 
 #### Evidencije vozila — API ugovor prije implementacije
@@ -360,30 +363,44 @@ Plan slijedi odjeljak 12 u `upute.txt`. Ovo su relativni tjedni semestra, ne pot
 - Četiri nova PHPUnit testa prije implementacije pala su na nepostojećim rutama. Novi Playwright scenarij stigao je do spremljenog vozila i pao na nedostupnoj poveznici za evidencije.
 - Na svježe migriranoj, izdvojenoj bazi MySQL 8.4 prošlo je 45 PHPUnit testova s 642 tvrdnje, 20 provjera baze i 48 HTTP provjera kroz Apache. Provjereni su i ranije stvoreni zapisi iz postojeće sheme. U fazi 5 nema novih migracija.
 - Prošlo je svih osam Playwright scenarija. Scenarij evidencija na 1280 i 320 px pokriva učitavanje, grešku i ponovni dohvat, validaciju, rad tipkovnicom te stvarni upis, izmjenu, odustajanje i potvrdu brisanja. Zbroj i kilometraža provjereni su nakon upisa i izmjena.
-- Prošli su PHP provjera sintakse, PHP CS Fixer, Prettier, produkcijski Angular build i provjera API ugovora. Na GitHubu još treba potvrditi izvođenje novog CI koraka i prijenos traga za neuspjeli preglednički test.
+- Prošli su PHP provjera sintakse, PHP CS Fixer, Prettier, produkcijski Angular build i provjera API ugovora. Na GitHubu je prošla provjera API ugovora. U zasebnoj provjeri potvrđen je i prijenos traga nakon kontroliranog pada testa.
 
 - U cjelinama 4.2–4.3 i 4.4–4.5 reference i rute provjeravane su zasebnim lokalnim provjerama. U fazi 5 dodana je jedna ponovljiva CI provjera za cijelu specifikaciju. Prvi prolaz otkrio je nedostajuću referencu `PageMeta`, a kontrolni prolaz s uklonjenom rutom za sažetak prijavio je točan višak u OpenAPI-ju. Nakon ispravaka svih 39 operacija je pokriveno.
 - U fazi 4 zabilježene su provjere širina 320 i 1280 px. U fazi 5 te su širine i tipkovnički fokus uključeni u ponovljivi scenarij. Playwright zapisi pomogli su pronaći lokalni problem s Laravel ključem i zasebno ispraviti test tipkovničkog fokusa u Chromiumovu polju datuma.
 - Za potrošnju konteksta po cjelinama nema usporedivih mjerenja.
 
 ### Faza 6 — 11.–12. tjedan: vanjski servis i povezivanje AutoDnevnika
-- Integrirati prethodno odabrani VIN servis kroz backend; korisnik potvrđuje/uređuje dobivene podatke.
-- **Nastavak točke 3 razvojnog plana.** Uz VIN integraciju provjeriti uspješan dohvat, timeout, pogrešku, nepotpun odgovor i povratak na ručni unos.
-- Dovršiti evidencije, podsjetnike unutar aplikacije i jednostavan dashboard.
-- Provjeriti izračune troškova i potrošnje, pragove dospijeća podsjetnika, privatnost zapisa i cjelovit tok korisnika.
-- **Rezultat:** stvarna vanjska razmjena podataka i povezana funkcionalna verzija AutoDnevnika.
+
+Planirani dodatni trošak za dizajn, provjere i demonstraciju iznosi 0 €. Koristiti postojeći Angular, CSS i lokalni Playwright te javno dostupne reference. Za svaki zadatak sučelja navesti korisničku radnju, priložiti trenutačnu snimku kad ekran postoji i odrediti koja stanja treba provjeriti nakon izmjene.
+
+#### 11. tjedan — dodatni troškovi i VIN
+
+- [ ] Na prikazu **Dodatni troškovi** urediti raspored podataka i akcija, poravnati iznose i istaknuti dodavanje troška. Usporediti snimke na 320 i 1280 px te pregledati dug opis, više stranica rezultata, prazan popis, pogrešku učitavanja i otvoren obrazac. [Carbon smjernice za tablice](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)
+- [ ] **Nastavak točke 3 razvojnog plana.** Integrirati odabrani VIN servis kroz backend. U obrascu korisniku omogućiti da pregleda, ispravi i potvrdi predložene podatke. Provjeriti uspješan dohvat, istek vremena, pogrešku, nepotpun odgovor i nastavak ručnog unosa. [GOV.UK obrazac za pregled podataka](https://design-system.service.gov.uk/patterns/check-answers/)
+
+#### 12. tjedan — dashboard i podsjetnici
+
+- [ ] Dovršiti evidencije, podsjetnike unutar aplikacije i jednostavan dashboard. Prenijeti provjereni prikaz iznosa, statusa, akcija i pogrešaka te dopuniti [pravila vizualnog identiteta](ARCHITECTURE.md#vizualni-identitet-sučelja) primjerima koji se ponavljaju na tim zaslonima.
+- [ ] Na dashboardu prikazati ukupan trošak i iznose po izvorima za odabrano vozilo i razdoblje. Provjeriti da se svaki trošak zbraja jednom i da prikaz razlikuje izračunatu potrošnju goriva od stanja s nedovoljno podataka. Za električno vozilo provjeriti prikaz ukupno napunjenih kWh i troškova.
+- [ ] Za podsjetnik prikazati koji je prag dosegnut. Provjeriti dospijeće prema datumu, kilometraži i slučaju s oba praga. Provjeriti privatnost zapisa i cjelovit tok od unosa troška do ažuriranog dashboarda.
+
+**Rezultat** Stvarna vanjska razmjena podataka i povezana funkcionalna verzija AutoDnevnika s dosljednim prikazom evidencija, dashboarda i podsjetnika.
 
 ### Faza 7 — 13.–14. tjedan: završna provjera i dokumentacija
-- Izvesti i evidentirati sve obavezne pozitivne/negativne scenarije iz `REQUIREMENTS.md`.
+
+- Izvesti i evidentirati [obavezne pozitivne i negativne scenarije](REQUIREMENTS.md#minimalni-scenariji-provjere-odjeljak-13).
 - Provjeriti mobilni prikaz, XSS/CSRF, upload, sesije, ovlasti i privatnost zapisa.
+- Na 320 i 1280 px pregledati ključne tokove s tipkovnicom, vidljivi fokus, čitljivost iznosa, duge opise, prazne popise i oporavak nakon pogreške. Zabilježiti pregledane scenarije i rezultate.
+- Nakon pregleda izgleda pohraniti jednu referentnu Playwright snimku prikaza dodatnih troškova. Za ponovljivu usporedbu koristiti isti preglednik, širinu, fontove i demo podatke u istom okruženju. [Vizualne usporedbe u Playwrightu](https://playwright.dev/docs/test-snapshots)
 - Uskladiti README, ER, API, opis integracije, ovisnosti i rezultate testiranja.
 - Na čistoj konfiguraciji potvrditi pokretanje prema uputama i ponoviti ključne tokove po ulogama. Zabilježiti rezultate i referentni commit za demonstraciju.
 - Pripremiti prezentaciju projekta.
 - **Rezultat:** stabilna aplikacija koja se može ponovljivo pokrenuti i dokumentacija usklađena s kodom.
 
 ### Faza 8 — 15. tjedan: demonstracija i predaja
+
 - Za obranu koristiti provjerene tokove iz faze 7. Obuhvatiti javni dio, različite uloge, CMS, kategorije, korisnike, vozila, evidencije, vlastiti i vanjski API te barem jedan scenarij greške.
-- Snimiti video, objaviti ga na YouTubeu kao Unlisted ili Public i pripremiti screenshots.
+- Na lokalno pokrenutoj aplikaciji s demo podacima snimiti stvaran uspješan VIN dohvat, nastavak ručnog unosa nakon prikazane pogreške i promjenu zbroja na dashboardu nakon dodavanja troška. Iz iste verzije pripremiti snimke zaslona za predaju. Video objaviti na YouTubeu kao Unlisted ili Public.
 - Pripremiti .txt s podacima/poveznicama i prezentaciju projekta.
 - Predati projektne materijale na Moodle/LMS i Teams prema aktualnim uputama. Seminar i njegov Turnitin postupak zasebna su obaveza.
 - **Rezultat:** potpuna predaja i pripremljena obrana; dovršena aplikacija sama nije cijela predaja.
