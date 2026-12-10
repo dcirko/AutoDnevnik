@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+test('kontrolna provjera prijenosa traga', async ({ page }) => {
+  await page.goto('/registracija');
+  expect(page.url()).toContain('/namjerna-pogreska');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({ status: 204 }));
 });
