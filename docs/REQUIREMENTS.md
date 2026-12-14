@@ -10,7 +10,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Uloge: posjetitelj, korisnik, urednik i administrator.
 - [x] Modul vijesti/obavijesti (automobilske vijesti i savjeti).
 - [x] Vlastiti REST API koji aplikacija koristi za javne vijesti, račune, CMS, administraciju, vozila i evidencije.
-- [ ] Integriran najmanje jedan vanjski API.
+- [x] Integriran najmanje jedan vanjski API.
 - [ ] Pravilne HTTP metode i statusni kodovi.
 - [ ] Validacija ulaznih podataka na backendu.
 - [ ] Autentifikacija i autorizacija.
@@ -36,10 +36,10 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Administracija korisnika i uloga.
 - [x] JSON kao primarni format razmjene API podataka.
 - [x] Proširiti ručni profil vozila i ukloniti vanjski VIN dohvat prema [dogovoru za 6.1](TASKS.md#612-proširenje-podataka-o-vozilu). VIN ostaje neobavezan, a postojeće vrijednosti sačuvane. Godina proizvodnje, datum prve registracije i modelna godina vode se odvojeno.
-- [ ] Omogućiti prijavljenom vlasniku izračun troška putovanja za svoje vozilo uz HAC-ov cjenik. [Planer putovanja](TASKS.md#podfaza-62--planer-putovanja-i-cestarine)
-- [ ] Za odlazak i opcionalni povratak zasebno unositi udaljenost i birati naplatne dionice. Predložiti dostupnu potrošnju benzina ili dizela, omogućiti ručni unos potrošnje i tražiti ručnu cijenu energije. Za električni auto potrošnju u kWh/100 km unosi vlasnik.
-- [ ] Ručno dodane stavke poput vinjete i parkinga pribrojiti jednom za cijeli put. Planer otvoriti iz navigacije i s detalja vozila. Uključiti poveznice za kupnju vinjeta i HAK-ov kalkulator.
-- [ ] Omogućiti spremanje, pregled, izmjenu i brisanje privatnih planova. Procjene ne ulaze u evidencije, zbroj stvarnih troškova, kilometražu ni podsjetnike.
+- [x] Omogućiti prijavljenom vlasniku izračun troška putovanja za svoje vozilo uz HAC-ov cjenik. [Planer putovanja](TASKS.md#podfaza-62--planer-putovanja-i-cestarine)
+- [x] Za odlazak i opcionalni povratak zasebno unositi udaljenost i birati naplatne dionice. Predložiti dostupnu potrošnju benzina ili dizela, omogućiti ručni unos potrošnje i tražiti ručnu cijenu energije. Za električni auto potrošnju u kWh/100 km unosi vlasnik.
+- [x] Ručno dodane stavke poput vinjete i parkinga pribrojiti jednom za cijeli put. Planer otvoriti iz navigacije i s detalja vozila. Uključiti poveznice za kupnju vinjeta i HAK-ov kalkulator.
+- [x] Omogućiti spremanje, pregled, izmjenu i brisanje privatnih planova. Procjene ne ulaze u evidencije, zbroj stvarnih troškova, kilometražu ni podsjetnike.
 
 ## Sigurnost
 - [ ] Lozinke se pohranjuju kroz PHP password hashing i provjeravaju odgovarajućim funkcijama.
@@ -53,7 +53,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Tajne i pristupni podaci nisu u Git repozitoriju ni frontend kodu.
 - [ ] API ne izlaže interne greške, SQL ni osjetljive podatke.
 - [x] Prijava ima zaštitu od previše pokušaja.
-- [ ] Zaštititi pozive HAC-u od zlouporabe.
+- [x] Zaštititi pozive HAC-u od zlouporabe.
 
 ## Potrebno razjasniti
 - [x] Usporediti zahtjeve s dostavljenim izvornim uputama.
@@ -115,14 +115,14 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 
 ### Vanjski servis (odjeljak 9)
 
-Nakon uklanjanja [vPIC-a iz faze 6](TASKS.md#provjere-faze-6) zahtjev je ponovno otvoren. [Izravan poziv HAC-u](ARCHITECTURE.md#provjera-hac-ova-cjenika) potvrđuje dostupnost izvora. Provjera kroz aplikaciju tek slijedi.
+Nakon uklanjanja [vPIC-a iz faze 6](TASKS.md#provjere-faze-6) planer koristi [HAC-ov cjenik](ARCHITECTURE.md#provjera-hac-ova-cjenika). [Provjere podfaze 6.2](TASKS.md#624-provjera-i-demonstracija) obuhvaćaju stvarni dohvat i simulirane kvarove.
 
-- [ ] Prije izbora provjeriti dokumentaciju, dostupnost, pokrivenost i ograničenja.
-- [ ] Demonstrirati stvaran zahtjev, čitanje odgovora, izdvajanje podataka i uporabu u aplikaciji.
-- [ ] Obraditi uspjeh, nedostupnost/pogrešku i neočekivanu strukturu/nedostajuća polja.
-- [ ] Timeout i sprječavanje nepotrebnog ponavljanja poziva.
-- [ ] Za spremljenu cijenu HAC-a prikazati izvor i vrijeme posljednjeg uspješnog dohvata. Razlikovati ručno unesen iznos od iznosa iz cjenika.
-- [ ] Jasno označeni testni odgovori smiju demonstrirati kvar; ne zamjenjuju stvarnu integraciju.
+- [x] Prije izbora provjeriti dokumentaciju, dostupnost, pokrivenost i ograničenja.
+- [x] Demonstrirati stvaran zahtjev, čitanje odgovora, izdvajanje podataka i uporabu u aplikaciji.
+- [x] Obraditi uspjeh, nedostupnost/pogrešku i neočekivanu strukturu/nedostajuća polja.
+- [x] Timeout i sprječavanje nepotrebnog ponavljanja poziva.
+- [x] Za spremljenu cijenu HAC-a prikazati izvor i vrijeme posljednjeg uspješnog dohvata. Razlikovati ručno unesen iznos od iznosa iz cjenika.
+- [x] Jasno označeni testni odgovori smiju demonstrirati kvar; ne zamjenjuju stvarnu integraciju.
 
 ### Dopune sigurnosti (odjeljak 10)
 - [x] Backend sanitizacija HTML-a iz uređivača vijesti prema popisu dopuštenih elemenata.
@@ -140,7 +140,7 @@ Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere pra
 - [x] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
 - [x] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.
 - [ ] Nevaljan API unos, zahtjev bez ovlasti i valjan/nevaljan JSON Schema primjer.
-- [ ] Vanjski API: uspjeh, nedostupnost i neočekivan odgovor.
+- [x] Vanjski API: uspjeh, nedostupnost i neočekivan odgovor.
 - [x] Nedopušten prijenos slike i mobilni prikaz uredništva.
 - [x] Pristup vozilu/evidencijama drugog korisnika, brisanje povezanih zapisa i izračuni troškova/potrošnje.
 
@@ -148,7 +148,7 @@ Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere pra
 - [ ] Javni GitHub repozitorij s kontinuiranom poviješću, kodom, dokumentacijom, .gitignore, primjerom konfiguracije bez tajni, shemom/migracijama i demo podacima.
 - [ ] README: verzija PHP-a, ekstenzije, baza, ovisnosti, konfiguracija i ponovljiv postupak instalacije/pokretanja.
 - [ ] ER dijagram, opis uloga i API dokumentacija: metoda, putanja, ovlasti, parametri, zahtjev/odgovor i moguće greške svake rute.
-- [ ] [Opis integracije HAC-a](ARCHITECTURE.md#vanjski-api) i rezultati testiranja kroz aplikaciju.
+- [x] [Opis integracije HAC-a](ARCHITECTURE.md#vanjski-api) i rezultati testiranja kroz aplikaciju.
 - [ ] Samostalni seminar prema zasebnim uputama, citirani izvori i Turnitin postupak prema uputama kolegija.
 - [ ] Prezentacija i pripremljena obrana svih ključnih tokova, uloga i barem jedne pogreške.
 - [ ] Kratko navesti korištene AI alate i svrhu uporabe; razumjeti i provjeriti predani kod.

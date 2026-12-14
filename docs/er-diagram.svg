@@ -62,7 +62,27 @@
 <polyline points="1413.0,1380.0 1430.0,1380.0" fill="none" stroke="#71869a" stroke-width="2"/>
 <polyline points="1413.0,1380.0 1430.0,1389.0" fill="none" stroke="#71869a" stroke-width="2"/>
 <text x="60" y="28" dominant-baseline="text-before-edge" font-family="Segoe UI" font-size="38" font-weight="600" fill="#26394e">AutoDnevnik — ER dijagram</text>
-<text x="60" y="80" dominant-baseline="text-before-edge" font-family="Segoe UI" font-size="18" font-weight="normal" fill="#26394e">MySQL 8.4  ·  Aplikacijske tablice prema migracijama do podfaze 6.1</text>
+<text x="60" y="80" dominant-baseline="text-before-edge" font-family="Segoe UI" font-size="18" font-weight="normal" fill="#26394e">MySQL 8.4  ·  Aplikacijske tablice prema migracijama do podfaze 6.2</text>
+<polyline points="1230,1440 1330,1440 1330,1785 1430,1785" fill="none" stroke="#71869a" stroke-width="2"/>
+<polyline points="1240,1446 1240,1434" fill="none" stroke="#71869a" stroke-width="2"/>
+<polyline points="1247,1446 1247,1434" fill="none" stroke="#71869a" stroke-width="2"/>
+<circle cx="1402" cy="1785" r="5" fill="#f4f7fb" stroke="#71869a" stroke-width="2"/>
+<polyline points="1413,1785 1430,1776" fill="none" stroke="#71869a" stroke-width="2"/>
+<polyline points="1413,1785 1430,1785" fill="none" stroke="#71869a" stroke-width="2"/>
+<polyline points="1413,1785 1430,1794" fill="none" stroke="#71869a" stroke-width="2"/>
+<rect x="1430" y="1695" width="470" height="181" rx="7" fill="white" stroke="#becbd8" stroke-width="2"/>
+<rect x="1431" y="1696" width="468" height="42" fill="#166b59"/>
+<text x="1444" y="1700" dominant-baseline="text-before-edge" font-family="Segoe UI" font-size="23" font-weight="600" fill="white">trip_plans</text>
+<text x="1444" y="1744" dominant-baseline="text-before-edge" font-family="Consolas" font-size="17" font-weight="normal" fill="#26394e">id</text>
+<text x="1674" y="1745" dominant-baseline="text-before-edge" font-family="Consolas" font-size="15" font-weight="normal" fill="#52677c">BIGINT UNSIGNED PK</text>
+<text x="1444" y="1769" dominant-baseline="text-before-edge" font-family="Consolas" font-size="17" font-weight="normal" fill="#26394e">vehicle_id</text>
+<text x="1674" y="1770" dominant-baseline="text-before-edge" font-family="Consolas" font-size="15" font-weight="normal" fill="#52677c">BIGINT UNSIGNED FK</text>
+<text x="1444" y="1794" dominant-baseline="text-before-edge" font-family="Consolas" font-size="17" font-weight="normal" fill="#26394e">snapshot</text>
+<text x="1674" y="1795" dominant-baseline="text-before-edge" font-family="Consolas" font-size="15" font-weight="normal" fill="#52677c">JSON</text>
+<text x="1444" y="1819" dominant-baseline="text-before-edge" font-family="Consolas" font-size="17" font-weight="normal" fill="#26394e">created_at</text>
+<text x="1674" y="1820" dominant-baseline="text-before-edge" font-family="Consolas" font-size="15" font-weight="normal" fill="#52677c">TIMESTAMP</text>
+<text x="1444" y="1844" dominant-baseline="text-before-edge" font-family="Consolas" font-size="17" font-weight="normal" fill="#26394e">updated_at</text>
+<text x="1674" y="1845" dominant-baseline="text-before-edge" font-family="Consolas" font-size="15" font-weight="normal" fill="#52677c">TIMESTAMP</text>
 <rect x="60" y="130" width="470" height="131" rx="7" fill="white" stroke="#becbd8" stroke-width="2"/>
 <rect x="61" y="131" width="468" height="42" fill="#294f79"/>
 <text x="74" y="135" dominant-baseline="text-before-edge" font-family="Segoe UI" font-size="23" font-weight="600" fill="white">roles</text>

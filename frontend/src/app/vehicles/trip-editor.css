@@ -1,0 +1,46 @@
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+section {
+  margin-bottom: 1rem;
+}
+label {
+  min-width: 0;
+  max-width: 100%;
+}
+input,
+select {
+  display: block;
+  margin-top: 0.35rem;
+}
+.round-trip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.round-trip input {
+  width: 1.2rem;
+  min-height: 1.2rem;
+  accent-color: var(--color-primary);
+  margin: 0;
+}
+.vehicle-action[aria-pressed='true'],
+.vehicle-action[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+.toll {
+  border-top: 1px solid var(--color-border);
+  padding-block: 1rem;
+}
+.toll strong {
+  margin-right: 1rem;
+}
+.vehicle-notice button {
+  margin-top: 0.5rem;
+  display: block;
+}

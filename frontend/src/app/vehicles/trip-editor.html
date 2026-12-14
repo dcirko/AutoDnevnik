@@ -1,0 +1,204 @@
+@if (preview(); as result) {
+  <h2>Provjeri procjenu</h2>
+  @if (original(); as previous) {
+    <p>
+      Prethodno spremljeno <strong>{{ previous.total_eur | euro }}</strong
+      >. Novi izračun vrijedi tek nakon spremanja.
+    </p>
+  }
+  <app-trip-result [estimate]="result" />
+  <div class="vehicle-actions">
+    <button class="vehicle-action primary" [disabled]="busy()" (click)="save(result)">
+      {{ busy() ? 'Spremanje…' : original() ? 'Spremi izmjene' : 'Spremi plan' }}
+    </button>
+    <button class="vehicle-action" [disabled]="busy()" (click)="preview.set(null)">
+      Natrag na unos
+    </button>
+  </div>
+} @else {
+  <form ngNoForm (submit)="$event.preventDefault(); calculate()">
+    <fieldset [disabled]="busy()">
+      <section class="vehicle-panel">
+        <h2>{{ original() ? 'Uredi plan' : 'Novi plan' }}</h2>
+        <div class="vehicle-fields">
+          <label>Naziv plana<input required maxlength="150" [(ngModel)]="draft.name" /></label>
+          <label>Polazište<input required maxlength="150" [(ngModel)]="draft.origin" /></label>
+          <label>Odredište<input required maxlength="150" [(ngModel)]="draft.destination" /></label>
+        </div>
+        <div class="vehicle-fields">
+          <label
+            >Potrošnja ({{ draft.unit }}/100 km)<input
+              required
+              inputmode="decimal"
+              [(ngModel)]="draft.consumption"
+          /></label>
+          <label
+            >Cijena (€/{{ draft.unit }})<input
+              required
+              inputmode="decimal"
+              [(ngModel)]="draft.unit_price_eur"
+          /></label>
+          <label
+            >Skupina vozila
+            <select [(ngModel)]="category">
+              <option value="">Odaberi za HAC</option>
+              @for (group of categories; track group) {
+                <option [value]="group">{{ group }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (suggestion()) {
+          <p class="vehicle-muted">{{ suggestion() }}</p>
+        }
+        <label class="round-trip"
+          ><input type="checkbox" [(ngModel)]="roundTrip" /> Uključi povratak</label
+        >
+      </section>
+      @if (loading() && usesHac()) {
+        <p role="status">Učitavanje cjenika…</p>
+      }
+      @if (catalogError() && usesHac()) {
+        <div role="alert" class="vehicle-notice error">
+          {{ catalogError() }}
+          <button type="button" class="vehicle-action" (click)="loadCatalog()">
+            Ponovi dohvat
+          </button>
+        </div>
+      }
+      @if (catalog(); as rates) {
+        <p class="vehicle-muted">
+          HAC · Cjenik dohvaćen {{ rates.fetched_at | date: 'dd.MM.yyyy. HH:mm' }}. Prikazane su
+          samo dionice s dostupnom cijenom.
+        </p>
+      }
+      @for (key of directions; track key) {
+        @if (key === 'outbound' || roundTrip) {
+          @let leg = draft[key];
+          <section class="vehicle-panel" [attr.aria-label]="labels[key]">
+            <div class="vehicle-heading">
+              <h2>{{ labels[key] }}</h2>
+              <label
+                >{{ labels[key] }} (km)<input required inputmode="decimal" [(ngModel)]="leg.km"
+              /></label>
+            </div>
+            @for (toll of leg.tolls; track toll; let i = $index) {
+              <div class="toll">
+                @if ('entry' in toll) {
+                  @if (!category()) {
+                    <p>Odaberi skupinu vozila za prikaz postaja.</p>
+                  }
+                  <div class="vehicle-fields">
+                    <label
+                      >Ulazna postaja
+                      <select
+                        [disabled]="!catalog() || !category()"
+                        [ngModel]="toll.entry"
+                        (ngModelChange)="toll.entry = $event; selectExit(toll, null)"
+                      >
+                        <option value="">Odaberi ulaz</option>
+                        @for (entry of entries(); track entry) {
+                          <option [value]="entry">{{ entry }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >Izlazna postaja
+                      <select
+                        [disabled]="!toll.entry || !catalog() || !category()"
+                        [compareWith]="sameSection"
+                        [ngModel]="toll.exit ? toll : null"
+                        (ngModelChange)="selectExit(toll, $event)"
+                      >
+                        <option [ngValue]="null">Odaberi izlaz</option>
+                        @for (exit of exits(toll.entry); track exit) {
+                          <option [ngValue]="exit">{{ exit.exit }} ({{ exit.highway }})</option>
+                        }
+                      </select>
+                    </label>
+                  </div>
+                  @if (price(toll); as amount) {
+                    <strong>HAC · {{ amount | euro }}</strong>
+                  } @else if (toll.exit) {
+                    <p class="vehicle-field-error">
+                      {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) · Cijena nije
+                      dostupna. Odaberi drugu dionicu ili unesi ručnu cestarinu.
+                    </p>
+                  }
+                } @else {
+                  <div class="vehicle-fields">
+                    <label
+                      >Opis cestarine<input required maxlength="150" [(ngModel)]="toll.description"
+                    /></label>
+                    <label
+                      >Cestarina (€)<input
+                        required
+                        inputmode="decimal"
+                        [(ngModel)]="toll.amount_eur"
+                    /></label>
+                  </div>
+                }
+                <button class="vehicle-action" type="button" (click)="leg.tolls.splice(i, 1)">
+                  Ukloni dionicu
+                </button>
+              </div>
+            }
+            <div class="vehicle-actions">
+              @if (!leg.tolls.length) {
+                <button
+                  type="button"
+                  class="vehicle-action"
+                  [attr.aria-pressed]="leg.free"
+                  (click)="leg.free = true"
+                >
+                  Bez cestarine
+                </button>
+              }
+              <button type="button" class="vehicle-action" (click)="addToll(leg, true)">
+                Dodaj HAC dionicu
+              </button>
+              <button type="button" class="vehicle-action" (click)="addToll(leg, false)">
+                Dodaj ručnu cestarinu
+              </button>
+            </div>
+          </section>
+        }
+      }
+      <section class="vehicle-panel">
+        <h2>Dodatne stavke za cijeli put</h2>
+        <p class="vehicle-muted">Vinjeta ili parking pribrajaju se jednom, čak i uz povratak.</p>
+        @for (item of draft.extras; track item; let i = $index) {
+          <div class="toll">
+            <div class="vehicle-fields">
+              <label
+                >Opis stavke<input required maxlength="150" [(ngModel)]="item.description"
+              /></label>
+              <label
+                >Iznos (€)<input required inputmode="decimal" [(ngModel)]="item.amount_eur"
+              /></label>
+            </div>
+            <button type="button" class="vehicle-action" (click)="draft.extras.splice(i, 1)">
+              Ukloni stavku
+            </button>
+          </div>
+        }
+        <button
+          type="button"
+          class="vehicle-action"
+          (click)="draft.extras.push({ description: '', amount_eur: '' })"
+        >
+          Dodaj stavku
+        </button>
+      </section>
+      @if (error()) {
+        <p role="alert" class="vehicle-notice error">{{ error() }}</p>
+      }
+      <div class="vehicle-actions">
+        <button type="submit" class="vehicle-action primary" [disabled]="loading() && usesHac()">
+          {{ busy() ? 'Računanje…' : 'Izračunaj' }}
+        </button>
+        <button type="button" class="vehicle-action" (click)="cancelled.emit()">Odustani</button>
+      </div>
+    </fieldset>
+  </form>
+}

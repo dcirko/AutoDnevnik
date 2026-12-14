@@ -48,6 +48,11 @@ export const routes: Routes = [
       import('./cms/cms-article-form').then(({ CmsArticleForm }) => CmsArticleForm),
   },
   { path: 'vozila', title: 'Moja vozila | AutoDnevnik', component: VehicleList },
+  {
+    path: 'planer',
+    title: 'Planer putovanja | AutoDnevnik',
+    loadComponent: () => import('./vehicles/trip-planner').then(({ TripPlanner }) => TripPlanner),
+  },
   { path: 'vozila/novo', title: 'Dodaj vozilo | AutoDnevnik', component: VehicleForm },
   { path: 'vozila/:id/uredi', title: 'Uredi vozilo | AutoDnevnik', component: VehicleForm },
   {

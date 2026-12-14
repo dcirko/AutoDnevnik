@@ -89,11 +89,19 @@ If a request returns `419`, run the CSRF endpoint again on the same origin. Upda
 
 ## Data model
 
-A user can own multiple vehicles. Each vehicle can have service entries, energy entries, additional expenses, and reminders. Articles have an author, a category, and up to one image. The database records fuel in liters, electricity in kWh, and costs in euros. Service and energy costs are recorded without duplication in additional expenses. Electric vehicle efficiency estimates are outside the initial scope. Vehicle data stays in AutoDnevnik. External VIN lookup was removed in phase 6.1. The next planned integration is the [HAC toll price list](docs/ARCHITECTURE.md#provjera-hac-ova-cjenika) for trip planning.
+A user can own multiple vehicles. Each vehicle can have service entries, energy entries, additional expenses, and reminders. Articles have an author, a category, and up to one image. The database records fuel in liters, electricity in kWh, and costs in euros. Service and energy costs are recorded without duplication in additional expenses. Electric vehicle efficiency estimates are outside the initial scope. Vehicle data stays in AutoDnevnik. External VIN lookup was removed in phase 6.1. Each vehicle can have private trip estimates. The [trip planner](docs/ARCHITECTURE.md#privatni-planer-putovanja) uses HAC toll prices. Saved estimates are separate from fuel, charging, mileage, expenses and reminders.
 
 For an existing installation, run `php artisan migrate` from `backend/` before opening the vehicle pages. The [profile migration](backend/database/migrations/2026_12_14_000000_expand_vehicle_profiles.php) preserves VINs and model years. Production year is required for new vehicles and stays unknown on older vehicles until the owner adds it. First registration and model year are optional. Power can be entered in kW or metric horsepower (KS). The API stores kW. See the [vehicle operations](backend/resources/api-docs/openapi.yaml) for all fields.
 
 See the [SQL schema](backend/database/schema.sql), [migrations](backend/database/migrations/), and [ER diagram](docs/er-diagram.svg).
+
+## Trip planner
+
+Run `php artisan migrate` from `backend/` to add `trip_plans`. Set `HAC_TOKEN` in the ignored `backend/.env` using the public access instructions in the [HAC dataset](https://data.gov.hr/ckan/hr/dataset/cjenik-cestarine-hac). Keep TLS certificate verification enabled. If PHP lacks a trusted CA bundle, configure `curl.cainfo` or set `HAC_CA_BUNDLE` to an absolute path to a trusted PEM bundle in `backend/.env`. Docker uses the container's trust store by default. To override it, set `HAC_CA_BUNDLE` in the root `.env` to a path inside the container.
+
+Sign in and open **Planer putovanja** from the navigation or a vehicle. Enter distance and energy price for the selected vehicle. The planner suggests a full-tank average for petrol and diesel when available. Choose paid sections or **Bez cestarine** for each direction. You can combine HAC prices and manual tolls, then add a vignette or parking once for the trip. Manual planning also works without a token or during an outage.
+
+The server caches successful HAC responses for one hour. Select **Izračunaj** to review the amounts before saving. Opening a plan shows the stored prices and their source. Editing and recalculating lets you review changes before replacing the saved plan.
 
 ## Development checks
 
@@ -125,7 +133,14 @@ npm run test:browser
 
 Backend formatting follows PSR-12 through PHP CS Fixer. Frontend formatting uses Prettier. The backend tests cover JSON response contracts, database behavior, and HTTP checks. PHP database tests roll back their test records. The frontend browser check covers a successful registration, field errors and the submit button using simulated API responses.
 
-`npm run test:session` exercises registration, login, vehicles, their private records and logout through the real Angular proxy and Laravel. Run it from `frontend/` with Laravel on port 8080 connected to a disposable MySQL database with the schema installed. The tests create accounts that stay in that database. GitHub Actions runs these scenarios against its isolated MySQL instance.
+`npm run test:session` exercises registration, login, vehicles, their private records and logout through the real Angular proxy and Laravel. Run it from `frontend/` with Laravel on port 8080 connected to a disposable MySQL database with the schema installed. The tests create accounts that stay in that database. GitHub Actions runs these scenarios against its isolated MySQL instance. The trip tests simulate an outage and check manual entry. To include a real HAC request and recovery, configure the backend token and run the following in a fresh PowerShell session from `frontend/` with the isolated server running.
+
+```powershell
+$env:TEST_HAC = '1'
+npm run test:session -- trip-planner --workers=1
+```
+
+Set `TRIP_SCREENSHOTS=1` for that run only to refresh the synthetic 320 px and 1280 px plan screenshots under `docs/`.
 
 `npm run test:cms` checks the newsroom workflow, image management, article deletion, category administration and account administration through the same Angular proxy and Laravel server. First run `php tests/cms-browser-fixture.php` from `backend/` with the test database configuration. The fixture accepts `APP_ENV=test` or `testing` and requires a disposable database name ending in `_test`. Run the browser tests with Laravel pointing to that database. Rerun the fixture before each suite run to reset the synthetic accounts. GitHub Actions prepares the fixture and runs both browser projects against its isolated MySQL instance.
 

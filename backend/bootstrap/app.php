@@ -48,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 403 => ['forbidden', 'Nemaš dopuštenje za ovu radnju.'],
                 404 => ['not_found', 'Traženi resurs ne postoji.'],
                 405 => ['method_not_allowed', 'Metoda nije dopuštena.'],
+                409 => ['quote_changed', 'Izračun se promijenio. Ponovno izračunaj putovanje prije spremanja.'],
                 419 => ['csrf_token_mismatch', 'Sesija obrasca je istekla. Pokušaj ponovno.'],
                 429 => ['too_many_requests', 'Previše pokušaja prijave. Pokušaj ponovno za minutu.'],
                 503 => ['service_unavailable', 'Usluga trenutačno nije dostupna.'],

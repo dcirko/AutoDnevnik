@@ -1,0 +1,20 @@
+.trip-page {
+  max-width: 56rem;
+}
+.picker {
+  width: min(100%, 24rem);
+}
+.plan-row {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
+}
+.plan-row button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.resources {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  justify-content: space-between;
+}

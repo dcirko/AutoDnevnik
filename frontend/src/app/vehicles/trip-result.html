@@ -1,0 +1,97 @@
+@let result = estimate();
+@let plan = result.input;
+<article class="vehicle-panel dashboard">
+  <header class="vehicle-heading">
+    <div>
+      <h2>{{ plan.name }}</h2>
+      <div>{{ plan.origin }} – {{ plan.destination }}</div>
+    </div>
+    <div class="amount">
+      Ukupno <strong>{{ result.total_eur | euro }}</strong>
+    </div>
+  </header>
+  <p class="vehicle-muted">
+    {{ energyLabels[result.energy_type] }} · {{ plan.consumption | number: '1.0-3' }}
+    {{ plan.unit }}/100 km · {{ plan.unit_price_eur | number: '1.2-3' }} €/{{ plan.unit }}
+    @if (result.source) {
+      · Skupina {{ plan.category }}
+    }
+  </p>
+  <div class="vehicle-grid">
+    @for (direction of directions; track direction) {
+      @let cost = result[direction];
+      @let leg = plan[direction];
+      @if (cost && leg) {
+        <section>
+          <h3>
+            {{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }} ·
+            {{ leg.km | number: '1.0-3' }} km
+          </h3>
+          <dl class="dashboard-costs">
+            <div>
+              <dt>{{ cost.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
+              <dd>{{ cost.energy_eur | euro }}</dd>
+            </div>
+            @for (toll of leg.tolls; track $index) {
+              <div>
+                <dt>
+                  @if ('entry' in toll) {
+                    {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }})
+                  } @else {
+                    {{ toll.description }} (ručno)
+                  }
+                </dt>
+                <dd>{{ cost.toll_prices_eur[$index] | euro }}</dd>
+              </div>
+            } @empty {
+              <div>
+                <dt>Bez cestarine</dt>
+                <dd>{{ cost.tolls_eur | euro }}</dd>
+              </div>
+            }
+            @if (leg.tolls.length > 1) {
+              <div>
+                <dt>Cestarine</dt>
+                <dd>{{ cost.tolls_eur | euro }}</dd>
+              </div>
+            }
+            <div class="dashboard-total">
+              <dt>{{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }}</dt>
+              <dd>{{ cost.total_eur | euro }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    }
+  </div>
+  <h3>Cijelo putovanje</h3>
+  <dl class="dashboard-costs">
+    <div>
+      <dt>Energija · {{ result.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
+      <dd>{{ result.energy_eur | euro }}</dd>
+    </div>
+    <div>
+      <dt>Cestarine</dt>
+      <dd>{{ result.tolls_eur | euro }}</dd>
+    </div>
+    @for (item of plan.extras; track $index) {
+      <div>
+        <dt>{{ item.description }}</dt>
+        <dd>{{ item.amount_eur | number: '1.2-2' }} €</dd>
+      </div>
+    }
+  </dl>
+  @if (result.source) {
+    <p class="vehicle-muted">
+      <a
+        href="https://data.gov.hr/ckan/hr/dataset/cjenik-cestarine-hac"
+        target="_blank"
+        rel="noopener noreferrer"
+        >HAC</a
+      >
+      · Cjenik dohvaćen
+      {{ result.fetched_at | date: 'dd.MM.yyyy. HH:mm' }}
+    </p>
+  }
+  <p class="vehicle-muted">Procjena se ne pribraja stvarnim troškovima vozila.</p>
+</article>

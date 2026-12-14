@@ -20,8 +20,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:-autodnevnik}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       SESSION_DRIVER: file
-      VIN_API_BASE_URL: ${VIN_API_BASE_URL:-https://vpic.nhtsa.dot.gov/api}
-      VIN_API_TIMEOUT_SECONDS: ${VIN_API_TIMEOUT_SECONDS:-10}
+      HAC_CA_BUNDLE: ${HAC_CA_BUNDLE:-}
     depends_on:
       db:
         condition: service_healthy

@@ -1,0 +1,24 @@
+.dashboard {
+  margin-bottom: 1rem;
+}
+.amount {
+  padding: 0.65rem 1rem;
+  border-radius: 0.45rem;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+.amount strong {
+  display: block;
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+}
+.vehicle-grid section,
+header div {
+  min-width: 0;
+}
+dl {
+  margin-top: 0.4rem;
+}
+p:last-child {
+  margin-bottom: 0;
+}

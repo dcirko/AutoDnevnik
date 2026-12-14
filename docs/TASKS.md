@@ -6,7 +6,8 @@
 - Dovršene su [faza 4 i točka 2 razvojnog plana](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
 - [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova.
 - [Faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika) dovršena je 13. prosinca 2026. Povezani su troškovi, potrošnja i podsjetnici. Potvrđen je [stvarni dohvat po VIN-u i spremanje vozila](#provjere-faze-6).
-- [Podfaza 6.1](#612-proširenje-podataka-o-vozilu) dovršena je 14. prosinca 2026. Profil je ručni, bez vanjskog VIN dohvata. Slijedi [6.2.1, HAC-ov cjenik i odabir dionica](#621-cjenik-i-odabir-dionica) za privatni planer putovanja. Nakon planera slijedi [faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija).
+- [Podfaza 6.1](#612-proširenje-podataka-o-vozilu) dovršena je 14. prosinca 2026. Profil je ručni, bez vanjskog VIN dohvata.
+- [Podfaza 6.2](#podfaza-62--planer-putovanja-i-cestarine) dovršena je 14. prosinca 2026. [Provjereni su izračuni i stvaran HAC-ov cjenik](#624-provjera-i-demonstracija). Slijedi [faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija).
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Evidencija razvoja — 2026-11-25
@@ -443,7 +444,7 @@ Sva navedena polja ulaze u ovu podfazu. [D-035](DECISIONS.md#d-035--obavezna-pol
 
 ### Podfaza 6.2 — Planer putovanja i cestarine
 
-**Status** Planirano 14. prosinca 2026. Potvrđen je [izravni dohvat HAC-ova cjenika](ARCHITECTURE.md#provjera-hac-ova-cjenika). Integracija, obrazac i pohrana planova još nisu izvedeni.
+**Status** Dovršeno 14. prosinca 2026. [Planer](ARCHITECTURE.md#privatni-planer-putovanja) povezuje HAC-ov cjenik s privatnim procjenama uz vozilo. [D-037](DECISIONS.md#d-037--spremanje-i-osvježavanje-plana-putovanja) bilježi potvrđeni način pohrane i osvježavanja.
 
 **Cilj** Prijavljeni vlasnik može za svoje vozilo procijeniti trošak puta, usporediti odlazak s povratkom i spremiti privatni plan. Promjena plana ne utječe na stvarne izdatke.
 
@@ -451,24 +452,24 @@ Sva navedena polja ulaze u ovu podfazu. [D-035](DECISIONS.md#d-035--obavezna-pol
 
 #### 6.2.1 Cjenik i odabir dionica
 
-- [ ] Prije implementacije opisati u OpenAPI-ju metode i putanje, pristup, ulaze, odgovore i pogreške za cjenik, izračun i planove. Za svaku cjelinu prvo pokrenuti testove očekivanog ponašanja.
-- [ ] Laravel dohvaća HAC-ov JSON putem HTTPS-a uz provjeru certifikata i vremensko ograničenje. Token ostaje na poslužitelju izvan Gita. Ograničiti broj zahtjeva i izbjeći ponovni dohvat cijelog cjenika pri svakoj promjeni polja. Prikazati izvor i vrijeme uspješnog dohvata.
-- [ ] Korisnik bira skupinu vozila i ulaznu postaju, zatim jedan od dostupnih izlaza. Prikazati cijenu za odabranu skupinu i smjer. Provjeriti prazne identifikatore postaja, rubne razmake u nazivu, obrnutu dionicu s drugom oznakom autoceste i nedostajući ili nejasan par.
-- [ ] Pri isteku vremena, pogrešci servisa, neispravnom JSON-u ili nedostajućoj cijeni sačuvati unos. Ponuditi ponovni dohvat ili jasno označenu ručnu cestarinu. Korisnik može izričito odabrati vožnju bez cestarine. Nedostupna cijena ne smije automatski postati 0 €.
+- [x] Prije implementacije opisati u OpenAPI-ju metode i putanje, pristup, ulaze, odgovore i pogreške za cjenik, izračun i planove. Za svaku cjelinu prvo pokrenuti testove očekivanog ponašanja.
+- [x] Laravel dohvaća HAC-ov JSON putem HTTPS-a uz provjeru certifikata i vremensko ograničenje. Token ostaje na poslužitelju izvan Gita. Ograničiti broj zahtjeva i izbjeći ponovni dohvat cijelog cjenika pri svakoj promjeni polja. Prikazati izvor i vrijeme uspješnog dohvata.
+- [x] Korisnik bira skupinu vozila i ulaznu postaju, zatim jedan od dostupnih izlaza. Prikazati cijenu za odabranu skupinu i smjer. Provjeriti prazne identifikatore postaja, rubne razmake u nazivu, obrnutu dionicu s drugom oznakom autoceste i nedostajući ili nejasan par.
+- [x] Pri isteku vremena, pogrešci servisa, neispravnom JSON-u ili nedostajućoj cijeni sačuvati unos. Ponuditi ponovni dohvat ili jasno označenu ručnu cestarinu. Korisnik može izričito odabrati vožnju bez cestarine. Nedostupna cijena ne smije automatski postati 0 €.
 
 #### 6.2.2 Izračun putovanja
 
-- [ ] Za odabrano vozilo zadati naziv plana, polazište i odredište. Za odlazak i opcionalni povratak ručno upisati ukupne kilometre svakog smjera i zasebno odabrati nula, jednu ili više naplatnih dionica. Kod isključenog povratka njegovi kilometri i iznosi ne ulaze u izračun.
-- [ ] Za benzin i dizel ponuditi postojeći [prosjek od punog do punog spremnika](ARCHITECTURE.md#pregled-troškova-i-podsjetnici) za vozilo, uz mogućnost ispravka. Kad prosjeka nema, tražiti ručni unos. Za električni auto ručno unijeti kWh/100 km. Cijenu energije korisnik unosi u €/l ili €/kWh. Ne upisivati predložene vrijednosti u evidencije.
-- [ ] Laravel za svaki smjer računa količinu energije kao `km × potrošnja / 100`, zatim trošak energije iz nezaokružene količine i jedinične cijene. Dodati cestarine tog smjera. Za novčane iznose koristiti decimalnu aritmetiku, trošak energije zaokružiti na cent po smjeru. Prikazati količinu i troškove po smjeru te ukupno u eurima.
-- [ ] Ručne dodatne stavke imaju opis i iznos za cijelo putovanje. Svaku pribrojiti jednom. Primjerice, jedna vinjeta vrijedi za oba smjera. Provjeriti promjenu i uklanjanje stavke, nevaljane udaljenosti, neusklađene jedinice i negativne iznose. Backend provjerava cijene iz cjenika i računa iznose neovisno o zbroju prikazanom u pregledniku.
+- [x] Za odabrano vozilo zadati naziv plana, polazište i odredište. Za odlazak i opcionalni povratak ručno upisati ukupne kilometre svakog smjera i zasebno odabrati nula, jednu ili više naplatnih dionica. Kod isključenog povratka njegovi kilometri i iznosi ne ulaze u izračun.
+- [x] Za benzin i dizel ponuditi postojeći [prosjek od punog do punog spremnika](ARCHITECTURE.md#pregled-troškova-i-podsjetnici) za vozilo, uz mogućnost ispravka. Kad prosjeka nema, tražiti ručni unos. Za električni auto ručno unijeti kWh/100 km. Cijenu energije korisnik unosi u €/l ili €/kWh. Ne upisivati predložene vrijednosti u evidencije.
+- [x] Laravel za svaki smjer računa količinu energije kao `km × potrošnja / 100`, zatim trošak energije iz nezaokružene količine i jedinične cijene. Dodati cestarine tog smjera. Za novčane iznose koristiti decimalnu aritmetiku, trošak energije zaokružiti na cent po smjeru. Prikazati količinu i troškove po smjeru te ukupno u eurima.
+- [x] Ručne dodatne stavke imaju opis i iznos za cijelo putovanje. Svaku pribrojiti jednom. Primjerice, jedna vinjeta vrijedi za oba smjera. Provjeriti promjenu i uklanjanje stavke, nevaljane udaljenosti, neusklađene jedinice i negativne iznose. Backend provjerava cijene iz cjenika i računa iznose neovisno o zbroju prikazanom u pregledniku.
 
 #### 6.2.3 Privatni planovi i sučelje
 
-- [ ] Prijavljenom korisniku prikazati **Planer putovanja** u navigaciji s odabirom vlastitog vozila te na detalju vozila s već odabranim vozilom. Bez vozila ponuditi dodavanje. U planeru prikazati poveznice na [DARS](https://evinjeta.dars.si/hr), [ASFINAG](https://shop.asfinag.at/hr/) i [HAK-ov kalkulator tehničkog pregleda i registracije](https://www.hak.hr/kalkulator-tpr).
-- [ ] Omogućiti izračun prije spremanja, popis po vozilu, detalj, uređivanje i potvrđeno brisanje. Migracijom povezati planove s vozilom. Sačuvati korištene ulaze, jedinice, dionice, pojedinačne cijene, izvor i vrijeme dohvata HAC-ovih podataka. Ponovno otvaranje zadržava izvorni izračun i kad je HAC nedostupan. Osvježavanje cijena prikazati korisniku prije spremanja izmjena.
-- [ ] Zaštititi pristup kroz sesiju i provjeru vlasništva na backendu, uključujući vezu plana s vozilom. Za upise provjeriti CSRF. Isprobati anonimnog korisnika, vlasnika, drugi račun i tuđi plan pod vlastitim vozilom. Odbijeni upis ne mijenja podatke. Potvrđeno brisanje vozila obuhvaća njegove planove.
-- [ ] Provjeriti da izračun, spremanje, izmjena i brisanje plana ne mijenjaju stvarne troškove, zapise o energiji, kilometražu, potrošnju ni podsjetnike.
+- [x] Prijavljenom korisniku prikazati **Planer putovanja** u navigaciji s odabirom vlastitog vozila te na detalju vozila s već odabranim vozilom. Bez vozila ponuditi dodavanje. U planeru prikazati poveznice na [DARS](https://evinjeta.dars.si/hr), [ASFINAG](https://shop.asfinag.at/hr/) i [HAK-ov kalkulator tehničkog pregleda i registracije](https://www.hak.hr/kalkulator-tpr).
+- [x] Omogućiti izračun prije spremanja, popis po vozilu, detalj, uređivanje i potvrđeno brisanje. Migracijom povezati planove s vozilom. Sačuvati korištene ulaze, jedinice, dionice, pojedinačne cijene, izvor i vrijeme dohvata HAC-ovih podataka. Ponovno otvaranje zadržava izvorni izračun i kad je HAC nedostupan. Osvježavanje cijena prikazati korisniku prije spremanja izmjena.
+- [x] Zaštititi pristup kroz sesiju i provjeru vlasništva na backendu, uključujući vezu plana s vozilom. Za upise provjeriti CSRF. Isprobati anonimnog korisnika, vlasnika, drugi račun i tuđi plan pod vlastitim vozilom. Odbijeni upis ne mijenja podatke. Potvrđeno brisanje vozila obuhvaća njegove planove.
+- [x] Provjeriti da izračun, spremanje, izmjena i brisanje plana ne mijenjaju stvarne troškove, zapise o energiji, kilometražu, potrošnju ni podsjetnike.
 
 #### 6.2.4 Provjera i demonstracija
 
@@ -481,10 +482,17 @@ Primjeri za automatizirane testove koriste zadane udaljenosti, potrošnju i cije
 | Dodana vinjeta 16 € i parking 5 € za cijeli put | Ukupno 109,80 €. Nakon isključenja povratka 79,38 € |
 | Električni auto, 120 km, 17,5 kWh/100 km, 0,40 €/kWh, bez drugih stavki | 21 kWh i 8,40 €, bez prikaza litara |
 
-- [ ] Kroz Angular i Laravel na izdvojenoj bazi provjeriti stvaran dohvat, ručnu izmjenu, spremanje, ponovno učitavanje i brisanje. Za simulirane kvarove provjeriti poruke, očuvan unos i oporavak. Snimiti rezultat bez tajnih i privatnih podataka.
-- [ ] Primijeniti [vizualna pravila](ARCHITECTURE.md#vizualni-identitet-sučelja) i [razvojne provjere](workflow.md#provjera-prije-završetka). U pregledniku provjeriti tipkovnicu, učitavanje, prazan popis i pogreške na 320 i 1280 px. Uskladiti OpenAPI, ER dijagram, README, arhitekturu i zahtjeve te zabilježiti rezultate prije faze 7.
+- [x] Kroz Angular i Laravel na izdvojenoj bazi provjeriti stvaran dohvat, ručnu izmjenu, spremanje, ponovno učitavanje i brisanje. Za simulirane kvarove provjeriti poruke, očuvan unos i oporavak. Snimiti rezultat bez tajnih i privatnih podataka.
+- [x] Primijeniti [vizualna pravila](ARCHITECTURE.md#vizualni-identitet-sučelja) i [razvojne provjere](workflow.md#provjera-prije-završetka). U pregledniku provjeriti tipkovnicu, učitavanje, prazan popis i pogreške na 320 i 1280 px. Uskladiti OpenAPI, ER dijagram, README, arhitekturu i zahtjeve te zabilježiti rezultate prije faze 7.
 
-**Nastavak** Nakon 6.1 krenuti s 6.2.1. Prije izrade obrasca s autorom proći primjer odlaska i povratka, uključujući ručnu cestarinu. Prije migracije potvrditi sadržaj spremljenog plana i način osvježavanja cijena.
+**Rezultati provjera 14. prosinca 2026.**
+
+- Prije implementacije opisano je sedam novih operacija u [OpenAPI-ju](../backend/resources/api-docs/openapi.yaml). Testovi cjenika, izračuna i privatnih planova najprije su vratili očekivani 404. Preglednički testovi zaustavili su se na nedostajućoj navigaciji. Autor je potvrdio kombiniranje dionica i spremanje nakon pregleda osvježenih cijena.
+- [Osam testova planera](../backend/tests/Feature/TripPlannerTest.php) i 147 tvrdnji pokrivaju primjere iz tablice, zaokruživanje, izmjene dodataka, vlasništvo, kaskadno brisanje i očuvanje postojećih točenja, izračunate potrošnje i podsjetnika. Simulirani su prekid veze, neispravan JSON, neuporabljiv cjenik, izostanak tokena i promjena cijene. Pri sukobu izračuna vraća se 409, a spremljeni iznos ostaje isti.
+- Stvarni dohvat vratio je 2.484 dionice. Zagreb – Split za skupinu I iznosio je 26,40 €. Na [320 px](faza-62-plan-320.png) i [1280 px](faza-62-plan-1280.png) primjer s ručno unesenom mostarinom od 10 €, povratkom bez cestarine i vinjetom od 16 € iznosio je 114,80 €. Nakon izmjene mostarine na 7 €, uklanjanja vinjete i isključivanja povratka iznosio je 65,38 €. Na obje širine potvrđeni su prazan popis, učitavanje, očuvan unos nakon 503, ponovni dohvat, spremanje, ponovno otvaranje, izmjena i potvrđeno brisanje. Ispravljeni su prerani izračun tijekom učitavanja i odustajanje tipkom Escape.
+- Na izdvojenoj bazi MySQL 8.4 prošle su migracije, `composer lint`, PHP CS Fixer i `composer test` s 58 testova i 929 tvrdnji, 20 provjera baze i 60 HTTP provjera. OpenAPI obuhvaća svih 50 operacija. Prošla su oba primjera JSON Scheme. `composer validate --no-check-publish` upozorava na neodređenu licencu projekta.
+- Prošli su `npm run format:check`, `npm run build`, oba registracijska scenarija, osam scenarija sesije i vozila, četiri scenarija uredništva i administracije te dvije zasebne provjere sa stvarnim HAC-om. Test spremanja vozila razlikuje potvrdu spremanja od istodobnog učitavanja pregleda. Izmijenjena konfiguracija prošla je `docker compose config --quiet`. CI nije pokrenut. Za provjeru stvarnog cjenika koristi [upute za razvojne provjere](../README.md#development-checks).
+- Lokalni PHP bez podešenih korijenskih certifikata odbijao je TLS vezu. Provjera je prošla uz pouzdani CA paket. Nakon povremenog izostanka ključa sesije testnom su Apacheu postavke predane izravno kroz okruženje. Razvojna baza nije mijenjana. Za nadogradnju postojeće instalacije pokreće se `php artisan migrate` u `backend/`. Slijedi faza 7.
 
 ### Faza 7 — 13.–14. tjedan: završna provjera i dokumentacija
 

@@ -102,7 +102,10 @@ jobs:
       - name: Provjeri sesiju, vozila, evidencije, uredništvo i administraciju kroz Angular i Laravel
         id: application-browser
         working-directory: frontend
-        run: npm exec -- playwright test --project=session --project=cms
+        run: |
+          npm run test:session
+          docker compose exec -T web php artisan cache:clear
+          npm run test:cms
       - name: Spremi Playwright zapise aplikacije
         if: failure() && steps.application-browser.outcome == 'failure'
         uses: actions/upload-artifact@v4

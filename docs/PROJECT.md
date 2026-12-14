@@ -7,7 +7,7 @@ Prioritet su obavezni zahtjevi kolegija, jednostavna arhitektura i postupni razv
 
 ## Korisnici i funkcionalnosti
 - **Posjetitelj:** čita javne vijesti i savjete te može otvoriti registraciju i prijavu.
-- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima. Pregledava vlastitu statistiku. U planeru će moći spremati privatne procjene troška puta.
+- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima. Pregledava vlastitu statistiku. U planeru sprema privatne procjene troška puta.
 - **Urednik:** upravlja automobilskim vijestima i savjetima kroz CMS.
 - **Administrator:** upravlja korisnicima i ulogama te ima pristup administraciji sadržaja.
 
@@ -41,7 +41,7 @@ Autor radi samostalno. Dana 2026-12-06 potvrdio je da je nastavnik odobrio proje
 
 Angular i Laravel podržavaju javne vijesti, vlastita vozila, CMS i administratorske alate. Faza 5 povezala je evidencije servisa, točenja i punjenja, kilometraže i troškova te uvela automatsku provjeru API ugovora. U fazi 6 detalji vozila dobili su pregled troškova po razdoblju, potrošnju i podsjetnike. Na obrascu vozila potvrđen je stvarni dohvat po VIN-u preko servisa NHTSA vPIC. [Rezultati provjera](TASKS.md#provjere-faze-6)
 
-Nakon [usporedbe VIN servisa](VIN-6.1.1.md) proširen je ručni profil i uklonjen vanjski VIN dohvat u [podfazi 6.1](TASKS.md#podfaza-61--vin-i-profil-vozila-za-hrvatsku-i-europu). U [podfazi 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine) prijavljeni vlasnik moći će procijeniti trošak puta za svoje vozilo i spremiti privatni plan odvojeno od stvarnih izdataka. [Odluka D-034](DECISIONS.md#d-034--ručni-profil-i-planer-putovanja) opisuje promjenu u odnosu na izvorni prijedlog.
+Nakon [usporedbe VIN servisa](VIN-6.1.1.md) proširen je ručni profil i uklonjen vanjski VIN dohvat u [podfazi 6.1](TASKS.md#podfaza-61--vin-i-profil-vozila-za-hrvatsku-i-europu). U [podfazi 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine) prijavljeni vlasnik može procijeniti trošak puta za svoje vozilo i spremiti privatni plan odvojeno od stvarnih izdataka. [Odluka D-034](DECISIONS.md#d-034--ručni-profil-i-planer-putovanja) opisuje promjenu u odnosu na izvorni prijedlog.
 
 Plan prati 15 tjedana kolegija i potvrđeni okvir do kraja semestra. Točan datum predaje treba provjeriti u LMS-u. Dogovoreni ritam objave napretka na GitHubu je svaki tjedan ili svaka dva tjedna.
 

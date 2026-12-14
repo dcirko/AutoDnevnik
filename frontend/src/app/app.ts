@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { catchError, EMPTY } from 'rxjs';
+import { AuthService } from './auth/auth.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
@@ -23,6 +25,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         <a routerLink="/vozila" routerLinkActive="active" ariaCurrentWhenActive="page">
           Moja vozila
         </a>
+        @if (auth.signedIn()) {
+          <a routerLink="/planer" routerLinkActive="active" ariaCurrentWhenActive="page"
+            >Planer putovanja</a
+          >
+        }
         <a routerLink="/profil" routerLinkActive="active" ariaCurrentWhenActive="page"
           >Moj profil</a
         >
@@ -33,4 +40,13 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     </main>
   `,
 })
-export class App {}
+export class App {
+  protected readonly auth = inject(AuthService);
+
+  constructor() {
+    this.auth
+      .me()
+      .pipe(catchError(() => EMPTY))
+      .subscribe();
+  }
+}

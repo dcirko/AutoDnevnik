@@ -10,6 +10,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReminderController;
+use App\Http\Controllers\TripController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleRecordsController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,15 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
         Route::patch('/{vehicle}', [VehicleController::class, 'update'])->can('access', 'vehicle');
         Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->can('access', 'vehicle');
         Route::get('/{vehicle}/dashboard', [VehicleRecordsController::class, 'dashboard'])->can('access', 'vehicle');
+        Route::get('/{vehicle}/tolls', [TripController::class, 'tolls'])->can('access', 'vehicle');
+        Route::prefix('/{vehicle}/trips')->middleware('can:access,vehicle')->group(function (): void {
+            Route::post('/estimate', [TripController::class, 'estimate'])->name('trips.estimate');
+            Route::get('/', [TripController::class, 'index']);
+            Route::post('/', [TripController::class, 'store']);
+            Route::get('/{trip}', [TripController::class, 'show'])->whereNumber('trip');
+            Route::put('/{trip}', [TripController::class, 'update'])->whereNumber('trip');
+            Route::delete('/{trip}', [TripController::class, 'destroy'])->whereNumber('trip');
+        });
         Route::prefix('/{vehicle}/reminders')->middleware('can:access,vehicle')->group(function (): void {
             Route::post('/', [ReminderController::class, 'store']);
             Route::put('/{reminder}', [ReminderController::class, 'update'])->whereNumber('reminder');

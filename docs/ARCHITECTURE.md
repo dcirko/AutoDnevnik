@@ -9,7 +9,7 @@ U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i provjera pri
 - JSON kao primarni format razmjene.
 - Uloge posjetitelja, korisnika, urednika i administratora.
 - CMS za automobilske vijesti i savjete.
-- Barem jedna vanjska API integracija. Nakon uklanjanja vPIC-a u 6.1 zahtjev je otvoren do provjere HAC-ova cjenika u planeru putovanja.
+- Planer putovanja koristi [HAC-ov cjenik cestarine](#provjera-hac-ova-cjenika).
 
 ## Predloženi tok podataka
 Preglednik šalje HTTP zahtjeve vlastitom PHP API-ju. Backend provjerava ulaze, prijavu, ulogu i vlasništvo, izvršava poslovna pravila i pristupa bazi kroz pripremljene SQL upite. Frontend obrađuje JSON odgovore i prikazuje rezultat.
@@ -70,7 +70,7 @@ Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend
 - CI pokreće Composer i provjere unutar kontejnera.
 
 ## Baza i vlasništvo
-Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija. Ima deset aplikacijskih tablica, `schema_versions` i `migrations`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne i strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj je neprijavljeno stanje.
+Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija. Ima jedanaest aplikacijskih tablica, `schema_versions` i `migrations`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne i strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj je neprijavljeno stanje.
 
 ### Tablice i važna polja
 | Tablica | Namjena i obavezni podaci |
@@ -85,15 +85,16 @@ Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija
 | `energy_entries` | Vozilo i njegova vrsta energije, datum, kilometraža, količina i iznos EUR; benzin/dizel imaju oznaku punog spremnika, električno punjenje nema |
 | `expenses` | Vozilo, datum, kategorija dodatnog troška, opis i iznos EUR; kilometraža opcionalna |
 | `reminders` | Vozilo, naslov i datum i/ili kilometarski prag; vrijeme dovršetka i napomena opcionalni |
+| `trip_plans` | Vozilo, spremljeni ulazi i izračun u JSON stupcu `snapshot`, vrijeme stvaranja i izmjene |
 | `schema_versions` | Verzija početne sheme, SHA-256 kontrolni zbroj i vrijeme primjene; nije poslovni entitet |
 | `migrations` | Laravelova evidencija izvršenih migracija, dodana pri prijelazu na framework; nije dio izvorne poslovne sheme |
 
-Novac je `DECIMAL(12,2)`, količina `DECIMAL(12,3)`, kilometraža nenegativan cijeli broj. Ne pohranjujemo izračunate ukupne troškove, prosječnu potrošnju ni dupliciranu trenutačnu kilometražu. VIN nije obavezan; kada postoji, mora imati 17 znakova i jedinstven je unutar vlasnikovih vozila. API provjerava znakove VIN-a i dinamičke granice godina.
+U evidencijama stvarnih troškova novac je `DECIMAL(12,2)`, količina `DECIMAL(12,3)`, kilometraža nenegativan cijeli broj. Za stvarne evidencije ne pohranjujemo izračunate ukupne troškove, prosječnu potrošnju ni dupliciranu trenutačnu kilometražu. VIN nije obavezan; kada postoji, mora imati 17 znakova i jedinstven je unutar vlasnikovih vozila. API provjerava znakove VIN-a i dinamičke granice godina.
 
 Datumi događaja (`occurred_on`, `due_on`) lokalni su kalendarski datumi. Tehnička vremena (`created_at`, `published_at`, `completed_at` itd.) spremaju se u UTC; PDO postavlja vremensku zonu veze na UTC. Sučelje ih prikazuje u Europe/Zagreb.
 
 ### ER dijagram
-Prikazane su aplikacijske tablice, polja i kardinalnosti do podfaze 6.1. Potpuna ograničenja nalaze se u SQL datoteci i migracijama. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
+Prikazane su aplikacijske tablice, polja i kardinalnosti do podfaze 6.2. Potpuna ograničenja nalaze se u SQL datoteci i migracijama. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
 
 Dijagram je izdvojen iz Markdowna u zasebne datoteke:
 
@@ -124,7 +125,7 @@ Laravelov cache i sesije zasad koriste datoteke, bez dodatnih tablica ili Redisa
 | Uloga | Predviđeni pristup |
 | --- | --- |
 | Posjetitelj | Objavljene vijesti/savjeti, registracija i prijava |
-| Korisnik | Vlastita vozila, evidencije, podsjetnici i statistika |
+| Korisnik | Vlastita vozila, evidencije, podsjetnici, privatni planovi putovanja i statistika |
 | Urednik | Izrada, uređivanje, objava, povlačenje i brisanje vlastitih vijesti/savjeta te upravljanje njihovim slikama |
 | Administrator | Sve vijesti, kategorije, korisnici, uloge i aktivacija/deaktivacija računa |
 
@@ -302,7 +303,7 @@ Za benzin i dizel računamo potrošnju od prvog do posljednjeg punog spremnika u
 
 ## Vanjski API
 
-U podfazi 6.1 uklonjen je dohvat preko NHTSA vPIC-a. Obrazac više ne šalje VIN vanjskom servisu. Uklonjena ruta `POST /api/v1/vehicles/vin-lookup` vraća `404`. [Rezultati iz faze 6](TASKS.md#provjere-faze-6) i [usporedba pružatelja](VIN-6.1.1.md) opisuju prethodnu verziju. Zahtjev kolegija za vanjski API ostaje otvoren do integracije i provjere HAC-a kroz aplikaciju.
+U podfazi 6.1 uklonjen je dohvat preko NHTSA vPIC-a. Obrazac više ne šalje VIN vanjskom servisu. Uklonjena ruta `POST /api/v1/vehicles/vin-lookup` vraća `404`. [Rezultati iz faze 6](TASKS.md#provjere-faze-6) i [usporedba pružatelja](VIN-6.1.1.md) opisuju prethodnu verziju. Vanjski servis u podfazi 6.2 je HAC.
 
 ### Provjera HAC-ova cjenika
 
@@ -312,7 +313,16 @@ Dana 14. prosinca 2026. izravni zahtjev vratio je HTTP 200 i 2.484 zapisa u polj
 
 U 380 zapisa nedostajao je `entry_id` ili `exit_id`. Primjerice, Danilo – Vodice i Danilo – Zadar istok imaju oba identifikatora prazna i različite cijene. Kod 140 zapisa obrnuti par naziva imao je drugu oznaku autoceste, a kod 12 nije pronađen obrnut par nakon uklanjanja rubnih razmaka. Planer treba prepoznati dionicu po nazivima i smjeru, ponuditi samo dostupne kombinacije i tražiti pojašnjenje kod višestrukih podudaranja. Nepoznata cijena ne znači besplatnu vožnju.
 
-Ovo je provjera izvora izvan aplikacije. Broj zapisa i cijene mogu se mijenjati.
+Broj zapisa i cijene mogu se mijenjati. `TollCatalog` šalje isključivo zahtjev za cijeli cjenik. TLS provjera ostaje uključena, preusmjeravanja su isključena. Rok spajanja je tri sekunde, ukupno osam. Uspješan odgovor Laravel čuva sat vremena. Pri praznoj predmemoriji dopušta se jedan pokušaj prema HAC-u u deset sekundi. Zahtjev bez ručno postavljenog tokena ili uz nedostupan servis vraća `503`. Neispravan JSON i cjenik bez ijedne uporabive cijene imaju isti ishod.
+
+### Privatni planer putovanja
+
+`/planer` nudi vlasnikova vozila, a `/planer?vozilo=ID` otvara odabrano vozilo. `TripEditor` preuzima prosjek benzina ili dizela iz pregleda vozila. Korisnik može promijeniti prosjek. Električna potrošnja, udaljenosti i jedinična cijena uvijek se unose ručno. `TripService` preko sesije poziva [operacije vozila](../backend/resources/api-docs/openapi.yaml) pod `/api/v1/vehicles/{vehicle}`. Za upise i izračun koristi CSRF zaštitu. `VehiclePolicy` provjerava vlasnika, a `TripPlans` ograničava upite i na vozilo i na ID plana.
+
+- `GET /tolls` vraća izvor, vrijeme i dostupne cijene po skupinama. Odabir ulaza sužava izlaze. Smjer određuju uređeni par naziva bez rubnih razmaka i autocesta. Ako se cijene iste kombinacije za jednu skupinu razlikuju, ta se cijena izostavlja. Različite autoceste prikazuju se posebno uz izlaz. Unos ostaje dostupan nakon pogreške.
+- `POST /trips/estimate` provjerava unos kroz `TripRequest`. Povratak se izostavlja kada je isključen. Prazan niz dionica znači izričit izbor vožnje bez cestarine. Ručna dionica nosi opis i iznos, dok cijenu HAC-ove dionice određuje poslužitelj. `TripCalculator` množi kilometre s potrošnjom i dijeli sa 100. Nezaokruženu količinu množi s jediničnom cijenom, a iznos zaokružuje na cent po smjeru. Dodatke pribraja jednom. Količine za prikaz zaokružuje na dvije decimale.
+- `GET /trips` vraća sažetke, a `GET /trips/{trip}` spremljeni izračun bez poziva HAC-u. `POST /trips` i `PUT /trips/{trip}` ponavljaju izračun i uspoređuju oznaku `quote` s pregledanim rezultatom. Neslaganje vraća `409` i ostavlja plan nepromijenjen. `DELETE /trips/{trip}` briše samo odabrani plan. Brisanje vozila kaskadno briše planove.
+- Planovi imaju zasebnu [migraciju](../backend/database/migrations/2026_12_14_010000_create_trip_plans.php). Nijedna evidencija stvarnih izdataka, energije, kilometraže ili podsjetnika ne koristi njihove iznose. [Odluka D-037](DECISIONS.md#d-037--spremanje-i-osvježavanje-plana-putovanja)
 
 ## Otvorene odluke
 - Okruženje završne predaje.

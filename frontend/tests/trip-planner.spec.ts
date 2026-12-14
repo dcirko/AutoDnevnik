@@ -1,0 +1,155 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+
+test('odabir vozila razlikuje prosjek točenja i ručni unos kWh', async ({ page }) => {
+  const vehicles = '**/api/v1/vehicles';
+  await page.route(vehicles, (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          { id: 5, name: 'Gradski auto', energy_type: 'petrol' },
+          { id: 6, name: 'Električni auto', energy_type: 'electricity' },
+        ],
+      },
+    }),
+  );
+  await page.route(vehicles + '/*/trips', (route) => route.fulfill({ json: { data: [] } }));
+  await page.route(vehicles + '/5/dashboard', (route) =>
+    route.fulfill({ json: { data: { litres_per_100_km: 5.25 } } }),
+  );
+  await page.goto('/planer');
+  await page.getByLabel('Vozilo', { exact: true }).selectOption('5');
+  await page.getByRole('button', { name: 'Novi plan' }).click();
+  const fuel = page.getByLabel('Potrošnja (l/100 km)');
+  await expect(fuel).toHaveValue('5,25');
+  await fuel.fill('6');
+  await expect(fuel).toHaveValue('6');
+  await page.getByRole('button', { name: 'Odustani' }).click();
+  await page.getByLabel('Vozilo', { exact: true }).selectOption('6');
+  await page.getByRole('button', { name: 'Novi plan' }).click();
+  await expect(fuel).toHaveCount(0);
+  await expect(page.getByLabel('Potrošnja (kWh/100 km)')).toHaveValue('');
+  await expect(page.getByLabel('Cijena (€/kWh)')).toBeVisible();
+});
+
+for (const width of [320, 1280]) {
+  test(`privatni planer putovanja na ${width} px`, async ({ page }) => {
+    test.setTimeout(90_000);
+    page.setDefaultTimeout(12_000);
+    const live = process.env['TEST_HAC'] === '1';
+    const email = `trip-${randomUUID()}@example.test`;
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const field = (name: string) => page.getByLabel(name, { exact: true });
+    const fits = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/registracija');
+    await field('Ime').fill('Testni putnik');
+    await field('E-mail adresa').fill(email);
+    await field('Lozinka').fill('Lozinka za test 234');
+    await field('Potvrdi lozinku').fill('Lozinka za test 234');
+    await button('Izradi račun').click();
+    await page.getByRole('link', { name: 'Prijavi se', exact: true }).click();
+    await field('E-mail adresa').fill(email);
+    await field('Lozinka').fill('Lozinka za test 234');
+    await button('Prijavi se').click();
+    await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Korisnički račun' })
+      .getByText('Planer putovanja')
+      .click({ timeout: 5000 });
+    await expect(page.getByText('Za planiranje putovanja dodaj vozilo.')).toBeVisible();
+    await page.getByRole('link', { name: 'Dodaj vozilo' }).click();
+    await field('Naziv').fill('Obiteljski auto');
+    await field('Marka').fill('Renault');
+    await field('Model').fill('Clio');
+    await field('Godina proizvodnje').fill('2020');
+    await field('Vrsta energije').selectOption('diesel');
+    await field('Početna kilometraža (km)').fill('1000');
+    await button('Spremi vozilo').click();
+    await page.getByRole('main').getByRole('link', { name: 'Planer putovanja' }).click();
+    await expect(page.getByText('Još nema spremljenih planova.')).toBeVisible();
+    await fits();
+    await button('Novi plan').click();
+    await field('Naziv plana').fill('Izlet u Split');
+    await page.keyboard.press('Tab');
+    await expect(field('Polazište')).toBeFocused();
+    await field('Polazište').fill('Zagreb');
+    await field('Odredište').fill('Split');
+    await field('Potrošnja (l/100 km)').fill('5,2');
+    await field('Cijena (€/l)').fill('1,50');
+    await field('Odlazak (km)').fill('410');
+    await page.getByRole('combobox', { name: 'Skupina vozila' }).selectOption('I');
+    const pending = Promise.withResolvers<void>();
+    await page.route(
+      '**/vehicles/*/tolls',
+      async (route) => {
+        await pending.promise;
+        await route.fulfill({ status: 503, json: { error: { message: 'Cjenik nije dostupan.' } } });
+      },
+      { times: 1 },
+    );
+    await button('Dodaj HAC dionicu').click();
+    try {
+      await expect(page.getByText('Učitavanje cjenika…')).toBeVisible();
+      await fits();
+    } finally {
+      pending.resolve();
+    }
+    await expect(page.getByRole('alert')).toContainText('Cjenik');
+    await expect(field('Odlazak (km)')).toHaveValue('410');
+    await fits();
+    let tollCents = 0;
+    if (live) {
+      await button('Ponovi dohvat').click();
+      await page
+        .getByRole('combobox', { name: 'Ulazna postaja' })
+        .selectOption({ label: 'Zagreb' });
+      await page
+        .getByRole('combobox', { name: 'Izlazna postaja' })
+        .selectOption({ label: 'Split (A1)' });
+      const price = await page.getByText(/^HAC · \d+,\d{2}/).innerText();
+      tollCents = Number(price.replace(/\D/g, ''));
+      expect(tollCents).toBeGreaterThan(0);
+    } else {
+      await button('Ukloni dionicu').click();
+    }
+    await button('Dodaj ručnu cestarinu').click();
+    await field('Opis cestarine').fill('Most');
+    await field('Cestarina (€)').fill('10');
+    await field('Uključi povratak').check();
+    await field('Povratak (km)').fill('390');
+    await button('Bez cestarine').last().click();
+    await button('Dodaj stavku').click();
+    await field('Opis stavke').fill('Vinjeta');
+    await field('Iznos (€)').fill('16');
+    await button('Izračunaj').click();
+    const total = page.getByRole('article').locator('header strong');
+    const expected = (cents: number) => ((cents + tollCents) / 100).toFixed(2).replace('.', ',');
+    await expect(total).toContainText(expected(8840));
+    await fits();
+    await button('Spremi plan').click();
+    await expect(page.getByText('Plan je spremljen.')).toBeVisible();
+    await page.reload();
+    await button('Izlet u Split').click();
+    await expect(total).toContainText(expected(8840));
+    await fits();
+    if (live && process.env['TRIP_SCREENSHOTS']) {
+      await page.screenshot({ path: `../docs/faza-62-plan-${width}.png`, fullPage: true });
+    }
+    await button('Uredi plan').click();
+    await field('Cestarina (€)').fill('7');
+    await button('Ukloni stavku').click();
+    await field('Uključi povratak').uncheck();
+    await button('Izračunaj').click();
+    await expect(total).toContainText(expected(3898));
+    await button('Spremi izmjene').click();
+    await expect(page.getByText('Plan je spremljen.')).toBeVisible();
+    await button('Obriši plan').click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+    await button('Obriši plan').click();
+    await button('Potvrdi brisanje').click();
+    await expect(page.getByText('Još nema spremljenih planova.')).toBeVisible();
+  });
+}

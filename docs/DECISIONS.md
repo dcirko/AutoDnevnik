@@ -245,7 +245,7 @@ Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja 
 
 ## D-034 — Ručni profil i planer putovanja
 
-- **Datum** 2026-12-14. Dogovor s autorom za nastavak 6.1 i [podfazu 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine). Promjene su planirane.
+- **Datum** 2026-12-14. Dogovor s autorom za nastavak 6.1 i [podfazu 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine). Provedba je opisana u D-036 i D-037.
 - **Vozilo** Nakon [usporedbe servisa](VIN-6.1.1.md) odustajemo od vanjskog VIN dohvata. Za hrvatsku Astru nedostajali su model i gorivo, a na kontrolnoj Hondi drugi je servis predložio pogrešno vozilo. Zadržavamo prošireni ručni profil iz D-033. VIN ostaje neobavezan, ručno se unosi i jedinstven je po vlasniku. Postojeće vrijednosti se čuvaju.
 - **Vanjski servis** Odabran je [HAC-ov cjenik](ARCHITECTURE.md#provjera-hac-ova-cjenika) uz proračun od 0 €. Korisnik će vidjeti procjenu cestarine za svoj put. Dohvat cijelog cjenika ne zahtijeva slanje rute, podataka o računu ili vozilu HAC-u.
 - **Pristup** Planer je dostupan prijavljenom vlasniku za vlastita vozila. Ista pravila vrijede za urednika i administratora. Plan se čuva uz vozilo i ostaje privatan.
@@ -271,3 +271,11 @@ Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja 
 - **Emisije** Izbor uključuje vozilo bez Euro norme, Euro 1 do 7, podnorme 6b, 6c, 6d-TEMP, 6d i 6e te ostalo. Prazno polje znači nepoznat podatak. Električno vozilo nema obujam ni emisijsku normu. Odabir „Ostalo” u svakom izborniku s tom mogućnošću traži vlastiti opis.
 - **Sučelje** Osnovni podaci su vidljivi. Dodatne cjeline se otvaraju na zahtjev, pri uređivanju ako su popunjene i nakon greške u pripadajućim poljima. Na uskom prikazu obrazac ima jedan stupac. Detalji prikazuju samo popunjene opcionalne podatke, uz postojeće evidencije, pregled i podsjetnike.
 - **Pohrana i ugovor** Novom migracijom proširujemo tablicu vozila. Zadržavamo stare vrijednosti, uključujući interni datum nekadašnjeg dohvata. Za dosljedan prikaz snage API prima i vraća jednu decimalnu vrijednost u kW, a obrazac pretvara unos iz KS u kW na dvije decimale i prikazuje zaokružene KS. Uklanjamo operaciju `POST /api/v1/vehicles/vin-lookup`. VIN ostaje dio ručnog profila.
+
+## D-037 — Spremanje i osvježavanje plana putovanja
+
+- **Datum** 2026-12-14. Autor je potvrdio kombiniranje HAC-ovih i ručnih dionica u istom smjeru te sadržaj i način osvježavanja [privatnog plana](ARCHITECTURE.md#privatni-planer-putovanja).
+- **Pohrana** Plan čitamo i zamjenjujemo kao cjelinu. `trip_plans.vehicle_id` povezuje ga s vozilom. JSON u `snapshot` čuva naziv, relaciju, vrstu energije, jedinicu, potrošnju, jediničnu cijenu, skupinu, kilometre, redoslijed i cijene dionica, dodatke te izračun po smjerovima i ukupno. Za HAC se spremaju URL izvora i vrijeme dohvata. Otvaranje ne ovisi o dostupnosti HAC-a. Brisanje vozila obuhvaća i njegove planove.
+- **Izračun** Postojeći paket `brick/math` 1.0.0 (MIT) sada je izravna Composer ovisnost radi decimalnog izračuna bez gubitka preciznosti. Verzije paketa ostale su iste. Zaokružujemo trošak energije svakog smjera na cent, polovicu prema gore. Ručne stavke za cijelo putovanje zbrajaju se samo jednom.
+- **Potvrda** Nakon uređivanja korisnik uspoređuje novi izračun s prethodnim iznosom. Prije upisa Laravel ponovno provjerava cijene prema važećoj predmemoriji i računa iznose. Oznaka `quote` je SHA-256 sažetak pregleda. Različit izračun ili drugo vrijeme dohvata zahtijeva novi pregled. Vlasništvo provjeravaju sesija, pravilo pristupa vozilu i upit za plan.
+- **Provjere** Dva nova preglednička scenarija prijavljuju zasebne korisnike. U CI-ju provjere sesije i uredništva imaju odvojene skupove pokušaja prijave. Između njih prazni se predmemorija izdvojenog testnog okruženja. Ograničenje prijave u aplikaciji ostaje deset pokušaja u minuti po IP adresi.

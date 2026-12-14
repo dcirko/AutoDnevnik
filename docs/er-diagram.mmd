@@ -8,6 +8,14 @@ erDiagram
     vehicles ||--o{ energy_entries : energija
     vehicles ||--o{ expenses : troskovi
     vehicles ||--o{ reminders : podsjetnici
+    vehicles ||--o{ trip_plans : planovi
+    trip_plans {
+        bigint id PK
+        bigint vehicle_id FK
+        json snapshot
+        timestamp created_at
+        timestamp updated_at
+    }
     roles {
         tinyint id PK
         varchar code UK

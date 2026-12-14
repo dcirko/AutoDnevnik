@@ -114,7 +114,9 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Spremi vozilo' }).click();
   await expect(page.getByRole('heading', { name: 'Testno vozilo' })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Vozilo je spremljeno.');
+  await expect(page.getByRole('status').filter({ hasText: 'spremljeno' })).toHaveText(
+    'Vozilo je spremljeno.',
+  );
   await page.reload();
   await expect(page.getByText('Targa')).toBeVisible();
   await expect(page.getByText('Francuska')).toBeVisible();

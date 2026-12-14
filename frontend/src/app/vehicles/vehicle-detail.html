@@ -118,6 +118,9 @@
           <a class="vehicle-action" [routerLink]="['/vozila', vehicle.id, 'evidencije']"
             >Evidencije vozila</a
           >
+          <a class="vehicle-action" routerLink="/planer" [queryParams]="{ vozilo: vehicle.id }"
+            >Planer putovanja</a
+          >
           <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
             Obriši vozilo
           </button>
@@ -131,7 +134,9 @@
         (cancel)="cancelDeletion($event)"
       >
         <h2 id="delete-title">Obrisati vozilo?</h2>
-        <p>Trajno ćeš obrisati vozilo „{{ vehicle.name }}” i povezane evidencije.</p>
+        <p>
+          Trajno ćeš obrisati vozilo „{{ vehicle.name }}”, povezane evidencije i planove putovanja.
+        </p>
         @if (deletionError(); as error) {
           <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
           @if (error.signIn) {

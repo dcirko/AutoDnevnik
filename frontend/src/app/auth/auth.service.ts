@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { Observable, switchMap } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable, switchMap, tap } from 'rxjs';
 
 interface RegistrationInput {
   name: string;
@@ -36,6 +36,8 @@ interface PasswordChangeInput {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly authenticated = signal(false);
+  readonly signedIn = this.authenticated.asReadonly();
 
   register(account: RegistrationInput): Observable<RegistrationResponse> {
     return this.withCsrf(() =>
@@ -44,11 +46,18 @@ export class AuthService {
   }
 
   login(credentials: { email: string; password: string }): Observable<ProfileResponse> {
-    return this.withCsrf(() => this.http.post<ProfileResponse>('/api/v1/auth/login', credentials));
+    return this.withCsrf(() =>
+      this.http.post<ProfileResponse>('/api/v1/auth/login', credentials),
+    ).pipe(tap(() => this.authenticated.set(true)));
   }
 
   me(): Observable<ProfileResponse> {
-    return this.http.get<ProfileResponse>('/api/v1/auth/me');
+    return this.http.get<ProfileResponse>('/api/v1/auth/me').pipe(
+      tap({
+        next: () => this.authenticated.set(true),
+        error: () => this.authenticated.set(false),
+      }),
+    );
   }
 
   updateProfile(profile: ProfileInput): Observable<ProfileResponse> {
@@ -60,7 +69,9 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
-    return this.withCsrf(() => this.http.post<void>('/api/v1/auth/logout', {}));
+    return this.withCsrf(() => this.http.post<void>('/api/v1/auth/logout', {})).pipe(
+      tap(() => this.authenticated.set(false)),
+    );
   }
 
   withCsrf<T>(request: () => Observable<T>): Observable<T> {

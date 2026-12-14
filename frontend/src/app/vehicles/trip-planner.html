@@ -1,0 +1,147 @@
+<section class="vehicles-page trip-page">
+  <h1>Planer putovanja</h1>
+  @let view = state();
+  @switch (view.status) {
+    @case ('loading') {
+      <p role="status">Učitavanje planera…</p>
+    }
+    @case ('error') {
+      <p class="vehicle-notice error" role="alert">{{ view.error.message }}</p>
+      @if (view.error.signIn) {
+        <a routerLink="/prijava">Prijavi se</a>
+      } @else {
+        <button class="vehicle-action" (click)="refresh.next()">Pokušaj ponovno</button>
+      }
+    }
+    @case ('ready') {
+      @let vehicle = view.value.vehicle;
+      @let plan = selected();
+      @if (!view.value.vehicles.length) {
+        <p>Za planiranje putovanja dodaj vozilo.</p>
+        <a class="vehicle-action primary" routerLink="/vozila/novo">Dodaj vozilo</a>
+      } @else {
+        <div class="vehicle-heading">
+          <div class="picker">
+            <label for="trip-vehicle">Vozilo</label>
+            <select
+              id="trip-vehicle"
+              #picker
+              (change)="choose(picker.value)"
+              [disabled]="editing() || busy()"
+            >
+              <option value="">Odaberi vozilo</option>
+              @for (item of view.value.vehicles; track item.id) {
+                <option [value]="item.id" [selected]="item.id === vehicle?.id">
+                  {{ item.name }} · {{ energyLabels[item.energy_type] }}
+                </option>
+              }
+            </select>
+          </div>
+          @if (vehicle) {
+            <a [routerLink]="['/vozila', vehicle.id]">Detalji vozila</a>
+          }
+        </div>
+      }
+      @if (vehicle) {
+        @if (notice()) {
+          <p role="status" class="vehicle-notice success">{{ notice() }}</p>
+        }
+        @if (editing()) {
+          <app-trip-editor
+            [vehicle]="vehicle"
+            [original]="plan"
+            (saved)="saved($event)"
+            (cancelled)="editing.set(false)"
+          />
+        } @else if (plan) {
+          <app-trip-result [estimate]="plan" />
+          <div class="vehicle-actions">
+            <button class="vehicle-action primary" (click)="editing.set(true); notice.set('')">
+              Uredi plan
+            </button>
+            <button class="vehicle-action" (click)="refresh.next()">Svi planovi</button>
+            <button
+              class="vehicle-action danger"
+              (click)="failure.set(''); confirmation.showModal()"
+            >
+              Obriši plan
+            </button>
+          </div>
+          <dialog
+            #confirmation
+            class="vehicle-panel"
+            aria-labelledby="delete-plan"
+            (cancel)="cancelDeletion($event)"
+          >
+            <h2 id="delete-plan">Obrisati plan „{{ plan.input.name }}”?</h2>
+            <p>Stvarni troškovi i evidencije vozila ostaju sačuvani.</p>
+            @if (failure()) {
+              <p role="alert" class="vehicle-notice error">{{ failure() }}</p>
+            }
+            <div class="vehicle-actions">
+              <button
+                autofocus
+                class="vehicle-action"
+                [disabled]="busy()"
+                (click)="confirmation.close()"
+              >
+                Odustani
+              </button>
+              <button
+                class="vehicle-action danger"
+                [disabled]="busy()"
+                (click)="remove(vehicle.id, plan.id, confirmation)"
+              >
+                Potvrdi brisanje
+              </button>
+            </div>
+          </dialog>
+        } @else {
+          <section class="vehicle-panel">
+            <div class="vehicle-heading">
+              <h2>Spremljeni planovi</h2>
+              <button
+                class="vehicle-action primary"
+                [disabled]="busy()"
+                (click)="close(); editing.set(true)"
+              >
+                Novi plan
+              </button>
+            </div>
+            @if (failure()) {
+              <p role="alert" class="vehicle-notice error">{{ failure() }}</p>
+            }
+            @if (busy()) {
+              <p role="status">Učitavanje plana…</p>
+            }
+            @for (item of view.value.plans; track item.id) {
+              <div class="vehicle-heading plan-row">
+                <button
+                  class="vehicle-action"
+                  [disabled]="busy()"
+                  (click)="open(vehicle.id, item.id)"
+                >
+                  {{ item.name }}
+                </button>
+                <strong>{{ item.total_eur | euro }}</strong>
+              </div>
+            } @empty {
+              <p>Još nema spremljenih planova.</p>
+            }
+          </section>
+        }
+      }
+    }
+  }
+  <nav class="vehicle-actions resources" aria-label="Vinjete i registracija">
+    <a href="https://evinjeta.dars.si/hr" target="_blank" rel="noopener noreferrer"
+      >Slovenska vinjeta (DARS)</a
+    >
+    <a href="https://shop.asfinag.at/hr/" target="_blank" rel="noopener noreferrer"
+      >Austrijska vinjeta (ASFINAG)</a
+    >
+    <a href="https://www.hak.hr/kalkulator-tpr" target="_blank" rel="noopener noreferrer"
+      >HAK kalkulator registracije</a
+    >
+  </nav>
+</section>
