@@ -25,54 +25,104 @@
             <a routerLink="/prijava">Prijavi se</a>
           }
         }
-        <fieldset class="vehicle-fields" [disabled]="pending()">
-          @for (field of fields; track field.key) {
-            <div>
-              @let fieldId = 'vehicle-' + field.key;
-              @let message = failure?.fields?.[field.key];
-              <label [for]="fieldId">{{ field.label }}</label>
-              @if (field.key === 'energy_type') {
-                <select
-                  [id]="fieldId"
-                  [formControlName]="field.key"
-                  required
-                  [attr.aria-invalid]="message ? 'true' : null"
-                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                >
-                  <option value="">Odaberi pogon</option>
-                  @for (option of energyOptions; track option[0]) {
-                    <option [value]="option[0]">{{ option[1] }}</option>
-                  }
-                </select>
-              } @else if ('min' in field) {
-                <input
-                  type="number"
-                  step="1"
-                  [id]="fieldId"
-                  [formControlName]="field.key"
-                  [min]="field.min"
-                  [max]="field.max"
-                  required
-                  [attr.aria-invalid]="message ? 'true' : null"
-                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                />
-              } @else {
-                <input
-                  type="text"
-                  [id]="fieldId"
-                  [formControlName]="field.key"
-                  [maxlength]="field.length"
-                  [required]="field.required"
-                  [attr.aria-invalid]="message ? 'true' : null"
-                  [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                />
-              }
-              @if (message) {
-                <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>
-              }
-            </div>
+        <p class="vehicle-muted">
+          Osnovni podaci su obavezni. Ostale podatke možeš dopuniti kasnije.
+        </p>
+        @if (state.value && state.value.production_year === null) {
+          <p class="vehicle-notice warning">
+            Godina proizvodnje još nije poznata. Ostale podatke možeš spremiti bez nje.
+          </p>
+        }
+        @if (
+          values().energy_type === 'electricity' &&
+          (state.value?.displacement_cc || state.value?.emission_standard)
+        ) {
+          <p role="status" class="vehicle-notice warning">
+            Spremanjem električnog pogona uklonit će se obujam motora i emisijski standard.
+          </p>
+        }
+        <datalist id="vehicle-countries">
+          @for (country of countries; track country.code) {
+            <option [value]="country.name"></option>
           }
-        </fieldset>
+        </datalist>
+        @for (group of groups; track group.title; let basic = $first) {
+          <ng-template #fields>
+            <fieldset class="vehicle-fields" [attr.aria-label]="group.title" [disabled]="pending()">
+              @for (field of group.fields; track field.key) {
+                @if (
+                  (!field.combustionOnly || values().energy_type !== 'electricity') &&
+                  (!field.otherFor || values()[field.otherFor] === 'other')
+                ) {
+                  @let fieldId = 'vehicle-' + field.key;
+                  @let message = failure?.fields?.[field.key];
+                  @let required =
+                    basic
+                      ? field.key !== 'production_year' || state.value?.production_year !== null
+                      : !!field.otherFor;
+                  <div>
+                    <label [for]="fieldId">{{ field.label }}</label>
+                    @if (field.options) {
+                      <select
+                        [id]="fieldId"
+                        [formControlName]="field.key"
+                        [required]="required"
+                        [attr.aria-invalid]="message ? 'true' : null"
+                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                      >
+                        @if (basic) {
+                          <option value="">Odaberi vrstu energije</option>
+                        } @else {
+                          <option [ngValue]="null">Nije odabrano</option>
+                        }
+                        @for (option of field.options; track option[0]) {
+                          <option [value]="option[0]">{{ option[1] }}</option>
+                        }
+                      </select>
+                    } @else if (field.type === 'number') {
+                      <input
+                        type="number"
+                        [attr.min]="field.min"
+                        [attr.max]="field.max"
+                        [step]="field.key === 'power_kw' ? '0.01' : '1'"
+                        [id]="fieldId"
+                        [formControlName]="field.key"
+                        [required]="required"
+                        [attr.aria-invalid]="message ? 'true' : null"
+                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                      />
+                    } @else {
+                      <input
+                        [type]="field.type ?? 'text'"
+                        [id]="fieldId"
+                        [formControlName]="field.key"
+                        [required]="required"
+                        [attr.maxlength]="field.length ?? null"
+                        [attr.list]="
+                          field.key === 'production_country' ? 'vehicle-countries' : null
+                        "
+                        [attr.aria-invalid]="message ? 'true' : null"
+                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                      />
+                    }
+                    @if (message) {
+                      <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>
+                    }
+                  </div>
+                }
+              }
+            </fieldset>
+          </ng-template>
+          @if (basic) {
+            <h2>{{ group.title }}</h2>
+            <ng-container [ngTemplateOutlet]="fields" />
+          } @else {
+            <details class="vehicle-section" [open]="populated(group.fields, state.value)">
+              <summary>{{ group.title }}</summary>
+              <ng-container [ngTemplateOutlet]="fields" />
+            </details>
+          }
+        }
         <div class="vehicle-actions">
           <button class="vehicle-action primary" type="submit" [disabled]="pending()">
             {{ pending() ? 'Spremanje…' : 'Spremi vozilo' }}

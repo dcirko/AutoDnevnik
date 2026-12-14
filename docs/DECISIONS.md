@@ -225,3 +225,49 @@ Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prem
 - **Ovisnosti** OpenAPI Spec Validator 0.9.0 (Apache-2.0) provjerava OpenAPI 3.0. `jsonschema` 4.26.0 (MIT) provjerava JSON Schemu i ogledne podatke. Obje ovisnosti pripadaju provjeri razvoja na Pythonu 3.13, s verzijama zaključanima u `backend/tests/api-contract-requirements.txt`.
 - **Provjera** Skripta uspoređuje metode i putanje s Laravelovim popisom ruta te provjerava da JSON Schema za stvaranje nacrta prati OpenAPI polja. Testovi Laravel API-ja i Playwrighta pokrivaju ponašanje zahtjeva, obrade i sučelja.
 - [OpenAPI Spec Validator](https://pypi.org/project/openapi-spec-validator/0.9.0/) · [jsonschema](https://pypi.org/project/jsonschema/4.26.0/)
+
+## D-032 — Pregled troškova, podsjetnici i VIN
+
+- **Datum** 2026-12-13.
+- **Razdoblje** Filtar obuhvaća troškove i energiju odabranog vozila. Zasebna ruta za pregled zadržava postojeći ugovor sažetka. Povijesno razdoblje ne smije sakriti današnje dospijeće.
+- **Podsjetnici** Autor je odabrao prag od 30 dana ili 1.000 km za „Uskoro”. Oba praga uključuju graničnu vrijednost. Dovršeni podsjetnik može se ponovno otvoriti. Potpuna zamjena zapisa omogućuje provjeru obaju pragova uz jedan zahtjev.
+- **VIN** VIN se šalje u tijelu zahtjeva da ne ulazi u putanju lokalnog pristupnog zapisa. Dohvat na zahtjev ograničen je na deset poziva u minuti po računu. Odgovor ne stvara vozilo. Nema automatskih ponavljanja ni novih ovisnosti.
+- [Detalji API-ja i izračuna](ARCHITECTURE.md#pregled-troškova-i-podsjetnici)
+
+## D-033 — Odabir VIN servisa i podaci o vozilu
+
+Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja odluku o traženju zamjenskog VIN servisa. Dogovor o godinama i tehničkim podacima ostaje na snazi.
+
+- **Datum** 2026-12-13. Dogovoreni smjer za [podfazu 6.1](TASKS.md#podfaza-61--vin-i-profil-vozila-za-hrvatsku-i-europu). Implementacija slijedi nakon provjere servisa.
+- **Tržište i trošak** Prednost imaju vozila iz Hrvatske i ostalih europskih tržišta. Proračun za vanjski servis iznosi 0 €. Usporediti besplatne mogućnosti na poznatim vozilima, počevši s Auto.dev. Trenutačni NHTSA vPIC nakon odabira zamijeniti jednim servisom.
+- **Godine vozila** Godina proizvodnje preuzima ulogu glavne godine vozila iz [D-025](#d-025--ručni-unos-i-pristup-vozilima). Datum prve registracije vodi se zasebno, a modelna godina ostaje opcionalna. Izvor koji vraća samo modelnu godinu ili prvu registraciju ostavlja godinu proizvodnje nepoznatom do korisničke dopune. Isto pravilo vrijedi za postojeće zapise.
+- **Profil vozila** U podfazu ulaze osnovni podaci i sve dogovorene tehničke specifikacije iz [popisa polja](TASKS.md#612-proširenje-podataka-o-vozilu). Dostupnost pojedinog podatka kod pružatelja ne ograničava mogućnost ručnog unosa.
+
+## D-034 — Ručni profil i planer putovanja
+
+- **Datum** 2026-12-14. Dogovor s autorom za nastavak 6.1 i [podfazu 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine). Promjene su planirane.
+- **Vozilo** Nakon [usporedbe servisa](VIN-6.1.1.md) odustajemo od vanjskog VIN dohvata. Za hrvatsku Astru nedostajali su model i gorivo, a na kontrolnoj Hondi drugi je servis predložio pogrešno vozilo. Zadržavamo prošireni ručni profil iz D-033. VIN ostaje neobavezan, ručno se unosi i jedinstven je po vlasniku. Postojeće vrijednosti se čuvaju.
+- **Vanjski servis** Odabran je [HAC-ov cjenik](ARCHITECTURE.md#provjera-hac-ova-cjenika) uz proračun od 0 €. Korisnik će vidjeti procjenu cestarine za svoj put. Dohvat cijelog cjenika ne zahtijeva slanje rute, podataka o računu ili vozilu HAC-u.
+- **Pristup** Planer je dostupan prijavljenom vlasniku za vlastita vozila. Ista pravila vrijede za urednika i administratora. Plan se čuva uz vozilo i ostaje privatan.
+- **Navigacija** Planer se otvara iz navigacije ili s detalja vozila. Uključuje poveznice na službene trgovine vinjeta za Sloveniju i Austriju te HAK-ov kalkulator.
+- **Smjerovi** Korisnik ručno unosi kilometre i bira naplatne dionice posebno za odlazak i za opcionalni povratak. Svaki smjer može biti bez cestarine. Povratak može biti drugom cestom i imati drukčiju kilometražu.
+- **Dodatne stavke** Vinjete, parking i druge stavke korisnik unosi ručno za cijelo putovanje. Svaki unos zbraja se samo jednom. Prva verzija prikazuje ukupni iznos bez podjele po osobama.
+- **Energija** Za benzin i dizel predlažemo prosjek iz postojećih evidencija, uz ručni ispravak. Bez pouzdanog prosjeka potrošnju unosi korisnik. Za električni auto korisnik upisuje kWh/100 km prema vlastitoj procjeni, u skladu s D-013. Cijena litre ili kWh uvijek se upisuje ručno. Dohvat aktualnih cijena ostaje moguća kasnija nadogradnja.
+- **Procjena i stvarna potrošnja** Spremanje plana ne stvara zapise o energiji ni dodatne troškove i ne mijenja kilometražu ili podsjetnike. Plan čuva korištene ulaze, izvor i vrijeme dohvata cijene. Naknadna promjena cjenika ili evidencija ne mijenja spremljenu procjenu bez korisnikove potvrde.
+
+## D-035 — Obavezna polja, godine i snaga vozila
+
+- **Datum** 2026-12-14. Potvrđena pravila za [podfazu 6.1.2](TASKS.md#612-proširenje-podataka-o-vozilu). Izbornici i prikaz profila utvrđeni su u D-036.
+- **Novo vozilo** Obavezni su naziv, marka, model, godina proizvodnje, vrsta energije i početna kilometraža. Ostala su polja opcionalna. Prema [D-013](#d-013--električna-vozila-i-evidencija-energije) ostaju benzin, dizel i električni pogon.
+- **Godina proizvodnje** Dopuštene su godine od 1886. do tekuće godine u zoni Europe/Zagreb. Postojeće vozilo može se uređivati bez dopune nepoznate godine proizvodnje. Migracija čuva modelnu godinu u njezinu polju. Godina proizvodnje ostaje nepoznata dok je vlasnik ne unese.
+- **Ostali datumi** Modelna godina ostaje u rasponu od 1886. do iduće godine, najviše 2100. Datum prve registracije ne smije biti u budućnosti ni prethoditi godini proizvodnje ako je ona poznata. Primjer valjanog profila ima godinu proizvodnje 2015., modelnu godinu 2016. i prvu registraciju 12. ožujka 2017.
+- **Snaga motora** Vlasnik može unijeti snagu u kW ili KS. Promjena u bilo kojem od ta dva polja automatski preračunava vrijednost u drugoj jedinici.
+
+## D-036 — Izbornici i prikaz ručnog profila
+
+- **Datum** 2026-12-14. Dogovor za [6.1.2 i 6.1.3](TASKS.md#612-proširenje-podataka-o-vozilu) uz D-034 i D-035. Fotografija vozila ostaje za kasniju nadogradnju.
+- **Izvedba** Marka, model, generacija i oznaka motora unose se kao tekst. Država proizvodnje bira se pretragom hrvatskih naziva iz lokalnog popisa. Karoserija može biti limuzina, hatchback, liftback, karavan, SUV / crossover, coupé, kabriolet, monovolumen, pick-up, kombi ili ostalo.
+- **Prijenos** Mjenjač može biti ručni, automatski, automatizirani ručni, s dvostrukom spojkom (DCT), bezstupanjski (CVT), jednostupanjski ili ostalo. Broj brzina unosi se zasebno. Razlikujemo prednji (FWD), stražnji (RWD), AWD i 4WD.
+- **Emisije** Izbor uključuje vozilo bez Euro norme, Euro 1 do 7, podnorme 6b, 6c, 6d-TEMP, 6d i 6e te ostalo. Prazno polje znači nepoznat podatak. Električno vozilo nema obujam ni emisijsku normu. Odabir „Ostalo” u svakom izborniku s tom mogućnošću traži vlastiti opis.
+- **Sučelje** Osnovni podaci su vidljivi. Dodatne cjeline se otvaraju na zahtjev, pri uređivanju ako su popunjene i nakon greške u pripadajućim poljima. Na uskom prikazu obrazac ima jedan stupac. Detalji prikazuju samo popunjene opcionalne podatke, uz postojeće evidencije, pregled i podsjetnike.
+- **Pohrana i ugovor** Novom migracijom proširujemo tablicu vozila. Zadržavamo stare vrijednosti, uključujući interni datum nekadašnjeg dohvata. Za dosljedan prikaz snage API prima i vraća jednu decimalnu vrijednost u kW, a obrazac pretvara unos iz KS u kW na dvije decimale i prikazuje zaokružene KS. Uklanjamo operaciju `POST /api/v1/vehicles/vin-lookup`. VIN ostaje dio ručnog profila.

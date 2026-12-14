@@ -53,12 +53,12 @@ try {
     ), 3819, 'Aktivnost računa prihvaća samo 0 ili 1');
 
     $run(
-        'INSERT INTO vehicles (owner_id, name, make, model, model_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO vehicles (owner_id, name, make, model, production_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [$owner, 'Test petrol', 'Demo', 'P', 2020, 'petrol', 1000]
     );
     $vehicle = (int) $pdo->lastInsertId();
     $run(
-        'INSERT INTO vehicles (owner_id, name, make, model, model_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO vehicles (owner_id, name, make, model, production_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [$owner, 'Test electric', 'Demo', 'E', 2022, 'electricity', 1000]
     );
     $electric = (int) $pdo->lastInsertId();

@@ -1,4 +1,4 @@
-<section class="vehicles-page vehicle-reading vehicle-records">
+<section class="vehicles-page vehicle-records">
   @let context = vehicle();
   @switch (context.status) {
     @case ('loading') {
@@ -54,7 +54,7 @@
               </div>
               <div>
                 <dt>Ukupni evidentirani troškovi</dt>
-                <dd>{{ formatCost(totals.value.total_cost_eur) }}</dd>
+                <dd>{{ totals.value.total_cost_eur | euro }}</dd>
               </div>
             </dl>
           }
@@ -265,14 +265,25 @@
           </div>
         </form>
       } @else {
-        <div class="vehicle-actions vehicle-records-add">
+        <div class="vehicle-heading vehicle-records-add">
+          <h2>
+            {{
+              kind === 'expenses'
+                ? 'Dodatni troškovi'
+                : kind === 'services'
+                  ? 'Servisi'
+                  : electric
+                    ? 'Punjenja'
+                    : 'Točenja goriva'
+            }}
+          </h2>
           <button
             #addButton
             type="button"
             class="vehicle-action primary"
             (click)="edit(selectedVehicle)"
           >
-            Dodaj zapis
+            {{ kind === 'expenses' ? 'Dodaj trošak' : 'Dodaj zapis' }}
           </button>
         </div>
         @let collection = entries();
@@ -293,35 +304,36 @@
           @case ('ready') {
             <ul class="vehicle-records-list">
               @for (record of collection.value.data; track record.id) {
-                <li class="vehicle-panel">
+                <li class="vehicle-panel record-row">
                   <div class="vehicle-records-item">
                     @if ('quantity' in record) {
                       <h2>{{ record.quantity | number: '1.0-3' }} {{ record.unit }}</h2>
                     } @else {
                       <h2>{{ record.description }}</h2>
                     }
-                    <strong>{{ formatCost(record.amount_eur) }}</strong>
+
+                    <p class="vehicle-muted">
+                      <time [attr.datetime]="record.occurred_on">{{
+                        record.occurred_on | date: 'dd.MM.yyyy.'
+                      }}</time>
+                      @if (record.odometer_km !== null) {
+                        · {{ record.odometer_km | number: '1.0-0' }} km
+                      }
+                      @if ('category' in record) {
+                        · {{ categoryLabels[record.category] }}
+                      }
+                      @if ('is_full_tank' in record && record.is_full_tank !== null) {
+                        · {{ record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje' }}
+                      }
+                    </p>
+                    @if ('workshop' in record && record.workshop) {
+                      <p>{{ record.workshop }}</p>
+                    }
+                    @if ('note' in record && record.note) {
+                      <p>{{ record.note }}</p>
+                    }
                   </div>
-                  <p class="vehicle-muted">
-                    <time [attr.datetime]="record.occurred_on">{{
-                      record.occurred_on | date: 'dd.MM.yyyy.' : 'UTC'
-                    }}</time>
-                    @if (record.odometer_km !== null) {
-                      · {{ record.odometer_km | number: '1.0-0' }} km
-                    }
-                    @if ('category' in record) {
-                      · {{ categoryLabels[record.category] }}
-                    }
-                    @if ('is_full_tank' in record && record.is_full_tank !== null) {
-                      · {{ record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje' }}
-                    }
-                  </p>
-                  @if ('workshop' in record && record.workshop) {
-                    <p>{{ record.workshop }}</p>
-                  }
-                  @if ('note' in record && record.note) {
-                    <p>{{ record.note }}</p>
-                  }
+                  <strong class="record-amount">{{ record.amount_eur | euro }}</strong>
                   <div class="vehicle-actions">
                     <button
                       class="vehicle-action"
@@ -340,7 +352,7 @@
                   </div>
                 </li>
               } @empty {
-                <li>U ovoj evidenciji još nema zapisa.</li>
+                <li class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</li>
               }
             </ul>
             @let meta = collection.value.meta;

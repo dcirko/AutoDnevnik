@@ -9,7 +9,7 @@ U fazi 2 izrađeni su početna shema baze, demonstracijski podaci i provjera pri
 - JSON kao primarni format razmjene.
 - Uloge posjetitelja, korisnika, urednika i administratora.
 - CMS za automobilske vijesti i savjete.
-- Barem jedna vanjska API integracija, prvenstveno VIN dekoder.
+- Barem jedna vanjska API integracija. Nakon uklanjanja vPIC-a u 6.1 zahtjev je otvoren do provjere HAC-ova cjenika u planeru putovanja.
 
 ## Predloženi tok podataka
 Preglednik šalje HTTP zahtjeve vlastitom PHP API-ju. Backend provjerava ulaze, prijavu, ulogu i vlasništvo, izvršava poslovna pravila i pristupa bazi kroz pripremljene SQL upite. Frontend obrađuje JSON odgovore i prikazuje rezultat.
@@ -53,6 +53,9 @@ Službena paleta vrijedi za sve stranice, module i komponente AutoDnevnika. Glob
 - Crvena označava pogrešku, jantarna upozorenje, a zelena uspjeh. Koristi varijable `--color-error`, `--color-warning` i `--color-success` s pripadajućim površinama. Stanje prenesi i tekstom ili drugom vidljivom oznakom kako bi bilo razumljivo bez raspoznavanja boja.
 - Na Warm Sand koristi tamni tekst, a na tamnoj podlozi svijetli. Provjeri omjer kontrasta od najmanje 4,5 : 1 za običan tekst i 3 : 1 za veliki tekst, vidljive rubove kontrola i indikatore fokusa. Provjeri fokus tipkovnicom na svijetlim i tamnim podlogama.
 
+- U evidencijama i pregledu troškova prikazujemo eure s dvije decimale i tabličnim brojkama. Na širem zaslonu iznose poravnavamo desno, a na užem ih stavljamo ispod opisa, iznad radnji. Odabrana vrsta evidencije zadržava tamnu podlogu pri prelasku pokazivačem.
+- Podsjetnik uz tekst prikazuje razlog dospijeća. Oznaka „Uskoro” koristi upozorenje, „Dospjelo” crvenu, a „Dovršeno” zelenu površinu. Pri pogrešci zadržavamo unos i nudimo ispravak ili ponovni dohvat.
+
 ## Lokalni razvoj na Windowsu
 
 Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend/public/`. PHP i DBeaver koriste istu instancu MySQL-a na 127.0.0.1:3306. Laravel čita pristupne podatke i ključ iz `backend/.env`. Angularov razvojni poslužitelj sluša na portu 4200. [Instalacija i pokretanje](../README.md)
@@ -77,7 +80,7 @@ Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija
 | `categories` | Jedinstven naziv kategorije vijesti |
 | `articles` | Autor, kategorija, naslov, sažetak, HTML sadržaj, nacrt/objavljeno i vremena izrade/izmjene/objave |
 | `article_images` | Najviše jedna slika po vijesti: putanja, izvorni naziv, MIME, veličina, alternativni tekst; datoteka se sprema zasebno |
-| `vehicles` | Vlasnik, naziv, marka, model, godina, vrsta energije i početna kilometraža; VIN/registracija/vrijeme VIN dohvata opcionalni |
+| `vehicles` | Vlasnik, naziv, marka, model, godina proizvodnje za nova vozila, vrsta energije i početna kilometraža. Opcionalni su identifikacija, datumi i tehnički podaci iz [profila](#vlastita-vozila). |
 | `service_entries` | Vozilo, datum, kilometraža, opis i iznos EUR; radionica opcionalna |
 | `energy_entries` | Vozilo i njegova vrsta energije, datum, kilometraža, količina i iznos EUR; benzin/dizel imaju oznaku punog spremnika, električno punjenje nema |
 | `expenses` | Vozilo, datum, kategorija dodatnog troška, opis i iznos EUR; kilometraža opcionalna |
@@ -85,12 +88,12 @@ Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija
 | `schema_versions` | Verzija početne sheme, SHA-256 kontrolni zbroj i vrijeme primjene; nije poslovni entitet |
 | `migrations` | Laravelova evidencija izvršenih migracija, dodana pri prijelazu na framework; nije dio izvorne poslovne sheme |
 
-Novac je `DECIMAL(12,2)`, količina `DECIMAL(12,3)`, kilometraža nenegativan cijeli broj. Ne pohranjujemo izračunate ukupne troškove, prosječnu potrošnju ni dupliciranu trenutačnu kilometražu. VIN nije obavezan; kada postoji, mora imati 17 znakova i jedinstven je unutar vlasnikovih vozila. Stroža provjera VIN znakova i dinamička granica godine slijede uz API validaciju.
+Novac je `DECIMAL(12,2)`, količina `DECIMAL(12,3)`, kilometraža nenegativan cijeli broj. Ne pohranjujemo izračunate ukupne troškove, prosječnu potrošnju ni dupliciranu trenutačnu kilometražu. VIN nije obavezan; kada postoji, mora imati 17 znakova i jedinstven je unutar vlasnikovih vozila. API provjerava znakove VIN-a i dinamičke granice godina.
 
 Datumi događaja (`occurred_on`, `due_on`) lokalni su kalendarski datumi. Tehnička vremena (`created_at`, `published_at`, `completed_at` itd.) spremaju se u UTC; PDO postavlja vremensku zonu veze na UTC. Sučelje ih prikazuje u Europe/Zagreb.
 
 ### ER dijagram
-Prikazane su aplikacijske tablice, polja i kardinalnosti do faze 4. Potpuna ograničenja nalaze se u SQL datoteci i migracijama. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
+Prikazane su aplikacijske tablice, polja i kardinalnosti do podfaze 6.1. Potpuna ograničenja nalaze se u SQL datoteci i migracijama. Veza vozilo–energija u SQL-u koristi složeni strani ključ `(vehicle_id, energy_type)`.
 
 Dijagram je izdvojen iz Markdowna u zasebne datoteke:
 
@@ -159,18 +162,18 @@ Korisnik je 2026-10-24 potvrdio električna vozila, model troškova/podsjetnika,
 | Uloge | Korisnik, urednik, administrator; urednik/admin imaju i mogućnosti običnog korisnika nad vlastitim vozilima, bez pristupa tuđima |
 | Vijesti | Jedna kategorija i jedna opcionalna slika; nacrt/objavljeno, uz vrijeme objave; povlačenje vraća u nacrt |
 | Kategorije | Zabraniti brisanje kategorije koja sadrži vijesti; prvo promijeniti kategoriju tih vijesti |
-| Vozilo | Obavezni su naziv, marka, model, modelna godina, pogon i početna kilometraža. VIN i registracijska oznaka su opcionalni. |
+| Vozilo | Novo vozilo traži naziv, marku, model, godinu proizvodnje, vrstu energije i početnu kilometražu. VIN i registracijska oznaka su opcionalni. |
 | Servis | Datum, kilometraža, opis i iznos; radionica/napomena opcionalne |
 | Energija | Benzin/dizel u litrama s oznakom punog spremnika; električna punjenja u kWh, bez te oznake; sve uz datum, kilometražu i iznos |
 | Troškovi | Servis i gorivo nose vlastiti iznos; dodatni troškovi za registraciju, osiguranje, parking itd.; dashboard zbraja tri izvora jednom, bez kopiranja iznosa |
 | Novac/jedinice | EUR, kilometri i litre; novac spremati decimalno, ne kao binarni floating point |
 | Potrošnja | Benzin/dizel: od punog do punog, zbroj litara nakon početnog punog do završnog punog / razlika km × 100, uz međutočenja; prvi puni unos nije potrošnja tog intervala. Bez dovoljno podataka nema izračuna. Električno: ukupni napunjeni kWh i troškovi, bez procjene kWh/100 km i bez evidencije stanja baterije |
 | Podsjetnici | Datum i/ili kilometraža, status otvoreno/dovršeno; dospjelo kad je dosegnut bilo koji prag; kilometarski status prema posljednjoj evidentiranoj kilometraži |
-| Dashboard | Vozilo/razdoblje, servis/gorivo/ostali troškovi i ukupno, potrošnja kada je moguća te dospjeli/nadolazeći podsjetnici; prag za nadolazeće dogovoriti |
+| Dashboard | Vozilo/razdoblje, servis/gorivo/ostali troškovi i ukupno, potrošnja kada je moguća te dospjeli/nadolazeći podsjetnici; „Uskoro” do 30 dana ili 1.000 km prije dospijeća |
 | Brisanje | Vozilo s pripadajućim evidencijama nakon jasne potvrde, uz transakciju gdje treba; korisnike primarno deaktivirati |
-| VIN | Poziv na izričitu radnju, rezultat predlaže polja koja korisnik potvrđuje; nepotpun rezultat ne blokira ručni unos |
+| VIN | Ručni unos bez vanjskog dohvata, jedinstven unutar računa |
 
-Električna vozila uključena su, LPG i hibridna vozila nisu dio početnog modela. Jedinica količine izvodi se iz vrste energije (`electricity` znači kWh, ostalo litre); količine različitih jedinica ne zbrajaju se. Trenutačna kilometraža bit će maksimum početne i zabilježene kilometraže iz evidencija; podsjetnik nije očitanje kilometraže. Provjeru vremenskog redoslijeda/ispravaka povijesnih očitanja i prag "uskoro" razraditi uz CRUD i dashboard. Međutablična i vremenska pravila ne može zamijeniti CHECK pojedinog retka.
+Električna vozila uključena su, LPG i hibridna vozila nisu dio početnog modela. Jedinica količine izvodi se iz vrste energije (`electricity` znači kWh, ostalo litre); količine različitih jedinica ne zbrajaju se. Trenutačna kilometraža je maksimum početne i zabilježene kilometraže iz evidencija; podsjetnik nije očitanje kilometraže. Međutablična i vremenska pravila ne može zamijeniti CHECK pojedinog retka.
 
 ### Početne rute — nakon prijelaza na Laravel
 
@@ -198,9 +201,13 @@ Rute koriste postojeću sesiju i aktivni račun s ulogom `user`, `editor` ili `a
 | `PATCH /api/v1/vehicles/{vehicle}` | Prihvaća samo dostavljena polja ručnog unosa. `200` s `data` i ažuriranim vozilom. |
 | `DELETE /api/v1/vehicles/{vehicle}` | Bez tijela. Nakon potvrde u sučelju briše vozilo i njegove evidencije u transakciji. Vraća `204` bez tijela. |
 
-Ručni unos traži `name`, `make`, `model`, `model_year`, `energy_type` (`petrol`, `diesel` ili `electricity`) i `initial_odometer_km` (nenegativan cijeli broj). `vin` i `license_plate` mogu biti prazni. VIN ima 17 znakova, normalizira se na velika slova i jedinstven je unutar vozila vlasnika. Javni ugovor zapisa vozila vraća `id` i polja ručnog unosa. Odgovori s privatnim podacima imaju `Cache-Control: no-store`.
+Za novo vozilo obavezni su `name`, `make`, `model`, `production_year`, `energy_type` (`petrol`, `diesel` ili `electricity`) i `initial_odometer_km` (nenegativan cijeli broj). `vin` i `license_plate` mogu biti prazni. VIN se pretvara u velika slova i mora sadržavati 17 znamenki ili latiničnih slova bez I, O i Q. Jedinstven je po vlasniku. Privatni odgovori imaju `Cache-Control: no-store`.
 
-Modelna godina je od 1886. do tekuće godine u zoni Europe/Zagreb uvećane za jedan, do najviše 2100 prema ograničenju baze. VIN koristi znamenke i latinična slova bez I, O i Q.
+[Proširenje tablice](../backend/database/migrations/2026_12_14_000000_expand_vehicle_profiles.php) čuva VIN, modelnu godinu i povijesni interni stupac `vin_fetched_at`. Postojeći zapisi dobivaju praznu godinu proizvodnje i datum prve registracije. Vlasnik može uređivati ostala polja bez dopune godine. Jednom unesenu godinu proizvodnje može ispraviti. Migracija odbija povratak koji bi uklonio podatke ili zahtijevao izmišljanje modelne godine.
+
+`VehicleRequest` provjerava [polja i dopuštene vrijednosti](../backend/resources/api-docs/openapi.yaml). Od 1886. do tekuće godine dopuštena je godina proizvodnje, a opcionalna modelna godina može biti i iduća, do najviše 2100. Datum prve registracije mora biti valjan kalendarski dan do danas u zoni Europe/Zagreb. Pri izmjeni `VehicleService` zaključava vozilo, spaja promjene sa spremljenim podacima i provjerava da registracija nije prethodila godini proizvodnje. Provjera radi i kad se mijenja samo jedan podatak.
+
+`VehicleForm` preko servisa `VehicleService` u Angularu šalje samo izmijenjena polja pri uređivanju. Izbornici i pretvorba jedinica su u [vehicle-options.ts](../frontend/src/app/vehicles/vehicle-options.ts). Država se pretražuje po hrvatskom nazivu, a API prima dvoslovnu oznaku. Obrazac prikazuje cijele KS i pretvara unos iz KS u kW na dvije decimale (1 KS = 0,73549875 kW). Učitavanje profila ne mijenja izvorni `power_kw`. Za „Ostalo” uz karoseriju, mjenjač ili emisijski standard obavezan je opis. Odabir druge opcije uklanja stari opis. Pri prelasku na električni pogon obrazac upozorava na uklanjanje spremljenog obujma i emisijske norme. Backend odbija unos tih podataka za električno vozilo. [D-035](DECISIONS.md#d-035--obavezna-polja-godine-i-snaga-vozila) i [D-036](DECISIONS.md#d-036--izbornici-i-prikaz-ručnog-profila)
 
 Nevaljan unos, zauzeti VIN i pokušaj promjene pogona vozila s energetskim zapisima vraćaju `422` s pogreškom uz polje. Bez sesije GET vraća `401`, a nedopušten ili neaktivan račun vraća `403`. Neuspjela CSRF provjera vraća `419`. Neočekivani kvar vraća generički `500`.
 
@@ -285,17 +292,27 @@ Laravelov sesijski guard pri prijavi provjerava hash iz postojećeg stupca `user
 - Posebno provjereno privremeno zaustavljanje projektne baze: health vraća 503 bez internih detalja, nakon pokretanja ponovno 200.
 - PHP sintaksa i Apache konfiguracija provjereni. Instalacija i demo unos ponovno pokrenuti bez dupliciranja/prepisivanja podataka.
 
+## Pregled troškova i podsjetnici
+
+Odabir u **Moja vozila** otvara detalje vozila. Komponenta `VehicleDashboard` preko servisa `VehicleRecordsService` poziva `GET /api/v1/vehicles/{vehicle}/dashboard`. Vlasnik može zadati početni i završni datum ili samo jedan. Obje su granice uključene. Prazan filtar obuhvaća sve zapise. `VehicleRecordsController` provjerava razdoblje, a `VehicleRecords` računa iznose iz istih izvora kao sažetak evidencija. Datum zapisa je kalendarski dan bez pretvorbe u UTC.
+
+Za benzin i dizel računamo potrošnju od prvog do posljednjeg punog spremnika u razdoblju. Redoslijed određuju datum, kilometraža i ID. Litre prvog punjenja i djelomičnih točenja nakon posljednjeg punog spremnika ne ulaze u potrošnju. Nedovoljan razmak ili pad kilometraže nakon početnog punog spremnika daje `null`. Troškovi ostaju uključeni. Električna vozila prikazuju zbroj napunjenih kWh.
+
+`ReminderController` prima `POST /api/v1/vehicles/{vehicle}/reminders`, a za pojedini zapis `PUT` i `DELETE` s nastavkom `/{reminder}`. `ReminderRequest` traži naziv, stanje dovršenosti i najmanje jedan prag. `Reminders` ograničava upite na odabrano vozilo. Dovršenost ima prednost. Otvoren podsjetnik dospijeva kad je dosegnut barem jedan prag. Prikaz razlikuje datum, kilometražu i oba razloga. Dan se računa u zoni Europe/Zagreb. Trenutačna kilometraža i podsjetnici vrijede za cijelo vozilo bez obzira na razdoblje troškova.
+
 ## Vanjski API
-Za prijedlog projekta odabran je NHTSA vPIC. [Dokumentacija](https://vpic.nhtsa.dot.gov/api/) i [FAQ](https://vpic.nhtsa.dot.gov/api/home/index/faq) provjereni su 2026-10-20. Javan je i ne zahtijeva registraciju/ključ; servis ima automatsku kontrolu prometa, pa ga ne tretirati kao neograničen resurs. Pokrivenost stranih vozila ovisi o registraciji proizvođača za američko tržište.
 
-Predviđeni zahtjev je `GET /vehicles/DecodeVinValues/{vin}?format=json&modelyear={godina}`. Poziv dolazi iz backenda na izričitu korisničku radnju, s timeoutom 10 sekundi. Godinu poslati kada je poznata. Dohvaćena polja `Make`, `Model`, `ModelYear` i `FuelTypePrimary` samo su prijedlog za potvrdu korisnika; prazna/nepouzdana polja ne prepisuju njegov unos.
+U podfazi 6.1 uklonjen je dohvat preko NHTSA vPIC-a. Obrazac više ne šalje VIN vanjskom servisu. Uklonjena ruta `POST /api/v1/vehicles/vin-lookup` vraća `404`. [Rezultati iz faze 6](TASKS.md#provjere-faze-6) i [usporedba pružatelja](VIN-6.1.1.md) opisuju prethodnu verziju. Zahtjev kolegija za vanjski API ostaje otvoren do integracije i provjere HAC-a kroz aplikaciju.
 
-Stvarni javni primjer iz dokumentacije, `/vehicles/DecodeVinValues/5UXWX7C5*BA?format=json&modelyear=2011`, provjeren je iz PowerShella 2026-10-20: HTTP 200, JSON, jedan rezultat, BMW / X3 / 2011 / Gasoline, `ErrorCode=6`. Primjer koristi djelomičan VIN, stoga HTTP 200 sam po sebi nije dokaz potpunog dekodiranja. Pri implementaciji obraditi i API-jeve `ErrorCode`/`ErrorText`, ne samo HTTP status. To je provjera prikladnosti servisa, ne dovršena integracija u aplikaciji.
+### Provjera HAC-ova cjenika
 
-Ne obećavamo potpunu pokrivenost hrvatskih/europskih vozila. Ručni unos ostaje dostupan. Prije faze 6 ponoviti provjeru dostupnosti i reprezentativnih VIN-ova; drugog pružatelja uvoditi tek ako se pokaže potrebnim, uz dokumentiranu zamjenu.
+[HAC objavljuje cjenik pod otvorenom dozvolom](https://data.gov.hr/ckan/hr/dataset/cjenik-cestarine-hac). [Upute za dohvat](https://data.gov.hr/ckan/dataset/66907a6f-29e5-4923-a3d0-d0f94ab8eaca/resource/e5bcb7bf-c12e-41f8-b0c4-d3fbc6799490/download/api-cjenik-cestarine.pdf) opisuju `GET https://www.hac.hr/api-tp/v1/toll-prices` uz Bearer token. Token se pri integraciji čuva samo na poslužitelju izvan Gita.
+
+Dana 14. prosinca 2026. izravni zahtjev vratio je HTTP 200 i 2.484 zapisa u polju `results`. Za Zagreb – Split i Split – Zagreb polje `prices.EUR.category_I` iznosilo je 26,40 € po smjeru, u skladu s [cjenikom A1 za ulaz Zagreb](https://www.hac.hr/hr/cestarina/cjenik/a1). Odgovor daje naplatne postaje, oznaku autoceste i cijene po skupinama. Ne sadrži udaljenost putovanja.
+
+U 380 zapisa nedostajao je `entry_id` ili `exit_id`. Primjerice, Danilo – Vodice i Danilo – Zadar istok imaju oba identifikatora prazna i različite cijene. Kod 140 zapisa obrnuti par naziva imao je drugu oznaku autoceste, a kod 12 nije pronađen obrnut par nakon uklanjanja rubnih razmaka. Planer treba prepoznati dionicu po nazivima i smjeru, ponuditi samo dostupne kombinacije i tražiti pojašnjenje kod višestrukih podudaranja. Nepoznata cijena ne znači besplatnu vožnju.
+
+Ovo je provjera izvora izvan aplikacije. Broj zapisa i cijene mogu se mijenjati.
 
 ## Otvorene odluke
-- Ugovori za preostale module, uključujući CMS.
-- Provjera pokrivenosti odabranog VIN servisa prije integracije.
-- Validacija povijesnih očitanja i detalji prikaza podsjetnika/obračuna statistike kroz budući API.
 - Okruženje završne predaje.

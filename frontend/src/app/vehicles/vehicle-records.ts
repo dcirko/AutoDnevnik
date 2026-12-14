@@ -6,7 +6,6 @@ import {
   ElementRef,
   inject,
   Injector,
-  LOCALE_ID,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,10 +21,11 @@ import {
   VehicleRecordInput,
   VehicleRecordsService,
 } from './vehicle-records.service';
+import { EuroPipe } from './euro.pipe';
 import { Vehicle, vehicleError, VehicleService, vehicleState } from './vehicle.service';
 
 @Component({
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [EuroPipe, DatePipe, DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
   templateUrl: './vehicle-records.html',
 })
 export class VehicleRecords {
@@ -33,10 +33,6 @@ export class VehicleRecords {
   private readonly records = inject(VehicleRecordsService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
-  private readonly euro = new Intl.NumberFormat(inject(LOCALE_ID), {
-    style: 'currency',
-    currency: 'EUR',
-  });
   private readonly untilDestroyed = takeUntilDestroyed();
   private readonly dateField = viewChild<ElementRef<HTMLInputElement>>('dateField');
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
@@ -92,14 +88,6 @@ export class VehicleRecords {
     note: new FormControl('', { nonNullable: true }),
     category: new FormControl<ExpenseCategory | ''>('', { nonNullable: true }),
   });
-
-  protected formatCost(amount: string): string {
-    const [whole, cents] = amount.split('.');
-    return this.euro
-      .formatToParts(BigInt(whole))
-      .map(({ type, value }) => (type === 'fraction' ? cents : value))
-      .join('');
-  }
 
   protected choose(kind: RecordKind): void {
     if (kind === this.selection().kind) return;

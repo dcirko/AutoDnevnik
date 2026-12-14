@@ -346,7 +346,7 @@ paths:
         '500': { $ref: '#/components/responses/AccountError' }
     post:
       tags: [Vozila]
-      summary: Ručno dodaj vozilo
+      summary: Ručno dodaj vozilo bez vanjskog VIN dohvata
       security: [{ sessionCookie: [] }]
       description: Zahtijeva CSRF token iz kolačića XSRF-TOKEN.
       requestBody:
@@ -356,7 +356,7 @@ paths:
             schema:
               allOf:
                 - $ref: '#/components/schemas/VehicleInput'
-                - required: [name, make, model, model_year, energy_type, initial_odometer_km]
+                - required: [name, make, model, production_year, energy_type, initial_odometer_km]
       responses:
         '201': { $ref: '#/components/responses/VehicleDetails' }
         '401': { $ref: '#/components/responses/SignInRequired' }
@@ -381,7 +381,7 @@ paths:
       tags: [Vozila]
       summary: Uredi vlastito vozilo
       security: [{ sessionCookie: [] }]
-      description: Šalju se polja za izmjenu uz CSRF token iz kolačića XSRF-TOKEN.
+      description: Šalju se polja za izmjenu uz CSRF token iz kolačića XSRF-TOKEN. Starom vozilu bez godine proizvodnje dopuštene su druge izmjene. Pri provjeri datuma uzimaju se u obzir i spremljene vrijednosti. Prijelaz na električni pogon uklanja obujam i emisijski standard. Promjena vrste energije uz postojeće energetske zapise vraća 422.
       requestBody:
         content:
           application/json:
@@ -405,6 +405,95 @@ paths:
         '401': { $ref: '#/components/responses/SignInRequired' }
         '403': { $ref: '#/components/responses/AccountForbidden' }
         '404': { $ref: '#/components/responses/VehicleNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/dashboard:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+    get:
+      tags: [Vozila]
+      summary: Prikaži troškove, potrošnju i sve podsjetnike vozila
+      description: Samo vlasnik vozila. Granice su uključive. Razdoblje ne filtrira kilometražu i podsjetnike.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Prikaži troškove, potrošnju i sve podsjetnike vozila.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleDashboard' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/reminders:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+    post:
+      tags: [Vozila]
+      summary: Dodaj podsjetnik
+      description: Samo vlasnik vozila. Obavezan CSRF token.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderInput' }
+      responses:
+        '201':
+          description: Dodaj podsjetnik.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ReminderId' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/reminders/{reminder}:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+      - { name: reminder, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      tags: [Vozila]
+      summary: Zamijeni podsjetnik i postavi status dovršenosti
+      description: Samo vlasnik vozila. Obavezan CSRF token.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReminderInput' }
+      responses:
+        '204': { description: Promjena je spremljena. }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Vozila]
+      summary: Obriši podsjetnik
+      description: Samo vlasnik vozila. Obavezan CSRF token.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Promjena je spremljena. }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
         '419': { $ref: '#/components/responses/CsrfMismatch' }
         '500': { $ref: '#/components/responses/AccountError' }
   /api/v1/vehicles/{vehicle}/records-summary:
@@ -1045,6 +1134,44 @@ components:
         last_page: { type: integer, minimum: 1 }
         per_page: { type: integer, minimum: 1 }
         total: { type: integer, minimum: 0 }
+    ReminderId:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, minimum: 1 }
+    ReminderInput:
+      type: object
+      description: Potreban je barem jedan prag. Izostavljena neobavezna polja pri zamjeni postaju null.
+      required: [title, completed]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 150 }
+        due_on: { type: string, format: date, nullable: true }
+        due_odometer_km: { type: integer, minimum: 0, maximum: 4294967295, nullable: true }
+        completed: { type: boolean }
+        note: { type: string, nullable: true, maxLength: 500 }
+    Reminder:
+      allOf:
+        - $ref: '#/components/schemas/ReminderId'
+        - $ref: '#/components/schemas/ReminderInput'
+        - type: object
+          required: [due_on, due_odometer_km, note, status, date_reached, distance_reached]
+          properties:
+            status: { type: string, enum: [due, soon, open, completed], description: Uskoro znači do 30 dana ili 1000 km. }
+            date_reached: { type: boolean }
+            distance_reached: { type: boolean }
+    DashboardCost: { type: string, pattern: '^[0-9]+\.[0-9]{2}$' }
+    VehicleDashboard:
+      type: object
+      required: [current_odometer_km, total_cost_eur, services_eur, energy_eur, expenses_eur, charged_kwh, litres_per_100_km, reminders]
+      properties:
+        current_odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
+        total_cost_eur: { $ref: '#/components/schemas/DashboardCost' }
+        services_eur: { $ref: '#/components/schemas/DashboardCost' }
+        energy_eur: { $ref: '#/components/schemas/DashboardCost' }
+        expenses_eur: { $ref: '#/components/schemas/DashboardCost' }
+        charged_kwh: { type: string, nullable: true, pattern: '^[0-9]+\.[0-9]{3}$' }
+        litres_per_100_km: { type: number, nullable: true, description: Od prvog do zadnjeg punog spremnika u razdoblju. }
+        reminders: { type: array, items: { $ref: '#/components/schemas/Reminder' } }
     RecordOdometer: { type: integer, minimum: 0, maximum: 4294967295 }
     RecordCommonInput:
       type: object
@@ -1127,29 +1254,49 @@ components:
         published_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-    VehicleInput:
+    VehicleFields:
       type: object
+      description: >-
+        VIN se pretvara u velika slova i jedinstven je po vlasniku. Za svaki odabir other
+        potreban je odgovarajući opis s nastavkom _other. Promjena odabira uklanja stari opis.
+        Neprimjenjiva polja električnog vozila moraju biti prazna.
       properties:
         name: { type: string, maxLength: 100 }
         make: { type: string, maxLength: 80 }
         model: { type: string, maxLength: 100 }
-        model_year:
-          type: integer
-          minimum: 1886
-          maximum: 2100
-          description: Tekuća godina u zoni Europe/Zagreb uvećana za jedan, do najviše 2100.
-          example: 2020
         energy_type: { type: string, enum: [petrol, diesel, electricity] }
         initial_odometer_km: { type: integer, minimum: 0, maximum: 4294967295 }
-        vin: { type: string, nullable: true, minLength: 17, maxLength: 17, example: JTDBR32E720123456 }
+        vin: { type: string, nullable: true, pattern: '^[a-hj-npr-zA-HJ-NPR-Z0-9]{17}$', example: JTDBR32E720123456 }
         license_plate: { type: string, nullable: true, maxLength: 20 }
+        model_year: { type: integer, nullable: true, minimum: 1886, maximum: 2100, description: Najviše iduća godina u Zagrebu., example: 2016 }
+        first_registration_date: { type: string, format: date, nullable: true, description: Od godine proizvodnje ako je poznata do danas u Zagrebu., example: '2017-03-12' }
+        generation: { type: string, maxLength: 80, nullable: true }
+        body_type: { type: string, nullable: true, enum: [sedan, hatchback, liftback, wagon, suv, coupe, convertible, mpv, pickup, van, other, null] }
+        body_type_other: { type: string, maxLength: 80, nullable: true }
+        production_country: { type: string, nullable: true, pattern: '^[A-Z]{2}$', description: Oznaka iz lokalnog popisa država., example: PL }
+        engine_code: { type: string, maxLength: 80, nullable: true }
+        power_kw: { type: number, nullable: true, minimum: 0.01, maximum: 9999.99, multipleOf: 0.01, example: 81, description: Obrazac pretvara KS u kW prije slanja. }
+        displacement_cc: { type: integer, nullable: true, minimum: 1, maximum: 4294967295 }
+        emission_standard: { type: string, nullable: true, enum: [none, euro1, euro2, euro3, euro4, euro5, euro6, euro6b, euro6c, euro6d_temp, euro6d, euro6e, euro7, other, null] }
+        emission_standard_other: { type: string, maxLength: 80, nullable: true }
+        transmission: { type: string, nullable: true, enum: [manual, automatic, automated_manual, dct, cvt, single_speed, other, null] }
+        transmission_other: { type: string, maxLength: 80, nullable: true }
+        gear_count: { type: integer, nullable: true, minimum: 1, maximum: 255 }
+        drive_type: { type: string, nullable: true, enum: [fwd, rwd, awd, 4wd, null] }
+    VehicleInput:
+      allOf:
+        - $ref: '#/components/schemas/VehicleFields'
+        - type: object
+          properties:
+            production_year: { type: integer, minimum: 1886, maximum: 2100, description: Najviše tekuća godina u Zagrebu., example: 2015 }
     Vehicle:
       allOf:
-        - $ref: '#/components/schemas/VehicleInput'
+        - $ref: '#/components/schemas/VehicleFields'
         - type: object
-          required: [id, name, make, model, model_year, energy_type, initial_odometer_km, vin, license_plate]
+          required: [id, name, make, model, production_year, model_year, first_registration_date, energy_type, initial_odometer_km, vin, license_plate, generation, body_type, body_type_other, production_country, engine_code, power_kw, displacement_cc, emission_standard, emission_standard_other, transmission, transmission_other, gear_count, drive_type]
           properties:
             id: { type: integer, minimum: 1 }
+            production_year: { type: integer, nullable: true, minimum: 1886, maximum: 2100, description: Za stare zapise može ostati nepoznata., example: 2015 }
     ArticleCategory:
       type: object
       required: [id, name]

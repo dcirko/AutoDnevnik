@@ -4,7 +4,9 @@
 
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
 - Dovršene su [faza 4 i točka 2 razvojnog plana](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
-- [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova. Slijedi [faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika).
+- [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova.
+- [Faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika) dovršena je 13. prosinca 2026. Povezani su troškovi, potrošnja i podsjetnici. Potvrđen je [stvarni dohvat po VIN-u i spremanje vozila](#provjere-faze-6).
+- [Podfaza 6.1](#612-proširenje-podataka-o-vozilu) dovršena je 14. prosinca 2026. Profil je ručni, bez vanjskog VIN dohvata. Slijedi [6.2.1, HAC-ov cjenik i odabir dionica](#621-cjenik-i-odabir-dionica) za privatni planer putovanja. Nakon planera slijedi [faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija).
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Evidencija razvoja — 2026-11-25
@@ -375,16 +377,114 @@ Planirani dodatni trošak za dizajn, provjere i demonstraciju iznosi 0 €. Kori
 
 #### 11. tjedan — dodatni troškovi i VIN
 
-- [ ] Na prikazu **Dodatni troškovi** urediti raspored podataka i akcija, poravnati iznose i istaknuti dodavanje troška. Usporediti snimke na 320 i 1280 px te pregledati dug opis, više stranica rezultata, prazan popis, pogrešku učitavanja i otvoren obrazac. [Carbon smjernice za tablice](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)
-- [ ] **Nastavak točke 3 razvojnog plana.** Integrirati odabrani VIN servis kroz backend. U obrascu korisniku omogućiti da pregleda, ispravi i potvrdi predložene podatke. Provjeriti uspješan dohvat, istek vremena, pogrešku, nepotpun odgovor i nastavak ručnog unosa. [GOV.UK obrazac za pregled podataka](https://design-system.service.gov.uk/patterns/check-answers/)
+- [x] Na prikazu **Dodatni troškovi** urediti raspored podataka i akcija, poravnati iznose i istaknuti dodavanje troška. Usporediti snimke na 320 i 1280 px te pregledati dug opis, više stranica rezultata, prazan popis, pogrešku učitavanja i otvoren obrazac. [Carbon smjernice za tablice](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)
+- [x] **Nastavak točke 3 razvojnog plana.** Integrirati odabrani VIN servis kroz backend. U obrascu korisniku omogućiti da pregleda, ispravi i potvrdi predložene podatke. Provjeriti uspješan dohvat, istek vremena, pogrešku, nepotpun odgovor i nastavak ručnog unosa. [GOV.UK obrazac za pregled podataka](https://design-system.service.gov.uk/patterns/check-answers/)
 
 #### 12. tjedan — dashboard i podsjetnici
 
-- [ ] Dovršiti evidencije, podsjetnike unutar aplikacije i jednostavan dashboard. Prenijeti provjereni prikaz iznosa, statusa, akcija i pogrešaka te dopuniti [pravila vizualnog identiteta](ARCHITECTURE.md#vizualni-identitet-sučelja) primjerima koji se ponavljaju na tim zaslonima.
-- [ ] Na dashboardu prikazati ukupan trošak i iznose po izvorima za odabrano vozilo i razdoblje. Provjeriti da se svaki trošak zbraja jednom i da prikaz razlikuje izračunatu potrošnju goriva od stanja s nedovoljno podataka. Za električno vozilo provjeriti prikaz ukupno napunjenih kWh i troškova.
-- [ ] Za podsjetnik prikazati koji je prag dosegnut. Provjeriti dospijeće prema datumu, kilometraži i slučaju s oba praga. Provjeriti privatnost zapisa i cjelovit tok od unosa troška do ažuriranog dashboarda.
+- [x] Dovršiti evidencije, podsjetnike unutar aplikacije i jednostavan dashboard. Prenijeti provjereni prikaz iznosa, statusa, akcija i pogrešaka te dopuniti [pravila vizualnog identiteta](ARCHITECTURE.md#vizualni-identitet-sučelja) primjerima koji se ponavljaju na tim zaslonima.
+- [x] Na dashboardu prikazati ukupan trošak i iznose po izvorima za odabrano vozilo i razdoblje. Provjeriti da se svaki trošak zbraja jednom i da prikaz razlikuje izračunatu potrošnju goriva od stanja s nedovoljno podataka. Za električno vozilo provjeriti prikaz ukupno napunjenih kWh i troškova.
+- [x] Za podsjetnik prikazati koji je prag dosegnut. Provjeriti dospijeće prema datumu, kilometraži i slučaju s oba praga. Provjeriti privatnost zapisa i cjelovit tok od unosa troška do ažuriranog dashboarda.
 
 **Rezultat** Stvarna vanjska razmjena podataka i povezana funkcionalna verzija AutoDnevnika s dosljednim prikazom evidencija, dashboarda i podsjetnika.
+
+#### Provjere faze 6
+
+- **Faza je dovršena 13. prosinca 2026.** Izmjene obuhvaćaju postojeće evidencije, `VehicleDashboard`, podsjetnike i prijedlog podataka u obrascu vozila. Nema novih migracija ni ovisnosti. [Ugovor](../backend/resources/api-docs/openapi.yaml) i [izračuni](ARCHITECTURE.md#pregled-troškova-i-podsjetnici).
+- **Prije implementacije** pet novih testova prijavilo je nepostojeće rute. Test ograničenja poziva potvrdio je da jedanaesti upit prolazi do servisa. Nakon izmjene isti račun prima `429`, a drugi može poslati upit.
+- **Lokalne provjere** obuhvatile su 52 uspješna PHPUnit testa sa 768 tvrdnji, 20 uspješnih provjera baze i 53 uspješne HTTP provjere na izdvojenoj bazi MySQL 8.4. PHP je putanje u radnoj mapi prijavljivao kao nečitljive. Puni `composer test` prošao je na privremenoj kopiji istog backenda i ovisnosti uz izvornu konfiguraciju testova. Prošle su provjere sintakse PHP-a i formatiranja te produkcijska izgradnja. OpenAPI obuhvaća sve 44 operacije. JSON Schema prihvaća valjani i odbija nevaljani primjer.
+- **Prikaz** snimke prije izmjena iz faze 5 uspoređene su s prikazima na 320 i 1280 px. Provedena je provjera praznog popisa, pogreške i ponovnog dohvata, dugog opisa, paginacije, fokusa i obrasca. Test je reproducirao prikaz 5. umjesto 6. travnja zbog pretvorbe u UTC. Nakon ispravka datum ostaje 6. travnja.
+- **Preglednik** prošlo je svih 10 scenarija. U prvom prolazu filtar je sakrio poruku o pogrešnom redoslijedu datuma. Nakon ispravka prikazuje razlog i označava polje. Ponovljena provjera obuhvatila je i unos, izmjenu, dovršavanje, ponovno otvaranje i brisanje podsjetnika, neuspješan dohvat i oporavak pregleda.
+- **Snimke na testnim podacima** prikazuju dodatne troškove na [320 px](faza-6-troskovi-320.png) i [1280 px](faza-6-troskovi-1280.png) te pregled vozila s podsjetnikom na [320 px](faza-6-pregled-320.png) i [1280 px](faza-6-pregled-1280.png). Snimke prikazuju različite korake istog testa, prije i poslije brisanja parkiranja od 6,00 €.
+- **VIN** testovi sa simuliranim odgovorima provjeravaju potpune i nepotpune podatke, nevaljani odgovor, prekid veze i nastavak ručnog unosa. Pokriveni su oblik zahtjeva, ograničenja trajanja poziva i uključena provjera certifikata.
+- **Stvarni dohvat** u okruženju bez pristupa DNS-u Laravel je vratio `503`. U lokalnoj provjeri s mrežnim pristupom i paketom CA certifikata zadanim za testni PHP proces isti je zahtjev vratio `200`. U obrascu su se prikazali HONDA, Accord, 2003. i benzin. Ručno unesena marka ostala je neizmijenjena. Prva provjera zaustavila se na ponovnom čitanju tijela odgovora u pregledniku. Tadašnji test provjerio je sva četiri polja izravno u prikazanom prijedlogu.
+- **Potvrda i spremanje** u ponovljenom testu obrazac je zadržao izvorni unos do odabira **Primijeni prijedlog**. Nakon ispravka marke iz `HONDA` u `Honda` i spremanja, ponovno učitani detalji sadržavali su ispravljenu marku, model, godinu, pogon i testni VIN. Test je prošao. Snimke prikazuju [prijedlog](faza-6-vin-prijedlog.png) i [spremljeno vozilo](faza-6-vin-spremljeno.png). Scenarij je uklonjen u podfazi 6.1.3.
+
+### Podfaza 6.1 — VIN i profil vozila za Hrvatsku i Europu
+
+**Status** Dovršeno 14. prosinca 2026. nakon [usporedbe VIN servisa](VIN-6.1.1.md). Ručni profil slijedi [D-033](DECISIONS.md#d-033--odabir-vin-servisa-i-podaci-o-vozilu) uz uklanjanje vanjskog dohvata prema [D-034](DECISIONS.md#d-034--ručni-profil-i-planer-putovanja).
+
+#### 6.1.1 Usporedba VIN servisa
+
+- [x] Provjeriti pristup i uvjete servisa Auto.dev, DB.VIN i CarAPI.dev te usporediti dostupne odgovore s vPIC-om. [Mjerenja i ograničenja](VIN-6.1.1.md)
+- [x] Dogovoriti nastavak. Za hrvatsku Astru nijedan dostupan servis nije prepoznao model i gorivo. Izbor novog VIN dekodera obustavljen je bez konačnog bodovanja. Auto.dev i CarAPI.dev nisu testirani s ključem.
+
+#### 6.1.2 Proširenje podataka o vozilu
+
+Sva navedena polja ulaze u ovu podfazu. [D-035](DECISIONS.md#d-035--obavezna-polja-godine-i-snaga-vozila) definira šest obaveznih polja, pravila za godine i dvosmjerno preračunavanje snage. [D-036](DECISIONS.md#d-036--izbornici-i-prikaz-ručnog-profila) utvrđuje izbornike, proširive cjeline i pohranu snage.
+
+| Skupina | Podaci |
+| --- | --- |
+| Osnovni podaci | Marka, model, godina proizvodnje, vrsta pogona odnosno goriva i VIN |
+| Datumi | Zaseban datum prve registracije i opcionalna modelna godina |
+| Izvedba vozila | Generacija, karoserija i država proizvodnje |
+| Motor | Oznaka motora, snaga u kW i KS, obujam u cm³ i emisijski standard |
+| Prijenos | Vrsta mjenjača, broj brzina i pogonski kotači |
+
+- [x] U svim glavnim prikazima i obrascima koristiti godinu proizvodnje. Očuvati postojeće modelne godine u zasebnom polju. Testirati migraciju postojećeg vozila kojem godina proizvodnje još nije poznata i unos vozila kojem se sve tri godine razlikuju.
+- [x] Zadržati naziv vozila, početnu kilometražu i registracijsku oznaku. Razlikovati vrstu goriva od pogonskih kotača. Omogućiti unos vozila za koja pojedini tehnički podaci nisu primjenjivi. Spriječiti neslaganje prikaza kW i KS.
+- [x] VIN ostaje neobavezno ručno polje. Sačuvati postojeće VIN-ove i jedinstvenost po vlasniku. Provjeriti spremanje bez VIN-a, valjan i nevaljan unos te odbijanje duplikata za istog vlasnika.
+- [x] Prije implementacije opisati promjene [API ugovora](../backend/resources/api-docs/openapi.yaml) i napisati testove. Uskladiti migracije, model, validaciju, odgovore API-ja, Angularove tipove, popis, detalje, dodavanje i uređivanje vozila, primjere i testne podatke.
+
+#### 6.1.3 Uklanjanje VIN dohvata i provjera profila
+
+- [x] Prije uklanjanja opisati promjenu ugovora. Testom potvrditi da obrazac radi bez poziva vanjskom servisu te da prestanak dohvata ne briše podatke spremljenih vozila.
+- [x] Ukloniti `POST /api/v1/vehicles/vin-lookup`, pripadajući kontroler, zahtjev, servis, ograničenje i poruku za VIN upite. Ukloniti dohvat i primjenu prijedloga u Angularu. Uskladiti OpenAPI, HTTP i pregledničke testove, uključujući zasebni scenarij `vin-live`. Očuvati provjere sesije, CSRF-a i vlasništva.
+- [x] Na izdvojenoj bazi provjeriti migraciju, dodavanje, prikaz, uređivanje, ponovno učitavanje i zaštitu tuđeg vozila. Provjeriti prikaz na 320 i 1280 px i unos tipkovnicom. Ažurirati README, arhitekturu, zahtjeve i ER dijagram te provesti [provjere iz workflowa](workflow.md#provjera-prije-završetka).
+- [x] Nakon uklanjanja vPIC-a označiti zahtjev za vanjski API otvorenim do uspješne provjere HAC-a kroz aplikaciju u [6.2](#podfaza-62--planer-putovanja-i-cestarine).
+
+#### Provjere ručnog profila
+
+- Prije implementacije promijenjen je [API ugovor](../backend/resources/api-docs/openapi.yaml). Tri testa potvrdila su da dotadašnja verzija ne traži godinu proizvodnje, prihvaća pogrešne specifikacije i odgovara na VIN upit. U pregledniku su dva scenarija pala na izostanku nove godine i prisutnosti gumba za dohvat.
+- [Migracija](../backend/database/migrations/2026_12_14_000000_expand_vehicle_profiles.php) na izdvojenoj bazi MySQL 8.4 sačuvala je VIN, datum starog dohvata i modelnu godinu 2021. Godina proizvodnje i prva registracija ostale su prazne. Zasebno su na praznoj bazi prošle sve tri migracije i demo unos za sve tri vrste energije. Provjereno je svih 28 stupaca vozila u [ER dijagramu](er-diagram.svg).
+- Prošli su `composer lint`, provjera PHP formata i `composer test` s 50 testova i 782 tvrdnje, 20 provjera baze i 53 HTTP provjere kroz Apache. Uklonjena ruta vraća 404. Vlasništvo, CSRF, jedinstvenost VIN-a i ograničenja djelomične izmjene provjereni su na izdvojenoj bazi. OpenAPI obuhvaća sve 43 operacije i prošla su oba primjera JSON Scheme.
+- Prošli su `npm run format:check`, `npm run build`, oba registracijska scenarija i svih pet scenarija sesije i vozila. Provjereni su prikazi na 320 i 1280 px, tipkovnica, učitavanje, greška, otvaranje cjeline s greškom, ručni VIN bez dohvata i ponovno učitavanje. Nakon ispravka preračunavanja, otvaranje i izmjena naziva vozila snage 81 kW zadržavaju 81 kW i prikaz 110 KS.
+- Prvi pokušaj u ograničenom okruženju nije učitao početnu PHP datoteku za testove, a u pregledniku su se pojavili povremeni odgovori 500. Završne provjere prošle su na istom kodu s lokalnim Apacheom i izdvojenom bazom izvan tog ograničenja. Razvojna baza nije mijenjana. Za nadogradnju postojeće instalacije pokreće se `php artisan migrate` u direktoriju `backend/`.
+
+### Podfaza 6.2 — Planer putovanja i cestarine
+
+**Status** Planirano 14. prosinca 2026. Potvrđen je [izravni dohvat HAC-ova cjenika](ARCHITECTURE.md#provjera-hac-ova-cjenika). Integracija, obrazac i pohrana planova još nisu izvedeni.
+
+**Cilj** Prijavljeni vlasnik može za svoje vozilo procijeniti trošak puta, usporediti odlazak s povratkom i spremiti privatni plan. Promjena plana ne utječe na stvarne izdatke.
+
+**Odluke** [D-034](DECISIONS.md#d-034--ručni-profil-i-planer-putovanja) i [zahtjevi za vanjski servis](REQUIREMENTS.md#vanjski-servis-odjeljak-9). U prvoj verziji nema automatskog određivanja rute, podjele iznosa po osobi, kupnje vinjeta u aplikaciji ni pretvaranja procjene u stvarni trošak. Mogućnost dohvata aktualnih cijena goriva i punjenja razmotriti zasebno nakon 6.2.
+
+#### 6.2.1 Cjenik i odabir dionica
+
+- [ ] Prije implementacije opisati u OpenAPI-ju metode i putanje, pristup, ulaze, odgovore i pogreške za cjenik, izračun i planove. Za svaku cjelinu prvo pokrenuti testove očekivanog ponašanja.
+- [ ] Laravel dohvaća HAC-ov JSON putem HTTPS-a uz provjeru certifikata i vremensko ograničenje. Token ostaje na poslužitelju izvan Gita. Ograničiti broj zahtjeva i izbjeći ponovni dohvat cijelog cjenika pri svakoj promjeni polja. Prikazati izvor i vrijeme uspješnog dohvata.
+- [ ] Korisnik bira skupinu vozila i ulaznu postaju, zatim jedan od dostupnih izlaza. Prikazati cijenu za odabranu skupinu i smjer. Provjeriti prazne identifikatore postaja, rubne razmake u nazivu, obrnutu dionicu s drugom oznakom autoceste i nedostajući ili nejasan par.
+- [ ] Pri isteku vremena, pogrešci servisa, neispravnom JSON-u ili nedostajućoj cijeni sačuvati unos. Ponuditi ponovni dohvat ili jasno označenu ručnu cestarinu. Korisnik može izričito odabrati vožnju bez cestarine. Nedostupna cijena ne smije automatski postati 0 €.
+
+#### 6.2.2 Izračun putovanja
+
+- [ ] Za odabrano vozilo zadati naziv plana, polazište i odredište. Za odlazak i opcionalni povratak ručno upisati ukupne kilometre svakog smjera i zasebno odabrati nula, jednu ili više naplatnih dionica. Kod isključenog povratka njegovi kilometri i iznosi ne ulaze u izračun.
+- [ ] Za benzin i dizel ponuditi postojeći [prosjek od punog do punog spremnika](ARCHITECTURE.md#pregled-troškova-i-podsjetnici) za vozilo, uz mogućnost ispravka. Kad prosjeka nema, tražiti ručni unos. Za električni auto ručno unijeti kWh/100 km. Cijenu energije korisnik unosi u €/l ili €/kWh. Ne upisivati predložene vrijednosti u evidencije.
+- [ ] Laravel za svaki smjer računa količinu energije kao `km × potrošnja / 100`, zatim trošak energije iz nezaokružene količine i jedinične cijene. Dodati cestarine tog smjera. Za novčane iznose koristiti decimalnu aritmetiku, trošak energije zaokružiti na cent po smjeru. Prikazati količinu i troškove po smjeru te ukupno u eurima.
+- [ ] Ručne dodatne stavke imaju opis i iznos za cijelo putovanje. Svaku pribrojiti jednom. Primjerice, jedna vinjeta vrijedi za oba smjera. Provjeriti promjenu i uklanjanje stavke, nevaljane udaljenosti, neusklađene jedinice i negativne iznose. Backend provjerava cijene iz cjenika i računa iznose neovisno o zbroju prikazanom u pregledniku.
+
+#### 6.2.3 Privatni planovi i sučelje
+
+- [ ] Prijavljenom korisniku prikazati **Planer putovanja** u navigaciji s odabirom vlastitog vozila te na detalju vozila s već odabranim vozilom. Bez vozila ponuditi dodavanje. U planeru prikazati poveznice na [DARS](https://evinjeta.dars.si/hr), [ASFINAG](https://shop.asfinag.at/hr/) i [HAK-ov kalkulator tehničkog pregleda i registracije](https://www.hak.hr/kalkulator-tpr).
+- [ ] Omogućiti izračun prije spremanja, popis po vozilu, detalj, uređivanje i potvrđeno brisanje. Migracijom povezati planove s vozilom. Sačuvati korištene ulaze, jedinice, dionice, pojedinačne cijene, izvor i vrijeme dohvata HAC-ovih podataka. Ponovno otvaranje zadržava izvorni izračun i kad je HAC nedostupan. Osvježavanje cijena prikazati korisniku prije spremanja izmjena.
+- [ ] Zaštititi pristup kroz sesiju i provjeru vlasništva na backendu, uključujući vezu plana s vozilom. Za upise provjeriti CSRF. Isprobati anonimnog korisnika, vlasnika, drugi račun i tuđi plan pod vlastitim vozilom. Odbijeni upis ne mijenja podatke. Potvrđeno brisanje vozila obuhvaća njegove planove.
+- [ ] Provjeriti da izračun, spremanje, izmjena i brisanje plana ne mijenjaju stvarne troškove, zapise o energiji, kilometražu, potrošnju ni podsjetnike.
+
+#### 6.2.4 Provjera i demonstracija
+
+Primjeri za automatizirane testove koriste zadane udaljenosti, potrošnju i cijene. Cijena cestarine od 26,40 € u testu je fiksna. Pri stvarnom pozivu usporediti iznos s tada važećim cjenikom.
+
+| Scenarij | Očekivani rezultat |
+| --- | --- |
+| Dizel, odlazak 410 km, 5,2 l/100 km, 1,50 €/l, jedna dionica 26,40 € | 21,32 l, gorivo 31,98 €, odlazak 58,38 € |
+| Dodan povratak od 390 km bez cestarine, ista potrošnja i cijena | Povratak 30,42 €, oba smjera 88,80 € |
+| Dodana vinjeta 16 € i parking 5 € za cijeli put | Ukupno 109,80 €. Nakon isključenja povratka 79,38 € |
+| Električni auto, 120 km, 17,5 kWh/100 km, 0,40 €/kWh, bez drugih stavki | 21 kWh i 8,40 €, bez prikaza litara |
+
+- [ ] Kroz Angular i Laravel na izdvojenoj bazi provjeriti stvaran dohvat, ručnu izmjenu, spremanje, ponovno učitavanje i brisanje. Za simulirane kvarove provjeriti poruke, očuvan unos i oporavak. Snimiti rezultat bez tajnih i privatnih podataka.
+- [ ] Primijeniti [vizualna pravila](ARCHITECTURE.md#vizualni-identitet-sučelja) i [razvojne provjere](workflow.md#provjera-prije-završetka). U pregledniku provjeriti tipkovnicu, učitavanje, prazan popis i pogreške na 320 i 1280 px. Uskladiti OpenAPI, ER dijagram, README, arhitekturu i zahtjeve te zabilježiti rezultate prije faze 7.
+
+**Nastavak** Nakon 6.1 krenuti s 6.2.1. Prije izrade obrasca s autorom proći primjer odlaska i povratka, uključujući ručnu cestarinu. Prije migracije potvrditi sadržaj spremljenog plana i način osvježavanja cijena.
 
 ### Faza 7 — 13.–14. tjedan: završna provjera i dokumentacija
 
@@ -400,7 +500,7 @@ Planirani dodatni trošak za dizajn, provjere i demonstraciju iznosi 0 €. Kori
 ### Faza 8 — 15. tjedan: demonstracija i predaja
 
 - Za obranu koristiti provjerene tokove iz faze 7. Obuhvatiti javni dio, različite uloge, CMS, kategorije, korisnike, vozila, evidencije, vlastiti i vanjski API te barem jedan scenarij greške.
-- Na lokalno pokrenutoj aplikaciji s demo podacima snimiti stvaran uspješan VIN dohvat, nastavak ručnog unosa nakon prikazane pogreške i promjenu zbroja na dashboardu nakon dodavanja troška. Iz iste verzije pripremiti snimke zaslona za predaju. Video objaviti na YouTubeu kao Unlisted ili Public.
+- Na lokalno pokrenutoj aplikaciji s demo podacima snimiti stvaran dohvat HAC-ove cestarine, nastavak ručnog unosa nakon prikazane pogreške i spremanje privatnog plana. Pokazati da se zbroj na dashboardu mijenja tek nakon dodavanja stvarnog troška. Iz iste verzije pripremiti snimke zaslona za predaju. Video objaviti na YouTubeu kao Unlisted ili Public.
 - Pripremiti .txt s podacima/poveznicama i prezentaciju projekta.
 - Predati projektne materijale na Moodle/LMS i Teams prema aktualnim uputama. Seminar i njegov Turnitin postupak zasebna su obaveza.
 - **Rezultat:** potpuna predaja i pripremljena obrana; dovršena aplikacija sama nije cijela predaja.

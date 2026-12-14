@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\VehicleRecordRequest;
 use App\Models\Vehicle;
 use App\Models\VehicleRecordKind;
+use App\Services\Reminders;
 use App\Services\VehicleRecords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,19 @@ final class VehicleRecordsController
         $this->records->delete($vehicle, $kind, $record);
 
         return response()->noContent(204, self::HEADERS);
+    }
+
+    public function dashboard(Request $request, Vehicle $vehicle, Reminders $reminders): JsonResponse
+    {
+        $period = Validator::make($request->query(), [
+            'from' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
+            'to' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01',
+                ...($request->has('from') ? ['after_or_equal:from'] : [])],
+        ], ['from.*' => 'Provjeri početni datum.', 'to.*' => 'Provjeri završni datum i redoslijed datuma.'])->validate();
+        $dashboard = $this->records->dashboard($vehicle, $period);
+        $dashboard['reminders'] = $reminders->forDashboard($vehicle, $dashboard['current_odometer_km']);
+
+        return response()->json(['data' => $dashboard], 200, self::HEADERS);
     }
 
     public function summary(Vehicle $vehicle): JsonResponse

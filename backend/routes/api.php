@@ -9,6 +9,7 @@ use App\Http\Controllers\CmsArticleController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\VehicleRecordsController;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,12 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
         Route::get('/{vehicle}', [VehicleController::class, 'show'])->can('access', 'vehicle');
         Route::patch('/{vehicle}', [VehicleController::class, 'update'])->can('access', 'vehicle');
         Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->can('access', 'vehicle');
+        Route::get('/{vehicle}/dashboard', [VehicleRecordsController::class, 'dashboard'])->can('access', 'vehicle');
+        Route::prefix('/{vehicle}/reminders')->middleware('can:access,vehicle')->group(function (): void {
+            Route::post('/', [ReminderController::class, 'store']);
+            Route::put('/{reminder}', [ReminderController::class, 'update'])->whereNumber('reminder');
+            Route::delete('/{reminder}', [ReminderController::class, 'destroy'])->whereNumber('reminder');
+        });
         Route::get('/{vehicle}/records-summary', [VehicleRecordsController::class, 'summary'])->can('access', 'vehicle');
         Route::prefix('/{vehicle}/records/{kind}')->middleware('can:access,vehicle')->group(function (): void {
             Route::get('/', [VehicleRecordsController::class, 'index']);

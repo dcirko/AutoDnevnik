@@ -159,6 +159,52 @@
     color: var(--color-error);
   }
 
+  .vehicle-profile {
+    margin-top: 1rem;
+
+    .vehicle-heading p {
+      margin: 0.25rem 0 0;
+    }
+
+    .vehicle-heading > div {
+      min-width: 0;
+    }
+
+    .vehicle-specs {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    }
+  }
+
+  .vehicle-section {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .vehicle-section summary {
+    padding-block: 0.9rem;
+    color: var(--color-primary);
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .vehicle-section + .vehicle-actions {
+    margin-top: 0.75rem;
+  }
+
+  .vehicle-fields > div {
+    min-width: 0;
+  }
+
+  @media (max-width: 36rem) {
+    .vehicle-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .vehicle-notice.warning {
+    color: var(--color-warning);
+    background: var(--color-warning-surface);
+  }
+
   .vehicle-notice.success {
     background: var(--color-success-surface);
     color: var(--color-success);
@@ -197,7 +243,18 @@
     margin-bottom: 0;
   }
 
-  .vehicle-records-kinds button[aria-pressed='true'] {
+  &.vehicles-page {
+    max-width: 58rem;
+  }
+
+  .vehicle-records-summary dd {
+    font-size: 1.35rem;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vehicle-records-kinds button[aria-pressed='true'],
+  .vehicle-records-kinds button[aria-pressed='true']:hover:not(:disabled) {
     border-color: var(--color-primary);
     background: var(--color-primary);
     color: var(--color-surface);
@@ -248,15 +305,24 @@
     list-style: none;
   }
 
-  .vehicle-records-item {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.35rem 1rem;
+  .record-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1.5rem;
+    align-items: center;
+    box-shadow: none;
+    padding-block: 1rem;
   }
 
-  .vehicle-records-item h2 {
+  .record-amount {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--color-primary);
+  }
+
+  .vehicle-records-item h2,
+  .vehicle-records-add h2 {
     margin: 0;
   }
 
@@ -265,8 +331,103 @@
     white-space: pre-line;
   }
 
-  .vehicle-records-list .vehicle-actions,
   .vehicle-records-pages {
     margin-top: 0.75rem;
+  }
+
+  @media (max-width: 46rem) {
+    .record-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .record-amount {
+      text-align: left;
+    }
+
+    .vehicle-records-kinds,
+    .vehicle-records-add,
+    .record-row .vehicle-actions {
+      gap: 0.5rem;
+    }
+
+    .vehicle-action {
+      flex: 1 1 auto;
+    }
+
+    .vehicle-records-add h2 {
+      display: none;
+    }
+  }
+}
+
+.vehicles-page .dashboard {
+  margin-top: 1.25rem;
+
+  .dashboard-wide,
+  .vehicle-fields .vehicle-actions {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-costs {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dashboard-costs > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .dashboard-costs .dashboard-total {
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+    border-radius: 0.45rem;
+    padding: 0.75rem 1rem;
+    font-size: 1.25rem;
+  }
+
+  .dashboard-total dt {
+    color: inherit;
+  }
+
+  .reminder {
+    border-top: 1px solid var(--color-border);
+    padding-block: 1rem;
+  }
+
+  h3,
+  .vehicle-heading h2 {
+    margin: 0;
+  }
+
+  .reminder .vehicle-actions:last-child {
+    margin-top: 1rem;
+  }
+
+  [data-status] {
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.35rem;
+    background: var(--color-page);
+    font-size: 0.9rem;
+  }
+
+  [data-status='due'] {
+    color: var(--color-error);
+    background: var(--color-error-surface);
+  }
+
+  [data-status='soon'] {
+    color: var(--color-warning);
+    background: var(--color-warning-surface);
+  }
+
+  [data-status='completed'] {
+    color: var(--color-success);
+    background: var(--color-success-surface);
   }
 }

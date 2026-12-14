@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -147,12 +148,98 @@ final class VehicleRecordsTest extends TestCase
         }
     }
 
+    public function testDashboardCountsOnlySelectedCostsAndUsesWholeFuelIntervals(): void
+    {
+        $url = $this->vehicleUrl($this->account());
+        $dashboard = $url . '/dashboard';
+        $this->getJson($dashboard . '?from=2026-03-01&to=2026-02-01')->assertUnprocessable();
+        $this->getJson($dashboard . '?to=2026-02-30')->assertUnprocessable();
+        $this->getJson($dashboard)->assertOk()->assertJsonPath('data.total_cost_eur', '0.00')
+            ->assertJsonPath('data.litres_per_100_km', null);
+        $this->postJson($url . '/records/services', self::SERVICE)->assertCreated();
+        $this->postJson($url . '/records/expenses', self::EXPENSE)->assertCreated();
+        foreach ([[5, 1500, '42', true], [6, 1750, '10', false], [6, 2000, '20', true], [7, 2100, '5', false]] as [$day, $km, $litres, $full]) {
+            $this->postJson($url . '/records/energy', [
+                'occurred_on' => '2026-04-0' . $day, 'odometer_km' => $km, 'quantity' => $litres, 'is_full_tank' => $full,
+            ] + self::FUEL)->assertCreated();
+        }
+        $this->getJson($dashboard . '?from=2026-04-05&to=2026-04-06')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')->assertExactJson(['data' => [
+                'current_odometer_km' => 2100, 'total_cost_eur' => '85.85', 'services_eur' => '0.00',
+                'energy_eur' => '81.45', 'expenses_eur' => '4.40', 'litres_per_100_km' => 6,
+                'charged_kwh' => null, 'reminders' => [],
+            ]]);
+        $this->getJson($dashboard)->assertJsonPath('data.total_cost_eur', '187.60')->assertJsonPath('data.litres_per_100_km', 6);
+        $this->getJson($dashboard . '?from=2026-04-06')->assertJsonPath('data.litres_per_100_km', null);
+        $this->postJson($url . '/records/energy', ['occurred_on' => '2026-04-08', 'odometer_km' => 1600, 'is_full_tank' => true] + self::FUEL)->assertCreated();
+        $this->getJson($dashboard)->assertJsonPath('data.litres_per_100_km', null);
+        $electric = $this->vehicleUrl($this->account(), 'electricity');
+        $this->postJson($electric . '/records/energy', ['is_full_tank' => null] + self::FUEL)->assertCreated();
+        $this->getJson($electric . '/dashboard')->assertJsonPath('data.charged_kwh', '18.700')
+            ->assertJsonPath('data.litres_per_100_km', null)->assertJsonPath('data.total_cost_eur', '27.15');
+    }
+
+    public function testReminderThresholdsCompletionAndReopening(): void
+    {
+        $this->travelTo(Carbon::parse('2026-04-04 22:30:00 UTC'));
+        $url = $this->vehicleUrl($this->account());
+        $collection = $url . '/reminders';
+        $input = ['title' => 'Servis', 'completed' => false];
+        $this->postJson($collection, $input)->assertUnprocessable();
+        $this->postJson($collection, ['due_odometer_km' => -1] + $input)->assertUnprocessable();
+        $id = $this->postJson($collection, ['due_on' => '2026-05-06', 'due_odometer_km' => 2001] + $input)
+            ->assertCreated()->json('data.id');
+        $item = $collection . '/' . $id;
+        $check = function (string $status, bool $date = false, bool $distance = false) use ($url): void {
+            $this->getJson($url . '/dashboard?to=2025-01-01')->assertOk()->assertJsonPath('data.reminders.0.status', $status)
+                ->assertJsonPath('data.reminders.0.date_reached', $date)->assertJsonPath('data.reminders.0.distance_reached', $distance);
+        };
+        $check('open');
+        $this->putJson($item, ['due_on' => '2026-05-05'] + $input)->assertNoContent();
+        $check('soon');
+        $this->putJson($item, ['due_odometer_km' => 2000] + $input)->assertNoContent();
+        $check('soon');
+        $this->putJson($item, ['due_on' => '2026-04-05', 'due_odometer_km' => 1300] + $input)->assertNoContent();
+        $check('due', true);
+        $this->postJson($url . '/records/services', self::SERVICE)->assertCreated();
+        $check('due', true, true);
+        $this->putJson($item, ['due_odometer_km' => 1300] + $input)->assertNoContent();
+        $check('due', false, true);
+        $this->putJson($item, ['due_on' => '2026-04-05', 'completed' => true] + $input)->assertNoContent();
+        $check('completed', true);
+        $this->putJson($item, ['due_on' => '2026-04-05'] + $input)->assertNoContent();
+        $check('due', true);
+        $this->deleteJson($item)->assertNoContent();
+        $this->getJson($url . '/dashboard')->assertJsonPath('data.reminders', []);
+    }
+
+    public function testDashboardAndRemindersArePrivateAndBoundToTheVehicle(): void
+    {
+        $owner = $this->account();
+        $vehicle = $this->vehicleUrl($owner);
+        $other = $this->vehicleUrl($owner);
+        $input = ['title' => 'Gume', 'due_odometer_km' => 2000, 'completed' => false];
+        $id = $this->postJson($vehicle . '/reminders', $input)->assertCreated()->json('data.id');
+        $path = '/reminders/' . $id;
+        $this->putJson($other . $path, ['title' => 'Drugo'] + $input)->assertNotFound();
+        $this->deleteJson($other . $path)->assertNotFound();
+        $this->actingAs($this->account('admin'));
+        $this->getJson($vehicle . '/dashboard')->assertNotFound();
+        $this->postJson($vehicle . '/reminders', $input)->assertNotFound();
+        $this->putJson($vehicle . $path, ['title' => 'Drugo'] + $input)->assertNotFound();
+        $this->deleteJson($vehicle . $path)->assertNotFound();
+        $this->assertDatabaseHas('reminders', ['id' => $id, 'title' => 'Gume', 'completed_at' => null]);
+        $this->app['auth']->forgetGuards();
+        $this->getJson($vehicle . '/dashboard')->assertUnauthorized();
+        $this->postJson($vehicle . '/reminders', $input)->assertUnauthorized();
+    }
+
     private function vehicleUrl(User $owner, string $energyType = 'petrol'): string
     {
         $this->actingAs($owner);
         $id = DB::table('vehicles')->insertGetId([
             'owner_id' => $owner->id, 'name' => 'Auto', 'make' => 'Toyota', 'model' => 'Yaris',
-            'model_year' => 2020, 'energy_type' => $energyType, 'initial_odometer_km' => 1000,
+            'production_year' => 2020, 'energy_type' => $energyType, 'initial_odometer_km' => 1000,
         ]);
 
         return '/api/v1/vehicles/' . $id;

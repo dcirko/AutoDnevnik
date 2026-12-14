@@ -80,19 +80,67 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await name.fill('Testno vozilo');
   await page.getByLabel('Marka').fill('Toyota');
   await page.getByLabel('Model', { exact: true }).fill('Yaris');
-  await page.getByLabel('Modelna godina').fill('2020');
-  await page.getByLabel('Pogon', { exact: true }).selectOption('petrol');
+  await page.getByLabel('Godina proizvodnje').fill('2020');
+  await page.getByLabel('Vrsta energije', { exact: true }).selectOption('petrol');
   await page.getByLabel('Početna kilometraža (km)').fill('0');
+  const lookupCalls: string[] = [];
+  page.on('request', (request) => {
+    if (/vin-lookup|vpic[.]nhtsa/.test(request.url())) lookupCalls.push(request.url());
+  });
+  const identity = page.getByText('Identifikacija i datumi', { exact: true });
+  await identity.focus();
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Modelna godina').fill('2021');
+  await page.getByLabel('Datum prve registracije').fill('2022-05-01');
+  await page.getByLabel('VIN', { exact: true }).fill('123');
+  await identity.click();
+  await page.getByRole('button', { name: 'Spremi vozilo' }).click();
+  await expect(page.getByText(/VIN mora imati/)).toBeVisible();
+  await page.getByLabel('VIN', { exact: true }).fill('jtdbr32e720123456');
+  await page.getByText('Izvedba vozila', { exact: true }).click();
+  await page.getByLabel('Karoserija', { exact: true }).selectOption('other');
+  await page.getByLabel('Druga karoserija').fill('Targa');
+  await page.getByLabel('Država proizvodnje').fill('Francuska');
+  await page.getByText('Motor i prijenos', { exact: true }).click();
+  await page.getByLabel('Snaga (KS)').fill('150');
+  await expect(page.getByLabel('Snaga (kW)')).toHaveValue('110.32');
+  await page.getByLabel('Snaga (kW)').fill('81');
+  await expect(page.getByLabel('Snaga (KS)')).toHaveValue('110');
+  await page.getByLabel('Vrsta energije').selectOption('electricity');
+  await expect(page.getByLabel('Obujam (cm³)')).toBeHidden();
+  await page.getByLabel('Vrsta energije').selectOption('petrol');
+  await page.getByLabel('Emisijski standard', { exact: true }).selectOption('euro6d_temp');
+  await page.getByLabel('Pogonski kotači').selectOption('4wd');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Spremi vozilo' }).click();
   await expect(page.getByRole('heading', { name: 'Testno vozilo' })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Vozilo je spremljeno.');
+  await page.reload();
+  await expect(page.getByText('Targa')).toBeVisible();
+  await expect(page.getByText('Francuska')).toBeVisible();
+  await expect(page.getByText('Euro 6d-TEMP')).toBeVisible();
+  await identity.click();
+  await expect(page.getByText('JTDBR32E720123456')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize({ width: 1280, height: 900 });
   const vehicleUrl = new URL(page.url()).pathname;
 
   await page.getByRole('link', { name: 'Uredi vozilo' }).click();
   await expect(page.getByLabel('Naziv')).toHaveValue('Testno vozilo');
+  await expect(page.getByLabel('Modelna godina')).toHaveValue('2021');
+  await expect(page.getByLabel('Druga karoserija')).toHaveValue('Targa');
+  await expect(page.getByLabel('Snaga (KS)')).toHaveValue('110');
+  await expect(page.getByLabel('Snaga (kW)')).toHaveValue('81');
+  await page.getByLabel('Karoserija', { exact: true }).selectOption('sedan');
   await page.getByLabel('Naziv').fill('Preimenovano vozilo');
   await page.getByRole('button', { name: 'Spremi vozilo' }).click();
   await expect(page.getByRole('heading', { name: 'Preimenovano vozilo' })).toBeVisible();
+  await expect(page.getByText('Limuzina')).toBeVisible();
+  await expect(page.getByText('81 kW / 110 KS')).toBeVisible();
+  await page.getByRole('link', { name: 'Sva moja vozila' }).click();
+  await expect(page.getByText('Toyota Yaris · 2020')).toBeVisible();
+  await page.getByRole('link', { name: 'Preimenovano vozilo' }).click();
+  expect(lookupCalls).toEqual([]);
   await page.getByRole('button', { name: 'Obriši vozilo' }).click();
   const confirmation = page.getByRole('dialog', { name: 'Obrisati vozilo?' });
   await expect(confirmation.getByRole('button', { name: 'Odustani' })).toBeFocused();
@@ -113,4 +161,59 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.goto('/vozila/novo');
   await expect(page.getByRole('alert')).toHaveText('Prijavi se za pristup.');
   await expect(page.getByRole('button', { name: 'Spremi vozilo' })).toHaveCount(0);
+});
+
+test('staro vozilo bez godine proizvodnje šalje samo promijenjeni naziv i zadržava unos nakon greške', async ({
+  page,
+}) => {
+  const vehicle = {
+    id: 42,
+    name: 'Stari auto',
+    make: 'Demo',
+    model: 'A',
+    production_year: null,
+    model_year: 2021,
+    initial_odometer_km: 5000,
+    energy_type: 'diesel',
+    vin: 'JTDBR32E720123456',
+    power_kw: null,
+    first_registration_date: null,
+    license_plate: null,
+    generation: null,
+    body_type: null,
+    body_type_other: null,
+    production_country: null,
+    engine_code: null,
+    displacement_cc: null,
+    emission_standard: null,
+    emission_standard_other: null,
+    transmission: null,
+    transmission_other: null,
+    gear_count: null,
+    drive_type: null,
+  };
+  await page.setViewportSize({ width: 320, height: 900 });
+  const pending = Promise.withResolvers<void>();
+  await page.route('**/api/v1/vehicles/42', async (route) => {
+    await pending.promise;
+    await route.fulfill({ json: { data: vehicle } });
+  });
+  await page.goto('/vozila/42/uredi');
+  await expect(page.getByText('Učitavanje obrasca…')).toBeVisible();
+  pending.resolve();
+  await expect(page.getByLabel('Godina proizvodnje')).toHaveValue('');
+  await expect(page.getByLabel('VIN', { exact: true })).toHaveValue(vehicle.vin);
+  await expect(page.getByLabel('Modelna godina')).toHaveValue('2021');
+  await page.getByLabel('Naziv').fill('Novi naziv');
+  await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({ status: 204 }));
+  await page.route(
+    '**/api/v1/vehicles/42',
+    (route) => route.fulfill({ status: 422, json: { error: { message: 'Provjeri naziv.' } } }),
+    { times: 1 },
+  );
+  const request = page.waitForRequest((req) => req.method() === 'PATCH');
+  await page.getByRole('button', { name: 'Spremi vozilo' }).click();
+  expect((await request).postDataJSON()).toEqual({ name: 'Novi naziv' });
+  await expect(page.getByRole('alert')).toHaveText('Provjeri naziv.');
+  await expect(page.getByLabel('Naziv')).toHaveValue('Novi naziv');
 });

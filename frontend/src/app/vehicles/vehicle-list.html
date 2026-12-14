@@ -33,7 +33,10 @@
               <h2>
                 <a [routerLink]="['/vozila', vehicle.id]">{{ vehicle.name }}</a>
               </h2>
-              <p>{{ vehicle.make }} {{ vehicle.model }}, {{ vehicle.model_year }}</p>
+              <p>
+                {{ vehicle.make }} {{ vehicle.model }} ·
+                {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }}
+              </p>
               <p class="vehicle-muted">{{ energyLabels[vehicle.energy_type] }}</p>
             </li>
           }

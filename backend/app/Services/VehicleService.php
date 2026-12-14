@@ -46,8 +46,42 @@ final class VehicleService
 
     private function save(Vehicle $vehicle, array $attributes): Vehicle
     {
+        $vehicle->fill($attributes);
+        if ($vehicle->production_year !== null && $vehicle->first_registration_date !== null
+            && (int) substr($vehicle->first_registration_date, 0, 4) < $vehicle->production_year
+        ) {
+            throw ValidationException::withMessages([
+                'first_registration_date' => ['Prva registracija ne može biti prije godine proizvodnje.'],
+            ]);
+        }
+
+        $errors = [];
+        if ($vehicle->energy_type === 'electricity') {
+            foreach (['displacement_cc', 'emission_standard', 'emission_standard_other'] as $field) {
+                if (isset($attributes[$field])) {
+                    $errors[$field] = ['Ovo polje nije primjenjivo na električni pogon.'];
+                }
+                $vehicle->{$field} = null;
+            }
+        }
+        foreach (['body_type', 'transmission', 'emission_standard'] as $field) {
+            $description = $field . '_other';
+            if ($vehicle->{$field} === 'other') {
+                if ($vehicle->{$description} === null) {
+                    $errors[$description] = ['Opiši odabranu vrijednost.'];
+                }
+            } elseif (isset($attributes[$description])) {
+                $errors[$description] = ['Opis je dopušten samo uz odabir „Ostalo”.'];
+            } else {
+                $vehicle->{$description} = null;
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
         try {
-            $vehicle->fill($attributes)->save();
+            $vehicle->save();
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['vin' => [VehicleRequest::VIN_TAKEN]]);
         }

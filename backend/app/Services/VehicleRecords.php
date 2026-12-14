@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+/*
+ * Sažetak zbraja servise, energiju i dodatne troškove zasebno kako bi svaki zapis ušao u ukupni iznos jednom.
+ * Trenutačna kilometraža najveća je od početne i svih zabilježenih, pa redoslijed unosa nije važan.
+ */
+
 namespace App\Services;
 
 use App\Models\Vehicle;
@@ -79,17 +84,73 @@ final class VehicleRecords
 
     public function summary(Vehicle $vehicle): array
     {
+        $totals = $this->totals($vehicle, '1000-01-01', '9999-12-31');
+
+        return ['current_odometer_km' => $totals['current_odometer_km'], 'total_cost_eur' => $totals['total_cost_eur']];
+    }
+
+    public function dashboard(Vehicle $vehicle, array $period): array
+    {
+        $from = $period['from'] ?? '1000-01-01';
+        $to = $period['to'] ?? '9999-12-31';
+        $energy = $this->forVehicle($vehicle, VehicleRecordKind::Energy)->whereBetween('occurred_on', [$from, $to]);
+        $electric = $vehicle->energy_type === 'electricity';
+
+        return $this->totals($vehicle, $from, $to) + [
+            'charged_kwh' => $electric ? ($energy->sum('quantity') ?: '0.000') : null,
+            'litres_per_100_km' => $electric ? null : $this->consumption($energy),
+        ];
+    }
+
+    private function totals(Vehicle $vehicle, string $from, string $to): array
+    {
         $sources = DB::table('vehicles')->where('id', $vehicle->id)
-            ->selectRaw('initial_odometer_km AS odometer_km, 0 AS amount_eur');
+            ->selectRaw('initial_odometer_km AS odometer_km, 0 AS amount_eur, NULL AS kind');
         foreach (VehicleRecordKind::cases() as $kind) {
             $sources->unionAll($this->forVehicle($vehicle, $kind)
-                ->selectRaw('MAX(odometer_km) AS odometer_km, SUM(amount_eur) AS amount_eur'));
+                ->selectRaw(
+                    'MAX(odometer_km), SUM(CASE WHEN occurred_on BETWEEN ? AND ? THEN amount_eur ELSE 0 END), ?',
+                    [$from, $to, $kind->value]
+                ));
         }
-        $totals = DB::query()->fromSub($sources, 'records')
-            ->selectRaw('MAX(odometer_km) AS current_odometer_km, SUM(amount_eur) AS total_cost_eur')->first();
+        $query = DB::query()->fromSub($sources, 'records')
+            ->selectRaw('MAX(odometer_km) AS current_odometer_km, SUM(amount_eur) AS total_cost_eur');
+        foreach (VehicleRecordKind::cases() as $kind) {
+            $query->selectRaw("SUM(CASE WHEN kind = ? THEN amount_eur ELSE 0 END) AS {$kind->value}_eur", [$kind->value]);
+        }
+        $totals = $query->first();
         abort_if($totals->current_odometer_km === null, 404);
 
-        return ['current_odometer_km' => (int) $totals->current_odometer_km, 'total_cost_eur' => $totals->total_cost_eur];
+        return (array) $totals;
+    }
+
+    private function consumption(Builder $energy): ?float
+    {
+        $entries = $energy->select('odometer_km', 'quantity', 'is_full_tank')
+            ->orderBy('occurred_on')->orderBy('odometer_km')->orderBy('id')->cursor();
+        $start = null;
+        $previous = null;
+        $litres = 0.0;
+        $average = null;
+        foreach ($entries as $entry) {
+            $km = $entry->odometer_km;
+            if ($start === null) {
+                if ($entry->is_full_tank) {
+                    $start = $previous = $km;
+                }
+                continue;
+            }
+            if ($km < $previous) {
+                return null;
+            }
+            $previous = $km;
+            $litres += (float) $entry->quantity;
+            if ($entry->is_full_tank && $km > $start) {
+                $average = round($litres * 100 / ($km - $start), 2);
+            }
+        }
+
+        return $average;
     }
 
     private function forVehicle(Vehicle $vehicle, VehicleRecordKind $kind): Builder

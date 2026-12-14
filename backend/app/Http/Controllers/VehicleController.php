@@ -13,9 +13,7 @@ use Illuminate\Http\Response;
 
 final class VehicleController
 {
-    private const FIELDS = [
-        'id', 'name', 'make', 'model', 'model_year', 'energy_type', 'initial_odometer_km', 'vin', 'license_plate',
-    ];
+    private const FIELDS = ['id', ...Vehicle::PROFILE_FIELDS];
     private const HEADERS = ['Cache-Control' => 'no-store'];
 
     public function index(Request $request): JsonResponse

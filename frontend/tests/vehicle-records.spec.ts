@@ -21,9 +21,10 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.goto('/vozila/novo');
   await page.getByLabel('Naziv').fill('Auto s evidencijom');
   await page.getByLabel('Marka').fill('Renault');
+  await expect(page.getByRole('button', { name: 'Dohvati podatke' })).toHaveCount(0);
   await page.getByLabel('Model', { exact: true }).fill('Zoe');
-  await page.getByLabel('Modelna godina').fill('2020');
-  await page.getByLabel('Pogon', { exact: true }).selectOption('electricity');
+  await page.getByLabel('Godina proizvodnje').fill('2020');
+  await page.getByLabel('Vrsta energije', { exact: true }).selectOption('electricity');
   await page.getByLabel('Početna kilometraža (km)').fill('1000');
   await page.getByRole('button', { name: 'Spremi vozilo' }).click();
 
@@ -76,7 +77,11 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await expect(page.getByRole('definition').filter({ hasText: /1[.\s]?250 km/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Dodatni troškovi' }).click();
-  await page.getByRole('button', { name: 'Dodaj zapis' }).click();
+  const addExpense = page.getByRole('button', { name: 'Dodaj trošak' });
+  await expect(addExpense).toBeVisible();
+  await addExpense.click();
+  await expect(page.getByLabel('Datum')).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByLabel('Datum').fill('2026-04-06');
   await page.getByLabel('Kategorija').selectOption('parking');
   await page.getByLabel('Iznos (EUR)').fill('5.20');
@@ -89,6 +94,16 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByRole('definition').filter({ hasText: /41[,.]00/ })).toBeVisible();
 
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath('expenses-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(page.locator('time')).toHaveText('06.04.2026.');
   const remove = page.getByRole('button', { name: 'Obriši zapis' });
   const dialog = page.getByRole('dialog', { name: 'Obrisati zapis?' });
   await remove.click();
@@ -100,4 +115,145 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await expect(dialog).toBeHidden();
   await expect(page.getByText('U ovoj evidenciji još nema zapisa.')).toBeVisible();
   await expect(page.getByRole('definition').filter({ hasText: /35[,.]00/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Natrag na vozilo' }).click();
+  await expect(page.getByRole('heading', { name: 'Pregled troškova' })).toBeVisible();
+  await expect(page.getByText(/14[,.]125 kWh/)).toBeVisible();
+  await page.getByLabel('Od datuma').fill('2026-04-05');
+  await page.getByRole('button', { name: 'Prikaži razdoblje' }).click();
+  await expect(page.locator('.dashboard-total')).toContainText(/4[,.]75/);
+  await page.getByLabel('Do datuma').fill('2026-04-04');
+  await page.getByRole('button', { name: 'Prikaži razdoblje' }).click();
+  await expect(page.getByRole('alert')).toContainText('Provjeri završni datum');
+  await page.getByRole('button', { name: 'Sve vrijeme' }).click();
+  await expect(page.locator('.dashboard-total')).toContainText(/35[,.]00/);
+  await page.getByRole('button', { name: 'Dodaj podsjetnik' }).click();
+  await expect(page.getByLabel('Naziv podsjetnika')).toBeFocused();
+  await page.getByLabel('Naziv podsjetnika').fill('Registracija');
+  await page.getByRole('button', { name: 'Spremi podsjetnik' }).click();
+  await expect(page.getByText('Unesi datum ili kilometražu.').first()).toBeVisible();
+  await page.getByLabel('Rok (km)').fill('1250');
+  await page.getByRole('button', { name: 'Spremi podsjetnik' }).click();
+  await expect(page.getByText('Dospjelo · kilometraža')).toBeVisible();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath('dashboard-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await page.getByRole('button', { name: 'Označi dovršenim' }).click();
+  await expect(page.getByText('Dovršeno', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ponovno otvori' }).click();
+  await page.getByRole('button', { name: 'Uredi podsjetnik' }).click();
+  await page.getByLabel('Rok (km)').fill('2250');
+  await page.getByRole('button', { name: 'Spremi podsjetnik' }).click();
+  await expect(page.getByText('Uskoro', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Obriši podsjetnik' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi brisanje' }).click();
+  await expect(page.getByText('Nema podsjetnika za ovo vozilo.')).toBeVisible();
+});
+
+test('dugi opisi, stranice i oporavak dodatnih troškova', async ({ page }) => {
+  const base = '**/api/v1/vehicles/7';
+  await page.route(base, (route) =>
+    route.fulfill({ json: { data: { id: 7, name: 'Probno vozilo', energy_type: 'petrol' } } }),
+  );
+  await page.route(base + '/records-summary', (route) =>
+    route.fulfill({ json: { data: { current_odometer_km: 900, total_cost_eur: '210.00' } } }),
+  );
+  await page.route(base + '/records/services?*', (route) =>
+    route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }),
+  );
+  await page.route(base + '/records/expenses?*', (route) => {
+    const current = Number(new URL(route.request().url()).searchParams.get('page'));
+    const data = Array.from({ length: current === 1 ? 20 : 1 }, (_, i) => ({
+      id: i + 1,
+      occurred_on: '2026-04-06',
+      description: current === 2 ? 'Zadnji trošak' : i === 0 ? 'A'.repeat(500) : 'Parking ' + i,
+      category: 'parking',
+      amount_eur: '10.00',
+      odometer_km: null,
+    }));
+    return route.fulfill({
+      json: { data, meta: { page: current, last_page: 2, per_page: 20, total: 21 } },
+    });
+  });
+  await page.route(
+    base + '/records/expenses?*',
+    (route) =>
+      route.fulfill({ status: 503, json: { error: { message: 'Troškovi nisu dostupni.' } } }),
+    { times: 1 },
+  );
+  await page.goto('/vozila/7/evidencije');
+  const expenses = page.getByRole('button', { name: 'Dodatni troškovi' });
+  await expenses.click();
+  await expect(page.getByRole('alert')).toHaveText('Troškovi nisu dostupni.');
+  await page.getByRole('button', { name: 'Pokušaj ponovno' }).click();
+  await expect(page.getByText('Stranica 1 od 2')).toBeVisible();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expenses.hover();
+    await expect(expenses).toHaveCSS('background-color', 'rgb(15, 52, 96)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.getByRole('button', { name: 'Dodaj trošak' }).click();
+    await expect(page.getByLabel('Datum')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.getByRole('button', { name: 'Odustani' }).click();
+  }
+  await page.getByRole('button', { name: 'Sljedeća' }).click();
+  await expect(page.getByText('Zadnji trošak')).toBeVisible();
+  await page.getByRole('button', { name: 'Prethodna' }).click();
+  await expect(page.getByText('Stranica 1 od 2')).toBeVisible();
+});
+
+test('pregled razlikuje potrošnju od nedovoljno podataka i omogućuje ponovni dohvat', async ({
+  page,
+}) => {
+  const base = '**/api/v1/vehicles/8';
+  await page.route(base, (route) =>
+    route.fulfill({
+      json: {
+        data: { id: 8, name: 'Testni benzinac', energy_type: 'petrol', initial_odometer_km: 0 },
+      },
+    }),
+  );
+  const pending = Promise.withResolvers<void>();
+  await page.route(base + '/dashboard**', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          total_cost_eur: '45.00',
+          services_eur: '0.00',
+          energy_eur: '45.00',
+          expenses_eur: '0.00',
+          charged_kwh: null,
+          litres_per_100_km: route.request().url().includes('from=') ? null : 5.25,
+          current_odometer_km: 1000,
+          reminders: [],
+        },
+      },
+    }),
+  );
+  await page.route(
+    base + '/dashboard',
+    async (route) => {
+      await pending.promise;
+      await route.fulfill({ status: 503, json: { error: { message: 'Pregled nije dostupan.' } } });
+    },
+    { times: 1 },
+  );
+  await page.goto('/vozila/8');
+  try {
+    await expect(page.getByText('Učitavanje pregleda…')).toBeVisible();
+  } finally {
+    pending.resolve();
+  }
+  await expect(page.getByRole('alert')).toHaveText('Pregled nije dostupan.');
+  await page.getByRole('button', { name: 'Pokušaj ponovno' }).click();
+  await expect(page.getByText(/5[,.]25 l\/100 km/)).toBeVisible();
+  await page.getByLabel('Od datuma').fill('2026-04-04');
+  await page.getByRole('button', { name: 'Prikaži razdoblje' }).click();
+  await expect(page.getByText(/Nema dovoljno podataka/)).toBeVisible();
+  await expect(page.getByText(/l\/100 km/)).toHaveCount(0);
 });

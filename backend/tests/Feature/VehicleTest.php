@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -16,7 +17,12 @@ final class VehicleTest extends TestCase
 
     private const ROUTE = '/api/v1/vehicles';
     private const VEHICLE = [
-        'name' => 'Gradski auto', 'make' => 'Toyota', 'model' => 'Yaris', 'model_year' => 2020,
+        'name' => 'Gradski auto', 'make' => 'Toyota', 'model' => 'Yaris', 'production_year' => 2015,
+        'model_year' => 2016, 'first_registration_date' => '2017-03-12', 'generation' => 'III',
+        'body_type' => 'hatchback', 'body_type_other' => null, 'production_country' => 'FR',
+        'engine_code' => 'Demo', 'power_kw' => 81, 'displacement_cc' => 1498,
+        'emission_standard' => 'euro6', 'emission_standard_other' => null,
+        'transmission' => 'manual', 'transmission_other' => null, 'gear_count' => 6, 'drive_type' => 'fwd',
         'energy_type' => 'petrol', 'initial_odometer_km' => 0,
         'vin' => 'JTDBR32E720123456', 'license_plate' => null,
     ];
@@ -34,6 +40,7 @@ final class VehicleTest extends TestCase
     public function testOwnerCanCreateReadEditAndDeleteWithoutExposingPrivateMetadata(): void
     {
         $owner = $this->account();
+        Http::fake();
         $this->actingAs($owner)->getJson(self::ROUTE)->assertOk()->assertExactJson(['data' => []]);
 
         $response = $this->postJson(self::ROUTE, array_replace(self::VEHICLE, [
@@ -51,6 +58,7 @@ final class VehicleTest extends TestCase
         $this->patchJson($url, ['name' => 'Novi naziv', 'vin' => null])
             ->assertOk()->assertJsonPath('data.name', 'Novi naziv')->assertJsonPath('data.vin', null);
         $this->assertDatabaseHas('vehicles', ['id' => $id, 'owner_id' => $owner->id, 'name' => 'Novi naziv', 'vin' => null]);
+        Http::assertNothingSent();
         $this->deleteJson($url)->assertNoContent();
         $this->assertDatabaseMissing('vehicles', ['id' => $id]);
         $this->getJson($url)->assertNotFound()->assertJsonPath('error.code', 'not_found');
@@ -81,7 +89,7 @@ final class VehicleTest extends TestCase
             'make' => str_repeat('x', 81), 'model_year' => 2028, 'energy_type' => 'hybrid',
             'initial_odometer_km' => -1, 'vin' => 'JTDBR32E72012345Q', 'license_plate' => str_repeat('x', 21),
         ])->assertUnprocessable()->assertJsonValidationErrors(
-            ['name', 'make', 'model', 'model_year', 'energy_type', 'initial_odometer_km', 'vin', 'license_plate'],
+            ['name', 'make', 'model', 'production_year', 'model_year', 'energy_type', 'initial_odometer_km', 'vin', 'license_plate'],
             'error.fields'
         );
         $this->assertDatabaseMissing('vehicles', ['owner_id' => $owner->id]);
@@ -115,6 +123,59 @@ final class VehicleTest extends TestCase
             $this->assertDatabaseMissing($table, ['vehicle_id' => $id]);
             $this->assertDatabaseHas($table, ['vehicle_id' => $otherId]);
         }
+    }
+
+    public function testLegacyVehicleRetainsManualVinAndModelYearWithoutLookup(): void
+    {
+        Http::fake();
+        $owner = $this->account();
+        $id = DB::table('vehicles')->insertGetId([
+            'owner_id' => $owner->id, 'name' => 'Stari', 'make' => 'Demo', 'model' => 'A',
+            'model_year' => 2021, 'vin' => self::VEHICLE['vin'], 'energy_type' => 'diesel',
+            'initial_odometer_km' => 200, 'vin_fetched_at' => '2026-01-01 00:00:00',
+        ]);
+        $url = self::ROUTE . '/' . $id;
+        $this->actingAs($owner)->postJson(self::ROUTE . '/vin-lookup', ['vin' => self::VEHICLE['vin']])->assertNotFound();
+        $this->patchJson($url, ['name' => 'Novi'])->assertOk()
+            ->assertJsonPath('data.production_year', null)->assertJsonPath('data.model_year', 2021)
+            ->assertJsonPath('data.vin', self::VEHICLE['vin'])->assertJsonMissingPath('data.vin_fetched_at');
+        $this->patchJson($url, ['production_year' => 2020])->assertOk()->assertJsonPath('data.production_year', 2020);
+        $this->assertDatabaseHas('vehicles', ['id' => $id, 'vin_fetched_at' => '2026-01-01 00:00:00', 'model_year' => 2021]);
+        Http::assertNothingSent();
+    }
+
+    public function testPartialUpdatesRespectDatesAndOptionalSpecifications(): void
+    {
+        $this->travelTo(now('Europe/Zagreb')->setDate(2026, 12, 14));
+        $this->actingAs($this->account());
+        $bad = [
+            'production_year' => 2027, 'first_registration_date' => '2026-12-15', 'power_kw' => 1.234,
+            'displacement_cc' => 0, 'production_country' => 'ZZ', 'gear_count' => -2, 'drive_type' => 'front',
+            'emission_standard' => 'bad', 'body_type' => 'bad', 'transmission' => 'bad',
+        ];
+        $this->postJson(self::ROUTE, $bad + self::VEHICLE)->assertUnprocessable()
+            ->assertJsonValidationErrors(array_keys($bad), 'error.fields');
+        $minimal = ['name' => 'EV', 'make' => 'Demo', 'model' => 'E', 'production_year' => 2026,
+            'energy_type' => 'electricity', 'initial_odometer_km' => 0];
+        $this->postJson(self::ROUTE, $minimal)->assertCreated()->assertJsonPath('data.model_year', null)
+            ->assertJsonPath('data.vin', null)->assertJsonPath('data.power_kw', null);
+        $this->postJson(self::ROUTE, $minimal + ['displacement_cc' => 900, 'emission_standard' => 'euro6'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['displacement_cc', 'emission_standard'], 'error.fields');
+        $id = $this->postJson(self::ROUTE, self::VEHICLE)->assertCreated()->json('data.id');
+        $url = self::ROUTE . '/' . $id;
+        foreach ([
+            ['production_year' => 2018], ['production_year' => null], ['first_registration_date' => '2014-12-31'],
+            ['first_registration_date' => '2025-02-29'], ['body_type' => 'other'], ['transmission_other' => 'X'],
+        ] as $invalid) {
+            $this->patchJson($url, $invalid)->assertUnprocessable();
+            $this->assertDatabaseHas('vehicles', self::VEHICLE + ['id' => $id]);
+        }
+        $this->patchJson($url, ['body_type' => 'other', 'body_type_other' => 'Targa', 'power_kw' => 110.32])
+            ->assertOk()->assertJsonPath('data.power_kw', 110.32)->assertJsonPath('data.body_type_other', 'Targa');
+        $this->patchJson($url, ['energy_type' => 'electricity', 'body_type' => 'coupe', 'model_year' => null])
+            ->assertOk()->assertJsonPath('data.displacement_cc', null)->assertJsonPath('data.emission_standard', null)
+            ->assertJsonPath('data.body_type_other', null)->assertJsonPath('data.model_year', null);
+        $this->getJson(self::ROUTE)->assertOk()->assertJsonPath('data.0.production_year', 2015);
     }
 
     private function account(string $role = 'user', bool $active = true): User

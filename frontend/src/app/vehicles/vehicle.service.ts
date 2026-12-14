@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, startWith } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { accountError } from '../auth/account-error';
+import type { bodyTypes, emissionStandards, transmissions, driveTypes } from './vehicle-options';
 
 export const energyLabels = {
   petrol: 'Benzin',
@@ -15,22 +16,31 @@ export interface Vehicle {
   name: string;
   make: string;
   model: string;
-  model_year: number;
+  production_year: number | null;
   energy_type: keyof typeof energyLabels;
   initial_odometer_km: number;
   vin: string | null;
   license_plate: string | null;
+  model_year: number | null;
+  first_registration_date: string | null;
+  generation: string | null;
+  production_country: string | null;
+  body_type: keyof typeof bodyTypes | null;
+  body_type_other: string | null;
+  engine_code: string | null;
+  power_kw: number | null;
+  displacement_cc: number | null;
+  emission_standard: keyof typeof emissionStandards | null;
+  emission_standard_other: string | null;
+  transmission: keyof typeof transmissions | null;
+  transmission_other: string | null;
+  gear_count: number | null;
+  drive_type: keyof typeof driveTypes | null;
 }
 
-export type VehicleInput = {
-  name: string;
-  make: string;
-  model: string;
-  model_year: number | null;
+export type VehicleInput = Omit<Vehicle, 'id' | 'initial_odometer_km' | 'energy_type'> & {
   energy_type: Vehicle['energy_type'] | '';
   initial_odometer_km: number | null;
-  vin: string | null;
-  license_plate: string | null;
 };
 
 export function vehicleError(error: unknown, controls: readonly string[] = []) {
@@ -47,11 +57,14 @@ type VehicleState<T> =
   | { status: 'ready'; value: T }
   | { status: 'error'; error: ReturnType<typeof vehicleError> };
 
-export function vehicleState<T>(request: Observable<T>): Observable<VehicleState<T>> {
+export function vehicleState<T>(
+  request: Observable<T>,
+  controls: readonly string[] = [],
+): Observable<VehicleState<T>> {
   return request.pipe(
     map((value): VehicleState<T> => ({ status: 'ready', value })),
     catchError((error: unknown) =>
-      of<VehicleState<T>>({ status: 'error', error: vehicleError(error) }),
+      of<VehicleState<T>>({ status: 'error', error: vehicleError(error, controls) }),
     ),
     startWith({ status: 'loading' } as const),
   );

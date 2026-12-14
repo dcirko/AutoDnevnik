@@ -21,51 +21,109 @@
     }
     @case ('ready') {
       @let vehicle = state.value;
-      <h1>{{ vehicle.name }}</h1>
       @if (saved) {
         <p class="vehicle-notice success" role="status">Vozilo je spremljeno.</p>
       }
-      <div class="vehicle-panel">
+      <div class="vehicle-panel vehicle-profile">
+        <div class="vehicle-heading">
+          <div>
+            <h1>{{ vehicle.name }}</h1>
+            <p class="vehicle-muted">
+              {{ vehicle.make }} {{ vehicle.model }} ·
+              {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }} ·
+              {{ energyLabels[vehicle.energy_type] }}
+            </p>
+          </div>
+          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'uredi']"
+            >Uredi vozilo</a
+          >
+        </div>
         <dl class="vehicle-specs">
-          <div>
-            <dt>Marka</dt>
-            <dd>{{ vehicle.make }}</dd>
-          </div>
-          <div>
-            <dt>Model</dt>
-            <dd>{{ vehicle.model }}</dd>
-          </div>
-          <div>
-            <dt>Modelna godina</dt>
-            <dd>{{ vehicle.model_year }}</dd>
-          </div>
-          <div>
-            <dt>Pogon</dt>
-            <dd>{{ energyLabels[vehicle.energy_type] }}</dd>
-          </div>
           <div>
             <dt>Početna kilometraža</dt>
             <dd>{{ vehicle.initial_odometer_km | number: '1.0-0' }} km</dd>
           </div>
-          <div>
-            <dt>VIN</dt>
-            <dd>{{ vehicle.vin || 'Nije unesen' }}</dd>
-          </div>
-          <div>
-            <dt>Registracijska oznaka</dt>
-            <dd>{{ vehicle.license_plate || 'Nije unesena' }}</dd>
-          </div>
+          @if (vehicle.power_kw) {
+            <div>
+              <dt>Snaga</dt>
+              <dd>
+                {{ vehicle.power_kw | number: '1.0-2' }} kW / {{ horsepower(vehicle.power_kw) }} KS
+              </dd>
+            </div>
+          }
+          @if (vehicle.transmission; as transmission) {
+            <div>
+              <dt>Mjenjač</dt>
+              <dd>
+                {{
+                  transmission === 'other'
+                    ? vehicle.transmission_other
+                    : transmissions[transmission]
+                }}
+              </dd>
+            </div>
+          }
         </dl>
+        @let specs = technicalDetails(vehicle);
+        @if (specs.length) {
+          <details class="vehicle-section" open>
+            <summary>Tehnički podaci</summary>
+            <dl class="vehicle-specs">
+              @for (spec of specs; track spec[0]) {
+                <div>
+                  <dt>{{ spec[0] }}</dt>
+                  <dd>{{ spec[1] }}</dd>
+                </div>
+              }
+            </dl>
+          </details>
+        }
+        @if (
+          vehicle.vin ||
+          vehicle.license_plate ||
+          vehicle.first_registration_date ||
+          vehicle.model_year
+        ) {
+          <details class="vehicle-section">
+            <summary>Identifikacija i datumi</summary>
+            <dl class="vehicle-specs">
+              @if (vehicle.vin) {
+                <div>
+                  <dt>VIN</dt>
+                  <dd>{{ vehicle.vin }}</dd>
+                </div>
+              }
+              @if (vehicle.license_plate) {
+                <div>
+                  <dt>Registracijska oznaka</dt>
+                  <dd>{{ vehicle.license_plate }}</dd>
+                </div>
+              }
+              @if (vehicle.first_registration_date) {
+                <div>
+                  <dt>Datum prve registracije</dt>
+                  <dd>{{ vehicle.first_registration_date | date: 'dd.MM.yyyy.' }}</dd>
+                </div>
+              }
+              @if (vehicle.model_year) {
+                <div>
+                  <dt>Modelna godina</dt>
+                  <dd>{{ vehicle.model_year }}</dd>
+                </div>
+              }
+            </dl>
+          </details>
+        }
         <div class="vehicle-actions">
-          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'evidencije']"
+          <a class="vehicle-action" [routerLink]="['/vozila', vehicle.id, 'evidencije']"
             >Evidencije vozila</a
           >
-          <a class="vehicle-action" [routerLink]="['/vozila', vehicle.id, 'uredi']">Uredi vozilo</a>
           <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
             Obriši vozilo
           </button>
         </div>
       </div>
+      <app-vehicle-dashboard [vehicle]="vehicle" />
       <dialog
         class="vehicle-panel"
         #confirmation

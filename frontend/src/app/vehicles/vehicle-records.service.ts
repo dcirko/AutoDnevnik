@@ -45,10 +45,58 @@ interface RecordSummary {
   total_cost_eur: string;
 }
 
+export interface ReminderInput {
+  title: string;
+  due_on: string | null;
+  due_odometer_km: number | null;
+  note: string | null;
+  completed: boolean;
+}
+
+export interface Reminder extends ReminderInput {
+  id: number;
+  status: 'due' | 'soon' | 'open' | 'completed';
+  date_reached: boolean;
+  distance_reached: boolean;
+}
+
+interface Dashboard extends RecordSummary {
+  services_eur: string;
+  energy_eur: string;
+  expenses_eur: string;
+  charged_kwh: string | null;
+  litres_per_100_km: number | null;
+  reminders: Reminder[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class VehicleRecordsService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+
+  dashboard(id: number, { from, to }: { from: string; to: string }) {
+    const params: Record<string, string> = {};
+    if (from) params['from'] = from;
+    if (to) params['to'] = to;
+    return this.http
+      .get<{ data: Dashboard }>(`/api/v1/vehicles/${id}/dashboard`, { params })
+      .pipe(map(({ data }) => data));
+  }
+
+  saveReminder(id: number, reminderId: number | null, input: ReminderInput) {
+    const url = `/api/v1/vehicles/${id}/reminders`;
+    return this.auth.withCsrf(() =>
+      reminderId === null
+        ? this.http.post<{ data: { id: number } }>(url, input).pipe(map(() => undefined))
+        : this.http.put<void>(`${url}/${reminderId}`, input),
+    );
+  }
+
+  deleteReminder(id: number, reminderId: number) {
+    return this.auth.withCsrf(() =>
+      this.http.delete<void>(`/api/v1/vehicles/${id}/reminders/${reminderId}`),
+    );
+  }
 
   summary(id: string) {
     return this.http

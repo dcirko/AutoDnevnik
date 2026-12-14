@@ -7,12 +7,12 @@ Prioritet su obavezni zahtjevi kolegija, jednostavna arhitektura i postupni razv
 
 ## Korisnici i funkcionalnosti
 - **Posjetitelj:** čita javne vijesti i savjete te može otvoriti registraciju i prijavu.
-- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima; pregledava vlastitu statistiku.
+- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima. Pregledava vlastitu statistiku. U planeru će moći spremati privatne procjene troška puta.
 - **Urednik:** upravlja automobilskim vijestima i savjetima kroz CMS.
 - **Administrator:** upravlja korisnicima i ulogama te ima pristup administraciji sadržaja.
 
 ## Opseg
-Planirane funkcionalnosti su registracija i prijava, vozila, servisne evidencije, gorivo i kilometraža, troškovi, podsjetnici, dashboard, CMS i administracija. Aplikacija koristi vlastiti REST API i barem jedan vanjski API, prvenstveno za dekodiranje VIN-a.
+Planirane funkcionalnosti su registracija i prijava, vozila, servisne evidencije, gorivo i kilometraža, troškovi, podsjetnici, dashboard, planer putovanja, CMS i administracija. Aplikacija koristi vlastiti REST API. Za vanjsku integraciju u planeru odabran je HAC-ov cjenik cestarina.
 
 Za prvu cjelovitu verziju razvijamo jednostavne obrasce, popise i preglede te podsjetnike unutar aplikacije. Slanje e-mailom, napredna analitika i druge nadogradnje nisu uključeni. Ne uvodimo dodatne servise ni složenu infrastrukturu bez potrebe.
 
@@ -39,7 +39,9 @@ Kod promjene opsega, arhitekture ili plana ažurirati odgovarajuće dokumente u 
 
 Autor radi samostalno. Dana 2026-12-06 potvrdio je da je nastavnik odobrio projekt AutoDnevnik i [korištenje Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
-Angular i Laravel podržavaju javne vijesti, vlastita vozila, CMS i administratorske alate. Faza 5 povezala je evidencije servisa, točenja i punjenja, kilometraže i troškova te uvela automatsku provjeru API ugovora. Slijedi faza 6 s VIN dohvatom, podsjetnicima i dashboardom. [Rezultati provjera](TASKS.md#pregled-procesa-i-provjera)
+Angular i Laravel podržavaju javne vijesti, vlastita vozila, CMS i administratorske alate. Faza 5 povezala je evidencije servisa, točenja i punjenja, kilometraže i troškova te uvela automatsku provjeru API ugovora. U fazi 6 detalji vozila dobili su pregled troškova po razdoblju, potrošnju i podsjetnike. Na obrascu vozila potvrđen je stvarni dohvat po VIN-u preko servisa NHTSA vPIC. [Rezultati provjera](TASKS.md#provjere-faze-6)
+
+Nakon [usporedbe VIN servisa](VIN-6.1.1.md) proširen je ručni profil i uklonjen vanjski VIN dohvat u [podfazi 6.1](TASKS.md#podfaza-61--vin-i-profil-vozila-za-hrvatsku-i-europu). U [podfazi 6.2](TASKS.md#podfaza-62--planer-putovanja-i-cestarine) prijavljeni vlasnik moći će procijeniti trošak puta za svoje vozilo i spremiti privatni plan odvojeno od stvarnih izdataka. [Odluka D-034](DECISIONS.md#d-034--ručni-profil-i-planer-putovanja) opisuje promjenu u odnosu na izvorni prijedlog.
 
 Plan prati 15 tjedana kolegija i potvrđeni okvir do kraja semestra. Točan datum predaje treba provjeriti u LMS-u. Dogovoreni ritam objave napretka na GitHubu je svaki tjedan ili svaka dva tjedna.
 
@@ -58,6 +60,6 @@ Plan prati 15 tjedana kolegija i potvrđeni okvir do kraja semestra. Točan datu
 Seminar i projekt AutoDnevnik su odvojene cjeline, prema korisnikovoj uputi 2026-10-24. Tema seminara je „Usporedba REST i SOAP web servisa u modernim web aplikacijama“. Seminar nije dokumentacija AutoDnevnika niti njegova razvojna faza. Formalni status prijave i poseban predložak još nisu provjereni; te stavke ne blokiraju razvoj aplikacije.
 
 ## Pregled aplikacije
-AutoDnevnik je osobni dnevnik za jedno ili više vlastitih vozila. Korisnik otvara račun, unosi vozilo ručno ili uz pomoć VIN servisa, vodi evidencije i pregledava troškove te obaveze. Javni dio donosi automobilske vijesti i savjete s kategorijama, pretragom i straničenjem. Urednik izrađuje i uređuje vlastite vijesti, a administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
+AutoDnevnik je osobni dnevnik za jedno ili više vlastitih vozila. Korisnik otvara račun, unosi vozilo, vodi evidencije i pregledava troškove te obaveze. Javni dio donosi automobilske vijesti i savjete s kategorijama, pretragom i straničenjem. Urednik izrađuje i uređuje vlastite vijesti, a administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
 
-Predviđene cjeline su početna stranica, vijesti i detalj vijesti, informacije o projektu, registracija/prijava, profil i promjena lozinke, dashboard, popis i detalj vozila s evidencijama i podsjetnicima, CMS te administracija. API se razvija uz funkcionalnosti koje ga koriste, a u 9.–10. tjednu sustavno se dovršava, dokumentira i provjerava.
+Predviđene cjeline su početna stranica, vijesti i detalj vijesti, informacije o projektu, registracija/prijava, profil i promjena lozinke, dashboard, popis i detalj vozila s evidencijama i podsjetnicima, planer putovanja, CMS te administracija. API se razvija uz funkcionalnosti koje ga koriste, a u 9.–10. tjednu sustavno se dovršava, dokumentira i provjerava.

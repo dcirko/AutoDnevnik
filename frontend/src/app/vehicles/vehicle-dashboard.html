@@ -1,0 +1,255 @@
+<section class="vehicle-panel dashboard" aria-labelledby="dashboard-title">
+  <h2 id="dashboard-title">Pregled troškova</h2>
+  @let state = overview();
+  <form [formGroup]="period" (ngSubmit)="filter()">
+    <fieldset class="vehicle-fields" [disabled]="saving() || !!editing()">
+      <div>
+        <label for="period-from">Od datuma</label
+        ><input
+          id="period-from"
+          [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['from']"
+          type="date"
+          formControlName="from"
+        />
+      </div>
+      <div>
+        <label for="period-to">Do datuma</label
+        ><input
+          id="period-to"
+          [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['to']"
+          type="date"
+          formControlName="to"
+        />
+      </div>
+      <div class="vehicle-actions">
+        <button class="vehicle-action" type="submit">Prikaži razdoblje</button>
+        <button class="vehicle-action" type="button" (click)="filter(true)">Sve vrijeme</button>
+      </div>
+    </fieldset>
+  </form>
+  @switch (state.status) {
+    @case ('loading') {
+      <p role="status">Učitavanje pregleda…</p>
+    }
+    @case ('error') {
+      <p role="alert" class="vehicle-notice error">
+        {{ state.error.fields['from'] || state.error.fields['to'] || state.error.message }}
+      </p>
+      @if (state.error.signIn) {
+        <a routerLink="/prijava">Prijavi se</a>
+      } @else if (!state.error.fields['from'] && !state.error.fields['to']) {
+        <button class="vehicle-action" type="button" (click)="retry()">Pokušaj ponovno</button>
+      }
+    }
+    @case ('ready') {
+      @let totals = state.value;
+      <dl class="dashboard-costs">
+        <div class="dashboard-total">
+          <dt>Ukupno</dt>
+          <dd>{{ totals.total_cost_eur | euro }}</dd>
+        </div>
+        <div>
+          <dt>Servisi</dt>
+          <dd>{{ totals.services_eur | euro }}</dd>
+        </div>
+        <div>
+          <dt>{{ vehicle().energy_type === 'electricity' ? 'Punjenja' : 'Gorivo' }}</dt>
+          <dd>{{ totals.energy_eur | euro }}</dd>
+        </div>
+        <div>
+          <dt>Dodatni troškovi</dt>
+          <dd>{{ totals.expenses_eur | euro }}</dd>
+        </div>
+      </dl>
+      @if (totals.charged_kwh !== null) {
+        <p>
+          Ukupno napunjeno <strong>{{ totals.charged_kwh | number: '1.0-3' }} kWh</strong>
+        </p>
+      } @else if (totals.litres_per_100_km !== null) {
+        <p>
+          Prosječna potrošnja
+          <strong>{{ totals.litres_per_100_km | number: '1.2-2' }} l/100 km</strong>
+        </p>
+      } @else {
+        <p class="vehicle-muted">
+          Nema dovoljno podataka za potrošnju. Potrebna su dva puna spremnika s rastućom
+          kilometražom u odabranom razdoblju.
+        </p>
+      }
+    }
+  }
+</section>
+@if (state.status === 'ready') {
+  <section class="vehicle-panel dashboard" aria-labelledby="reminders-title">
+    <div class="vehicle-heading">
+      <h2 id="reminders-title">Podsjetnici</h2>
+      @if (!editing()) {
+        <button
+          class="vehicle-action primary"
+          type="button"
+          [disabled]="saving()"
+          (click)="edit(titleInput)"
+        >
+          Dodaj podsjetnik
+        </button>
+      }
+    </div>
+    <p>
+      Trenutačna kilometraža
+      <strong>{{ state.value.current_odometer_km | number: '1.0-0' }} km</strong>
+    </p>
+    <p class="vehicle-muted">
+      „Uskoro” znači da do roka preostaje najviše 30 dana ili 1.000 km. Razdoblje troškova ne
+      mijenja podsjetnike.
+    </p>
+    @if (message()) {
+      <p role="status" class="vehicle-notice success">{{ message() }}</p>
+    }
+    @let error = failure();
+    @if (error && !deleting()) {
+      <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()" [hidden]="!editing()">
+      <p>Unesi barem jedan rok. Ako uneseš oba, podsjetnik dospijeva čim dosegneš prvi.</p>
+      <fieldset class="vehicle-fields" [disabled]="saving()">
+        <div class="dashboard-wide">
+          <label for="reminder-title">Naziv podsjetnika</label>
+          <input
+            #titleInput
+            id="reminder-title"
+            formControlName="title"
+            maxlength="150"
+            required
+            [attr.aria-invalid]="!!error?.fields?.['title']"
+          />
+          @if (error?.fields?.['title']; as issue) {
+            <p class="vehicle-field-error">{{ issue }}</p>
+          }
+        </div>
+        <div>
+          <label for="reminder-date">Datum dospijeća</label>
+          <input
+            id="reminder-date"
+            formControlName="due_on"
+            type="date"
+            [attr.aria-invalid]="!!error?.fields?.['due_on']"
+          />
+          @if (error?.fields?.['due_on']; as issue) {
+            <p class="vehicle-field-error">{{ issue }}</p>
+          }
+        </div>
+        <div>
+          <label for="reminder-distance">Rok (km)</label>
+          <input
+            id="reminder-distance"
+            formControlName="due_odometer_km"
+            type="number"
+            min="0"
+            max="4294967295"
+            [attr.aria-invalid]="!!error?.fields?.['due_odometer_km']"
+          />
+          @if (error?.fields?.['due_odometer_km']; as issue) {
+            <p class="vehicle-field-error">{{ issue }}</p>
+          }
+        </div>
+        <div class="dashboard-wide">
+          <label for="reminder-note">Napomena (opcionalno)</label>
+          <input id="reminder-note" formControlName="note" maxlength="500" />
+          @if (error?.fields?.['note']; as issue) {
+            <p class="vehicle-field-error">{{ issue }}</p>
+          }
+        </div>
+      </fieldset>
+      <div class="vehicle-actions">
+        <button type="submit" class="vehicle-action primary" [disabled]="saving()">
+          {{ saving() ? 'Spremanje…' : 'Spremi podsjetnik' }}
+        </button>
+        <button type="button" class="vehicle-action" [disabled]="saving()" (click)="cancel()">
+          Odustani
+        </button>
+      </div>
+    </form>
+    @if (!editing()) {
+      @for (reminder of state.value.reminders; track reminder.id) {
+        <article class="reminder">
+          <div class="vehicle-heading">
+            <h3>{{ reminder.title }}</h3>
+            <strong [attr.data-status]="reminder.status">{{ status(reminder) }}</strong>
+          </div>
+          <div class="vehicle-actions">
+            @if (reminder.due_on) {
+              <time [attr.datetime]="reminder.due_on">{{
+                reminder.due_on | date: 'dd.MM.yyyy.'
+              }}</time>
+            }
+            @if (reminder.due_odometer_km !== null) {
+              <span>{{ reminder.due_odometer_km | number: '1.0-0' }} km</span>
+            }
+          </div>
+          @if (reminder.note) {
+            <p>{{ reminder.note }}</p>
+          }
+          <div class="vehicle-actions">
+            <button
+              type="button"
+              class="vehicle-action"
+              [disabled]="saving()"
+              (click)="toggle(reminder)"
+            >
+              {{ reminder.completed ? 'Ponovno otvori' : 'Označi dovršenim' }}
+            </button>
+            <button
+              type="button"
+              class="vehicle-action"
+              [disabled]="saving()"
+              (click)="edit(titleInput, reminder)"
+            >
+              Uredi podsjetnik
+            </button>
+            <button
+              type="button"
+              class="vehicle-action danger"
+              [disabled]="saving()"
+              (click)="confirm(reminder, confirmation)"
+            >
+              Obriši podsjetnik
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p>Nema podsjetnika za ovo vozilo.</p>
+      }
+    }
+    <dialog
+      class="vehicle-panel"
+      #confirmation
+      aria-labelledby="reminder-delete"
+      (cancel)="saving() && $event.preventDefault()"
+      (close)="deleting.set(null); failure.set(null)"
+    >
+      <h2 id="reminder-delete">Obrisati podsjetnik „{{ deleting()?.title }}”?</h2>
+      @if (error) {
+        <p role="alert" class="vehicle-notice error">{{ error.message }}</p>
+      }
+      <div class="vehicle-actions">
+        <button
+          class="vehicle-action"
+          type="button"
+          autofocus
+          [disabled]="saving()"
+          (click)="confirmation.close()"
+        >
+          Odustani
+        </button>
+        <button
+          class="vehicle-action danger"
+          type="button"
+          [disabled]="saving()"
+          (click)="remove(confirmation)"
+        >
+          Potvrdi brisanje
+        </button>
+      </div>
+    </dialog>
+  </section>
+}

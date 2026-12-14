@@ -1,6 +1,6 @@
 # AutoDnevnik
 
-AutoDnevnik is a vehicle ownership web app developed as an individual project for an advanced web services design course. It is designed to track petrol, diesel, and electric vehicles, service history, fuel and charging, mileage, expenses, and reminders. The planned scope also includes automotive articles, an editorial CMS, user administration, and an optional VIN lookup with manual entry as a fallback.
+AutoDnevnik is a vehicle ownership web app developed as an individual project for an advanced web services design course. It is designed to track petrol, diesel, and electric vehicles, service history, fuel and charging, mileage, expenses, and reminders. It includes automotive articles, an editorial CMS, user administration, and manual vehicle profiles with optional VINs.
 
 ## Project status
 
@@ -89,7 +89,9 @@ If a request returns `419`, run the CSRF endpoint again on the same origin. Upda
 
 ## Data model
 
-A user can own multiple vehicles. Each vehicle can have service entries, energy entries, additional expenses, and reminders. Articles have an author, a category, and up to one image. The database records fuel in liters, electricity in kWh, and costs in euros. Service and energy costs are recorded without duplication in additional expenses. Electric vehicle efficiency estimates are outside the initial scope. The proposed external VIN source is [NHTSA vPIC](https://vpic.nhtsa.dot.gov/api/), whose coverage is limited outside the US market.
+A user can own multiple vehicles. Each vehicle can have service entries, energy entries, additional expenses, and reminders. Articles have an author, a category, and up to one image. The database records fuel in liters, electricity in kWh, and costs in euros. Service and energy costs are recorded without duplication in additional expenses. Electric vehicle efficiency estimates are outside the initial scope. Vehicle data stays in AutoDnevnik. External VIN lookup was removed in phase 6.1. The next planned integration is the [HAC toll price list](docs/ARCHITECTURE.md#provjera-hac-ova-cjenika) for trip planning.
+
+For an existing installation, run `php artisan migrate` from `backend/` before opening the vehicle pages. The [profile migration](backend/database/migrations/2026_12_14_000000_expand_vehicle_profiles.php) preserves VINs and model years. Production year is required for new vehicles and stays unknown on older vehicles until the owner adds it. First registration and model year are optional. Power can be entered in kW or metric horsepower (KS). The API stores kW. See the [vehicle operations](backend/resources/api-docs/openapi.yaml) for all fields.
 
 See the [SQL schema](backend/database/schema.sql), [migrations](backend/database/migrations/), and [ER diagram](docs/er-diagram.svg).
 

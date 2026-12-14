@@ -105,7 +105,7 @@ final class DatabaseSeeder extends Seeder
                 [$users['owner'], 'Električni auto', 'Renault', 'Zoe', 2021, 'electricity', 20000],
                 [$users['other'], 'Dizelski auto drugog vlasnika', 'Škoda', 'Octavia', 2017, 'diesel', 100000],
             ] as $values) {
-                $vehicles[] = $insert($pdo, 'INSERT INTO vehicles (owner_id, name, make, model, model_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)', $values);
+                $vehicles[] = $insert($pdo, 'INSERT INTO vehicles (owner_id, name, make, model, production_year, energy_type, initial_odometer_km) VALUES (?, ?, ?, ?, ?, ?, ?)', $values);
             }
             $serviceDate = $day->modify('-25 days')->format('Y-m-d');
             $insert(
