@@ -564,3 +564,12 @@ Faza obuhvaća javni dio, račune, vlastita vozila i provjere tih tokova. Točan
 - Izrađene zasebne PNG/SVG slike sa svim stupcima SQL sheme i Mermaid datoteka sa sažetim ključevima/vezama. Slike su vizualno pregledane.
 - Lokalni TCP pristup provjeren MySQL greetingom (protokol 10); DB kontejner je healthy i podaci su sačuvani.
 - README sadrži postavke DBeaver veze. Lozinka ostaje u lokalnom .env i nije navedena u dokumentaciji.
+
+## Otvorene ideje nakon prezentacije profesoru
+
+Prioritet je dovršiti, provjeriti i predstaviti dogovorenu web-aplikaciju. O sljedećim proširenjima odlučiti tek nakon prezentacije, izvan obveza faza 7 i 8.
+
+- [ ] **Očitavanje kilometraže.** Na Opel Astri K povezanoj USB kabelom s Android Autom provjeriti vraća li `CarInfo.addMileageListener` ukupno stanje brojača uz dozvolu `CAR_MILEAGE`. Usporediti očitanja s instrumentnom pločom prije i nakon vožnje. Provjeriti treba li pri svakom spajanju ručno pokrenuti aplikaciju. OBD-II adapter je isključen iz plana.
+- [ ] **Mobilni AutoDnevnik.** Ako su očitanja pouzdana, razmotriti automatsko ažuriranje kilometraže odabranog vozila putem REST API-ja. Sačuvati vrijeme i izvor očitanja, spriječiti duplikate pri naknadnoj sinkronizaciji i zadržati ručni unos. GPS procjenu udaljenosti voditi odvojeno od stanja brojača.
+- [ ] **Prikaz na tvorničkom zaslonu.** Neovisno o dostupnosti kilometraže, ispitati prikaz parkirališta, benzinskih postaja, servisa i spremljenih mjesta u Android Autu. Za vozilo bez ugrađene navigacije ispitati pokretanje navigacije do odabranog mjesta putem povezanog telefona.
+- [ ] **Dodatne ideje za mobitel.** Razmotriti evidenciju vožnji, automatsko spremanje mjesta parkiranja i procjenu datuma servisa prema prijeđenim kilometrima. Ako vozilo šalje razinu goriva, istražiti prepoznavanje točenja uz korisnikovu potvrdu.
