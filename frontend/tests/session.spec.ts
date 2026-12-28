@@ -18,6 +18,7 @@ async function registerOwner(page: Page) {
 
 test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novom', async ({
   page,
+  browser,
 }) => {
   const { email, password } = await registerOwner(page);
   const newPassword = 'Nova lozinka za test 456';
@@ -50,6 +51,12 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   await expect(name).toHaveValue('Novo ime vlasnika');
 
   const current = page.getByLabel('Trenutačna lozinka');
+  const other = await browser.newPage();
+  await other.goto('/prijava');
+  await other.getByLabel('E-mail adresa').fill(email);
+  await other.getByLabel('Lozinka', { exact: true }).fill(password);
+  await other.getByRole('button', { name: 'Prijavi se' }).click();
+  await expect(other.getByLabel('Ime', { exact: true })).toHaveValue('Novo ime vlasnika');
   const change = page.getByRole('button', { name: 'Promijeni lozinku' });
   await current.fill('Pogrešna lozinka');
   await page.getByLabel('Nova lozinka', { exact: true }).fill(newPassword);
@@ -57,9 +64,13 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   await change.click();
   await expect(current).toHaveAttribute('aria-invalid', 'true');
   await expect(current).toBeFocused();
+  expect((await other.request.get('/api/v1/auth/me')).status()).toBe(200);
   await current.fill(password);
   await change.click();
   await expect(page.getByRole('status')).toHaveText('Lozinka je promijenjena.');
+  expect((await page.request.get('/api/v1/auth/me')).status()).toBe(200);
+  expect((await other.request.get('/api/v1/auth/me')).status()).toBe(401);
+  await other.close();
   await page.getByRole('button', { name: 'Odjavi se' }).click();
   await expect(page).toHaveURL(/\/prijava$/);
   await expect(nav.getByRole('link', { name: 'Prijava' })).toBeVisible();

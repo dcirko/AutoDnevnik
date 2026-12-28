@@ -1286,7 +1286,7 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     PasswordChanged:
-      description: Lozinka je promijenjena i trenutačna sesija je obnovljena.
+      description: Lozinka je promijenjena. Trenutačna sesija je obnovljena, a ostale prijave više ne vrijede.
     SignedOut:
       description: Sesija je poništena i CSRF token je obnovljen.
   schemas:

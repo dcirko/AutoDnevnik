@@ -107,6 +107,54 @@ test('istek sesije uklanja privatne poveznice iz izbornika', async ({ page }) =>
   await expect(nav.getByRole('button', { name: 'Admin' })).toHaveCount(0);
 });
 
+test('prvi unos e-maila ostaje nakon otvaranja prijave', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/registracija');
+  const email = 'prvi@example.test';
+  await page.evaluate((value) => {
+    const observer = new MutationObserver(() => {
+      const input = document.querySelector<HTMLInputElement>('#login-email:enabled');
+      if (!input) return;
+      observer.disconnect();
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }, email);
+  await page.getByRole('navigation').getByRole('link', { name: 'Prijava' }).click();
+  await page.getByLabel('Lozinka', { exact: true }).fill('Testna lozinka');
+  await expect(page.getByLabel('E-mail adresa')).toHaveValue(email);
+});
+
+test('istek sesije pri prvom učitavanju vozila uklanja prijavljeni račun', async ({ page }) => {
+  const nav = page.getByRole('navigation');
+  const vehicles = page.waitForRequest('**/api/v1/vehicles');
+  await page.route('**/api/v1/auth/me', async (route) => {
+    await vehicles;
+    await route.fulfill({ json: { data: { id: 8, name: 'Ana Horvat', role: 'user' } } });
+  });
+  await page.route('**/api/v1/vehicles', async (route) => {
+    await expect(nav.getByText('Ana Horvat')).toBeVisible();
+    await route.fulfill({ status: 401 });
+  });
+  await page.goto('/vozila');
+  await expect(page.getByRole('main').getByText('Prijavi se')).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Prijava' })).toBeVisible();
+});
+
+test('odjava je dostupna i kada dohvat profila ne uspije', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 500 }));
+  await page.route('**/api/v1/vehicles', (route) => route.fulfill({ json: { data: [] } }));
+  await page.route('**/api/v1/auth/logout', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/vozila');
+  await expect(page.getByText('Još nemaš dodanih vozila.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ponovi dohvat računa' })).toBeVisible();
+  const logout = page.getByRole('button', { name: 'Odjavi se' });
+  await expect(logout).toBeVisible();
+  await logout.click();
+  await expect(page).toHaveURL(/\/prijava$/);
+});
+
 test('oduzeta uloga uklanja administratorske poveznice bez odjave', async ({ page }) => {
   let role = 'admin';
   await page.route('**/api/v1/auth/me', (route) =>

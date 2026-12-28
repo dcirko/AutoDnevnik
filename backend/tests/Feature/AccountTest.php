@@ -86,7 +86,7 @@ final class AccountTest extends TestCase
     public function testPasswordChangeRequiresCurrentPasswordAndMatchingConfirmation(): void
     {
         [$id, $email] = $this->createAccount();
-        $this->actingAs(User::findOrFail($id));
+        $this->postJson(self::AUTH . '/login', ['email' => $email, 'password' => self::PASSWORD])->assertOk();
         $newPassword = ' Nova testna lozinka ';
         $change = ['password' => $newPassword, 'password_confirmation' => $newPassword];
 
@@ -97,9 +97,14 @@ final class AccountTest extends TestCase
         $this->assertTrue(Hash::check(self::PASSWORD, User::findOrFail($id)->getAuthPassword()));
 
         $sessionBeforeChange = session()->getId();
+        self::assertSame(0, User::findOrFail($id)->session_version);
         $this->patchJson(self::AUTH . '/password', $change + ['current_password' => self::PASSWORD])->assertNoContent();
+        self::assertSame(1, User::findOrFail($id)->session_version);
+        self::assertSame(1, session('account_session_version'));
         $this->assertNotSame($sessionBeforeChange, session()->getId());
         $this->assertTrue(Hash::check($newPassword, User::findOrFail($id)->getAuthPassword()));
+        Auth::forgetGuards();
+        $this->getJson(self::AUTH . '/me')->assertOk()->assertJsonPath('data.id', $id);
         $this->postJson(self::AUTH . '/logout')->assertNoContent();
         $this->postJson(self::AUTH . '/login', ['email' => $email, 'password' => self::PASSWORD])->assertUnauthorized();
         $this->postJson(self::AUTH . '/login', ['email' => $email, 'password' => $newPassword])->assertOk();

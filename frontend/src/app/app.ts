@@ -68,7 +68,7 @@ export class App {
       .subscribe({
         next: () => void this.router.navigateByUrl('/prijava'),
         error: (error: unknown) => {
-          if (!this.account()) {
+          if (this.account() === null) {
             void this.router.navigateByUrl('/prijava');
             return;
           }

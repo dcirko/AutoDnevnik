@@ -54,7 +54,8 @@ final class AccountController
     public function changePassword(PasswordChangeRequest $request, AccountService $accounts): Response
     {
         $password = $request->validated();
-        $accounts->changePassword($request->user(), $password['current_password'], $password['password']);
+        $version = $accounts->changePassword($request->user(), $password['current_password'], $password['password']);
+        $request->session()->put('account_session_version', $version);
         $request->session()->regenerate(true);
 
         return response()->noContent(204, ['Cache-Control' => 'no-store']);

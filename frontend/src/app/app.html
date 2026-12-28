@@ -150,15 +150,6 @@
             ><small>{{ roleNames[user.role] }}</small></span
           >
         </a>
-        @if (logoutError()) {
-          <p role="alert">{{ logoutError() }}</p>
-        }
-        <button type="button" [disabled]="signingOut()" (click)="logout()" title="Odjavi se">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5" />
-          </svg>
-          <span>{{ signingOut() ? 'Odjavljivanje…' : 'Odjavi se' }}</span>
-        </button>
       } @else if (user === null) {
         <a
           class="login"
@@ -181,6 +172,17 @@
         </button>
       } @else {
         <span>Provjera prijave…</span>
+      }
+      @if (user || (user === undefined && auth.loadError())) {
+        @if (logoutError()) {
+          <p role="alert">{{ logoutError() }}</p>
+        }
+        <button type="button" [disabled]="signingOut()" (click)="logout()" title="Odjavi se">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5" />
+          </svg>
+          <span>{{ signingOut() ? 'Odjavljivanje…' : 'Odjavi se' }}</span>
+        </button>
       }
     </div>
   </nav>

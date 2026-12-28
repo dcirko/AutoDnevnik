@@ -42,6 +42,8 @@ export class AuthService {
   readonly account = this.current.asReadonly();
   readonly loadError = signal(false);
   private loading?: Observable<ProfileResponse>;
+  private readonly session = signal(0);
+  readonly sessionId = this.session.asReadonly();
 
   register(account: RegistrationInput): Observable<RegistrationResponse> {
     return this.withCsrf(() =>
@@ -54,6 +56,7 @@ export class AuthService {
       this.http.post<ProfileResponse>('/api/v1/auth/login', credentials),
     ).pipe(
       tap(({ data }) => {
+        this.session.update((id) => id + 1);
         this.loading = undefined;
         this.current.set(data);
       }),
@@ -84,6 +87,7 @@ export class AuthService {
   }
 
   sessionExpired(): void {
+    this.session.update((id) => id + 1);
     this.loading = undefined;
     this.current.set(null);
   }
@@ -117,11 +121,12 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
   const auth = inject(AuthService);
-  const account = auth.account();
+  const sessionId = auth.sessionId();
   return next(request).pipe(
     tap({
       error: (error: unknown) => {
-        if (!(error instanceof HttpErrorResponse) || auth.account() !== account) return;
+        if (!(error instanceof HttpErrorResponse) || auth.sessionId() !== sessionId) return;
+        const account = auth.account();
         if (
           error.status === 401 ||
           (error.status === 403 && error.error?.error?.code === 'account_inactive')

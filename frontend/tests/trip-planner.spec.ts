@@ -91,7 +91,9 @@ for (const width of [320, 1280]) {
     await field('E-mail adresa').fill(email);
     await field('Lozinka').fill('Lozinka za test 234');
     await expect(field('E-mail adresa')).toHaveValue(email);
+    const login = page.waitForRequest('**/api/v1/auth/login');
     await button('Prijavi se').click();
+    expect((await login).postDataJSON().email).toBe(email);
     await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
     if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).click();
     await page

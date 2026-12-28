@@ -4,7 +4,7 @@
     @if (error(); as details) {
       <p class="error" role="alert" appFocusFormError>{{ details.message }}</p>
     }
-    <fieldset [disabled]="pending()">
+    <fieldset disabled [disabled]="pending()">
       <div class="field">
         <label for="login-email">E-mail adresa</label>
         <input
