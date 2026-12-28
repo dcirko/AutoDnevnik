@@ -42,8 +42,8 @@
             >Skupina vozila
             <select [(ngModel)]="category">
               <option value="">Odaberi za HAC</option>
-              @for (group of categories; track group) {
-                <option [value]="group">{{ group }}</option>
+              @for (group of categories; track group[0]) {
+                <option [value]="group[0]">{{ group[0] }} ({{ group[1] }})</option>
               }
             </select>
           </label>

@@ -53,6 +53,7 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
         Route::patch('/{vehicle}', [VehicleController::class, 'update'])->can('access', 'vehicle');
         Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->can('access', 'vehicle');
         Route::get('/{vehicle}/dashboard', [VehicleRecordsController::class, 'dashboard'])->can('access', 'vehicle');
+        Route::get('/{vehicle}/fuel-prices', [VehicleRecordsController::class, 'fuelPrices'])->can('access', 'vehicle');
         Route::get('/{vehicle}/tolls', [TripController::class, 'tolls'])->can('access', 'vehicle');
         Route::prefix('/{vehicle}/trips')->middleware('can:access,vehicle')->group(function (): void {
             Route::post('/estimate', [TripController::class, 'estimate'])->name('trips.estimate');

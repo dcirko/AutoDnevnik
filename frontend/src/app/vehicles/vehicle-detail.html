@@ -92,6 +92,10 @@
                   <dt>VIN</dt>
                   <dd>{{ vehicle.vin }}</dd>
                 </div>
+                <div>
+                  <dt>Država proizvođača</dt>
+                  <dd>{{ vinManufacturer(vehicle.vin)?.country ?? 'Nepoznata' }}</dd>
+                </div>
               }
               @if (vehicle.license_plate) {
                 <div>

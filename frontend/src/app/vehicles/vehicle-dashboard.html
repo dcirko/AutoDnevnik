@@ -74,6 +74,9 @@
         <p class="vehicle-muted">
           Nema dovoljno podataka za potrošnju. Potrebna su dva puna spremnika s rastućom
           kilometražom u odabranom razdoblju.
+          @if (vehicle().energy_type === 'petrol') {
+            Ako koristiš i LPG, odaberi razdoblje samo s benzinom ili samo s LPG-om.
+          }
         </p>
       }
     }

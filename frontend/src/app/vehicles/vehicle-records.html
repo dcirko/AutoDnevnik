@@ -143,6 +143,61 @@
               />
               <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'odometer_km' }" />
             </div>
+            @if (kind === 'energy') {
+              @if (!electric) {
+                <div>
+                  <label for="record-grade">Vrsta goriva</label>
+                  <select
+                    id="record-grade"
+                    formControlName="fuel_grade"
+                    [attr.aria-invalid]="fields?.['fuel_grade'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['fuel_grade'] ? 'fuel_grade-error' : null"
+                  >
+                    <option [ngValue]="null">Nije navedeno</option>
+                    @for (grade of gradeOptions[selectedVehicle.energy_type]; track grade[0]) {
+                      <option [value]="grade[0]">{{ grade[1] }}</option>
+                    }
+                  </select>
+                  <ng-container
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'fuel_grade' }"
+                  />
+                </div>
+                @if (form.controls.fuel_grade.value; as grade) {
+                  @if (form.controls.occurred_on.value === today()) {
+                    <app-fuel-stations
+                      class="vehicle-records-wide"
+                      [vehicleId]="selectedVehicle.id"
+                      [grade]="grade"
+                      [selected]="offer()"
+                      (choose)="selectOffer($event)"
+                    />
+                  } @else {
+                    <small class="vehicle-records-wide vehicle-muted"
+                      >Cjenik vrijedi samo za današnja točenja. Upiši cijenu s računa.</small
+                    >
+                  }
+                }
+              }
+              <small id="calculation-hint" class="vehicle-muted vehicle-records-wide"
+                >Upiši cijenu i iznos ili količinu. Ako znaš iznos i količinu, ostavi cijenu praznom
+                za izračun.</small
+              >
+              <div>
+                <label for="record-price">Cijena (€/{{ electric ? 'kWh' : 'l' }})</label>
+                <input
+                  id="record-price"
+                  formControlName="price"
+                  inputmode="decimal"
+                  [attr.aria-invalid]="invalidPrice() ? 'true' : null"
+                  [attr.aria-describedby]="invalidPrice() ? 'price-error' : 'calculation-hint'"
+                />
+                @if (invalidPrice()) {
+                  <p class="vehicle-field-error" id="price-error" role="alert">
+                    Unesi pozitivnu cijenu s najviše tri decimale ili ostavi polje prazno.
+                  </p>
+                }
+              </div>
+            }
             <div>
               <label for="record-amount">Iznos (EUR)</label>
               <input
@@ -251,7 +306,11 @@
             }
           </fieldset>
           <div class="vehicle-actions">
-            <button type="submit" class="vehicle-action primary" [disabled]="saving()">
+            <button
+              type="submit"
+              class="vehicle-action primary"
+              [disabled]="saving() || invalidPrice()"
+            >
               {{ saving() ? 'Spremanje…' : 'Spremi zapis' }}
             </button>
             <button
@@ -307,7 +366,17 @@
                 <li class="vehicle-panel record-row">
                   <div class="vehicle-records-item">
                     @if ('quantity' in record) {
-                      <h2>{{ record.quantity | number: '1.0-3' }} {{ record.unit }}</h2>
+                      <h2>
+                        @if (record.fuel_grade) {
+                          {{ gradeLabels[record.fuel_grade] }} ·
+                        }
+                        {{ record.quantity | number: '1.0-3' }} {{ record.unit }}
+                      </h2>
+                      <p class="vehicle-muted">
+                        Prosječna cijena: {{ unitPrice(record.amount_eur, record.quantity) }} €/{{
+                          record.unit
+                        }}
+                      </p>
                     } @else {
                       <h2>{{ record.description }}</h2>
                     }

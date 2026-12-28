@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
-import { Estimate } from './trip.service';
+import { Estimate, tollExamples } from './trip.service';
 import { EuroPipe } from './euro.pipe';
 import { energyLabels } from './vehicle.service';
 
@@ -12,6 +12,7 @@ import { energyLabels } from './vehicle.service';
 })
 export class TripResult {
   readonly estimate = input.required<Estimate>();
+  protected readonly tollExamples = tollExamples;
   protected readonly energyLabels = energyLabels;
   protected readonly directions = ['outbound', 'return'] as const;
 }

@@ -23,7 +23,7 @@ import {
 } from './vehicle.service';
 import {
   bodyTypes,
-  countries,
+  vinManufacturer,
   driveTypes,
   emissionStandards,
   horsepower,
@@ -58,7 +58,7 @@ export class VehicleForm {
   protected readonly error = signal<ReturnType<typeof vehicleError> | null>(null);
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly countries = countries;
+  protected readonly vinManufacturer = vinManufacturer;
   protected readonly groups: { title: string; fields: Field[] }[] = [
     {
       title: 'Osnovni podaci',
@@ -98,7 +98,6 @@ export class VehicleForm {
         { key: 'generation', label: 'Generacija', length: 80 },
         { key: 'body_type', label: 'Karoserija', options: Object.entries(bodyTypes) },
         { key: 'body_type_other', label: 'Druga karoserija', otherFor: 'body_type', length: 80 },
-        { key: 'production_country', label: 'Država proizvodnje' },
       ],
     },
     {
@@ -144,7 +143,6 @@ export class VehicleForm {
     production_year: this.formBuilder.control<number | null>(null),
     first_registration_date: this.formBuilder.control<string | null>(null),
     generation: this.formBuilder.control<string | null>(null),
-    production_country: this.formBuilder.control<string | null>(null),
     body_type: this.formBuilder.control<Vehicle['body_type']>(null),
     body_type_other: this.formBuilder.control<string | null>(null),
     engine_code: this.formBuilder.control<string | null>(null),
@@ -179,9 +177,6 @@ export class VehicleForm {
             vehicle
               ? {
                   ...vehicle,
-                  production_country:
-                    countries.find((country) => country.code === vehicle.production_country)
-                      ?.name ?? null,
                   power_ks: horsepower(vehicle.power_kw),
                 }
               : undefined,
@@ -228,18 +223,6 @@ export class VehicleForm {
     if (state.status !== 'ready' || this.pending()) return;
 
     const { power_ks, ...input } = this.form.getRawValue();
-    const countryName = input.production_country?.trim().toLocaleLowerCase('hr');
-    const country = countries.find((item) => item.name.toLocaleLowerCase('hr') === countryName);
-    if (countryName && !country) {
-      this.showError({
-        message: 'Provjeri unesene podatke.',
-        fields: { production_country: 'Odaberi državu iz popisa.' },
-        missing: false,
-        signIn: false,
-      });
-      return;
-    }
-    input.production_country = country?.code ?? null;
     if (input.energy_type === 'electricity') {
       input.displacement_cc = null;
       input.emission_standard = null;

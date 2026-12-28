@@ -42,6 +42,7 @@ $checks = [
     ['DELETE', '/api/v1/vehicles/1', 419],
     ['GET', '/api/v1/vehicles/1/dashboard', 401],
     ['GET', '/api/v1/vehicles/1/tolls', 401],
+    ['GET', '/api/v1/vehicles/1/fuel-prices', 401],
     ['GET', '/api/v1/vehicles/1/trips', 401],
     ['GET', '/api/v1/vehicles/1/trips/1', 401],
     ['POST', '/api/v1/vehicles/1/trips/estimate', 419],

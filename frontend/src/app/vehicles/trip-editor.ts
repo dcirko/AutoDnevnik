@@ -23,6 +23,7 @@ import {
   Section,
   TripInput,
   TripService,
+  tollExamples,
 } from './trip.service';
 import { TripResult } from './trip-result';
 import { EuroPipe } from './euro.pipe';
@@ -71,7 +72,7 @@ export class TripEditor implements OnInit {
   protected readonly preview = signal<Estimate | null>(null);
   protected readonly directions = ['outbound', 'return'] as const;
   protected readonly labels = { outbound: 'Odlazak', return: 'Povratak' };
-  protected readonly categories = ['IA', 'I', 'II', 'III', 'IV'];
+  protected readonly categories = Object.entries(tollExamples);
   protected readonly category = signal('');
   private readonly sections = computed(() => {
     const category = this.category();

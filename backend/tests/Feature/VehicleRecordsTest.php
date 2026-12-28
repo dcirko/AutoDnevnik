@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -45,7 +46,7 @@ final class VehicleRecordsTest extends TestCase
                 ->assertCreated()->assertHeader('Cache-Control', 'no-store, private');
             $expected = ['id' => $created->json('data.id')] + $input;
             if ($kind === 'energy') {
-                $expected += ['energy_type' => 'petrol', 'unit' => 'l'];
+                $expected += ['energy_type' => 'petrol', 'unit' => 'l', 'fuel_grade' => null];
             }
             $created->assertExactJson(['data' => $expected]);
             $locations[$kind] = $collection . '/' . $expected['id'];
@@ -232,6 +233,88 @@ final class VehicleRecordsTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->getJson($vehicle . '/dashboard')->assertUnauthorized();
         $this->postJson($vehicle . '/reminders', $input)->assertUnauthorized();
+    }
+
+    public function testPetrolAndLpgDoNotShareFullTankIntervals(): void
+    {
+        $url = $this->vehicleUrl($this->account());
+        foreach (['lpg', 'eurosuper_95'] as $index => $grade) {
+            $this->postJson($url . '/records/energy', [
+                ...self::FUEL, 'odometer_km' => 1000 + $index * 200, 'is_full_tank' => true, 'fuel_grade' => $grade,
+            ])->assertCreated();
+        }
+        $this->getJson($url . '/dashboard')->assertOk()->assertJsonPath('data.litres_per_100_km', null);
+    }
+
+    public function testFuelGradeMatchesVehicleAndAdBlueIsAnExpense(): void
+    {
+        $owner = $this->account();
+        $url = $this->vehicleUrl($owner) . '/records';
+        $entry = $this->postJson($url . '/energy', self::FUEL + ['fuel_grade' => 'eurosuper_95'])
+            ->assertCreated()->assertJsonPath('data.fuel_grade', 'eurosuper_95')->json('data.id');
+        $item = $url . '/energy/' . $entry;
+        foreach (['eurodiesel', 'adblue', 'unknown'] as $grade) {
+            $this->patchJson($item, ['fuel_grade' => $grade, 'amount_eur' => '50'])
+                ->assertUnprocessable()->assertJsonValidationErrors('fuel_grade', 'error.fields');
+        }
+        $this->assertDatabaseHas('energy_entries', ['id' => $entry, 'fuel_grade' => 'eurosuper_95', 'amount_eur' => '27.15']);
+        $this->patchJson($item, ['fuel_grade' => 'lpg'])->assertOk()->assertJsonPath('data.fuel_grade', 'lpg');
+        $this->getJson($url . '/energy')->assertJsonPath('data.0.fuel_grade', 'lpg');
+        $this->postJson($this->vehicleUrl($owner, 'electricity') . '/records/energy', [
+            ...self::FUEL, 'is_full_tank' => null, 'fuel_grade' => 'lpg',
+        ])->assertUnprocessable()->assertJsonValidationErrors('fuel_grade', 'error.fields');
+        $diesel = $this->vehicleUrl($owner, 'diesel');
+        $this->postJson($diesel . '/records/energy', self::FUEL + ['fuel_grade' => 'hvo100'])->assertCreated();
+        $this->postJson($diesel . '/records/expenses', [...self::EXPENSE, 'category' => 'adblue'])->assertCreated();
+        $this->getJson($diesel . '/records-summary')->assertJsonPath('data.total_cost_eur', '31.55');
+    }
+
+    public function testOnlyOwnerGetsCurrentStationPricesForVehicleFuel(): void
+    {
+        $owner = $this->account();
+        $url = $this->vehicleUrl($owner) . '/fuel-prices';
+        $this->actingAs($this->account())->getJson($url)->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->getJson($url)->assertUnauthorized();
+        $catalog = [
+            'obvezniks' => [['id' => 7, 'naziv' => 'Distributer']],
+            'gorivos' => [
+                ['id' => 1, 'naziv' => 'Super 95', 'vrsta_goriva_id' => 1],
+                ['id' => 2, 'naziv' => 'Super 95 Premium', 'vrsta_goriva_id' => 1],
+                ['id' => 3, 'naziv' => 'Dizel', 'vrsta_goriva_id' => 8],
+            ],
+            'postajas' => [[
+                'obveznik_id' => 7, 'mjesto' => 'Split', 'naziv' => 'Postaja', 'adresa' => 'Ulica 1',
+                'cjenici' => [
+                    ['gorivo_id' => 1, 'cijena' => 1.5], ['gorivo_id' => 2, 'cijena' => 1.699],
+                    ['gorivo_id' => 3, 'cijena' => 1.6], ['gorivo_id' => 1, 'cijena' => 0],
+                    ['gorivo_id' => 4, 'cijena' => 1.6],
+                ],
+            ]],
+        ];
+        Http::fake(['https://webservis.mzoe-gor.hr/data.gz' => Http::response(
+            gzencode(json_encode($catalog, JSON_THROW_ON_ERROR)),
+            200,
+            ['Last-Modified' => now()->toRfc7231String()]
+        )]);
+        $this->actingAs($owner)->getJson($url)->assertOk()->assertJsonCount(2, 'data.offers')
+            ->assertJsonPath('data.offers.0.station', 'Split · Distributer · Postaja · Ulica 1')
+            ->assertJsonPath('data.offers.0.price_eur', '1.500')
+            ->assertJsonPath('data.offers.1.fuel_grade', 'eurosuper_95_premium');
+        $this->getJson($this->vehicleUrl($owner, 'diesel') . '/fuel-prices')->assertOk()
+            ->assertJsonCount(1, 'data.offers')->assertJsonPath('data.offers.0.product', 'Dizel');
+        Http::assertSentCount(1);
+    }
+
+    public function testUnavailableOrInvalidFuelPricesDoNotPreventRecordingFuel(): void
+    {
+        $url = $this->vehicleUrl($this->account());
+        Http::fakeSequence()->pushStatus(503)->push('broken')->push(gzencode('{}'));
+        for ($i = 0; $i < 3; $i++) {
+            $this->getJson($url . '/fuel-prices')->assertServiceUnavailable();
+            $this->travel(15)->seconds();
+        }
+        $this->postJson($url . '/records/energy', self::FUEL)->assertCreated();
     }
 
     private function vehicleUrl(User $owner, string $energyType = 'petrol'): string

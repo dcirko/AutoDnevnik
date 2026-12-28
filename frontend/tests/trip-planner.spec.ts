@@ -46,6 +46,14 @@ for (const width of [320, 1280]) {
     await page.route('**/vehicles/8/trips', (route) => route.fulfill({ json: { data: [] } }));
     await page.goto('/planer?vozilo=8');
     await page.getByRole('button', { name: 'Novi plan' }).click();
+    await expect(page.getByLabel('Skupina vozila').locator('option')).toHaveText([
+      'Odaberi za HAC',
+      'IA (motocikl)',
+      'I (osobni auto)',
+      'II (auto s prikolicom)',
+      'III (kamion s 2 osovine)',
+      'IV (tegljač s poluprikolicom)',
+    ]);
     await page.getByLabel('Uključi povratak').check();
     for (const name of ['Odlazak', 'Povratak']) {
       const section = page.getByRole('region', { name, exact: true });
@@ -83,13 +91,13 @@ for (const width of [320, 1280]) {
     await page.goto('/registracija');
     await field('Ime').fill('Testni putnik');
     await field('E-mail adresa').fill(email);
-    await field('Lozinka').fill('Lozinka za test 234');
-    await field('Potvrdi lozinku').fill('Lozinka za test 234');
+    await field('Lozinka').fill('Lozinka za test 234!');
+    await field('Potvrdi lozinku').fill('Lozinka za test 234!');
     await button('Izradi račun').click();
     await page.getByRole('link', { name: 'Prijavi se', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Prijava', exact: true })).toBeVisible();
     await field('E-mail adresa').fill(email);
-    await field('Lozinka').fill('Lozinka za test 234');
+    await field('Lozinka').fill('Lozinka za test 234!');
     await expect(field('E-mail adresa')).toHaveValue(email);
     const login = page.waitForRequest('**/api/v1/auth/login');
     await button('Prijavi se').click();
@@ -168,13 +176,17 @@ for (const width of [320, 1280]) {
     await button('Izračunaj').click();
     const total = page.getByRole('article').locator('header strong');
     const expected = (cents: number) => ((cents + tollCents) / 100).toFixed(2).replace('.', ',');
-    await expect(total).toContainText(expected(8840));
+    await expect(total).toHaveText(expected(8840) + ' €');
+    await expect(page.getByText(/Skupina I .*osobni auto/)).toBeVisible();
+    await expect(page.getByText('16,00 €', { exact: true })).toBeVisible();
     await fits();
     await button('Spremi plan').click();
     await expect(page.getByText('Plan je spremljen.')).toBeVisible();
     await page.reload();
     await button('Izlet u Split').click();
-    await expect(total).toContainText(expected(8840));
+    await expect(total).toHaveText(expected(8840) + ' €');
+    await expect(page.getByText(/Skupina I .*osobni auto/)).toBeVisible();
+    await expect(page.getByText('16,00 €', { exact: true })).toBeVisible();
     await fits();
     if (live && process.env['TRIP_SCREENSHOTS']) {
       await page.screenshot({ path: `../docs/faza-62-plan-${width}.png`, fullPage: true });

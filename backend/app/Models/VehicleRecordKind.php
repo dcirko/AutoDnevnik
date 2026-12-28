@@ -10,7 +10,13 @@ enum VehicleRecordKind: string
     case Energy = 'energy';
     case Expenses = 'expenses';
 
-    public const EXPENSE_CATEGORIES = ['registration', 'insurance', 'parking', 'toll', 'equipment', 'other'];
+    public const FUEL_GRADES = [
+        'petrol' => ['eurosuper_95', 'eurosuper_95_premium', 'eurosuper_98', 'eurosuper_100', 'lpg'],
+        'diesel' => ['eurodiesel', 'eurodiesel_premium', 'eurodiesel_arctic', 'blue_diesel', 'hvo100'],
+        'electricity' => [],
+    ];
+
+    public const EXPENSE_CATEGORIES = ['registration', 'insurance', 'parking', 'toll', 'equipment', 'adblue', 'other'];
 
     public function table(): string
     {
@@ -25,7 +31,7 @@ enum VehicleRecordKind: string
     {
         return ['id', 'occurred_on', 'odometer_km', 'amount_eur', ...match ($this) {
             self::Services => ['description', 'workshop'],
-            self::Energy => ['energy_type', 'quantity', 'is_full_tank', 'note'],
+            self::Energy => ['energy_type', 'fuel_grade', 'quantity', 'is_full_tank', 'note'],
             self::Expenses => ['category', 'description'],
         }];
     }

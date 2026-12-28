@@ -19,6 +19,21 @@ test('posjetitelj dolazi do registracije preko prijave', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Registracija' })).toBeVisible();
 });
 
+for (const width of [320, 1280]) {
+  test(`Prijava je čitljiva pri prelasku mišem na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 401 }));
+    for (const path of ['/', '/prijava']) {
+      await page.goto(path);
+      if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).press('Enter');
+      const login = page.getByRole('navigation').getByRole('link', { name: 'Prijava' });
+      await login.hover();
+      await expect(login).toHaveCSS('color', 'rgb(26, 26, 46)');
+      await expect(login).toHaveCSS('background-color', 'rgb(231, 174, 90)', { timeout: 1000 });
+    }
+  });
+}
+
 for (const role of ['user', 'editor', 'admin'] as const) {
   test(`navigacija za ulogu ${role} prikazuje samo dopuštene radnje`, async ({ page }) => {
     const roles = { user: 'Korisnik', editor: 'Urednik', admin: 'Administrator' };

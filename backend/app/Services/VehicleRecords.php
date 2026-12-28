@@ -48,7 +48,7 @@ final class VehicleRecords
         return DB::transaction(function () use ($vehicle, $kind, $attributes): array {
             $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
             if ($kind === VehicleRecordKind::Energy) {
-                $this->validateFullTank($locked, $attributes['is_full_tank'] ?? null);
+                $this->validateEnergy($locked, $attributes);
                 $attributes['energy_type'] = $locked->energy_type;
             }
             $id = $this->forVehicle($locked, $kind)->insertGetId($attributes + ['vehicle_id' => $locked->id]);
@@ -63,7 +63,7 @@ final class VehicleRecords
             $locked = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->id);
             $current = $this->find($locked, $kind, $record);
             if ($kind === VehicleRecordKind::Energy) {
-                $this->validateFullTank($locked, array_replace($current, $attributes)['is_full_tank']);
+                $this->validateEnergy($locked, array_replace($current, $attributes));
             }
             if ($attributes !== []) {
                 $this->forVehicle($locked, $kind)->where('id', (int) $record)->update($attributes);
@@ -126,13 +126,19 @@ final class VehicleRecords
 
     private function consumption(Builder $energy): ?float
     {
-        $entries = $energy->select('odometer_km', 'quantity', 'is_full_tank')
+        $entries = $energy->select('odometer_km', 'quantity', 'is_full_tank', 'fuel_grade')
             ->orderBy('occurred_on')->orderBy('odometer_km')->orderBy('id')->cursor();
         $start = null;
         $previous = null;
         $litres = 0.0;
         $average = null;
+        $lpg = null;
         foreach ($entries as $entry) {
+            $usesLpg = $entry->fuel_grade === 'lpg';
+            if ($lpg !== null && $lpg !== $usesLpg) {
+                return null;
+            }
+            $lpg = $usesLpg;
             $km = $entry->odometer_km;
             if ($start === null) {
                 if ($entry->is_full_tank) {
@@ -174,8 +180,14 @@ final class VehicleRecords
         return $record;
     }
 
-    private function validateFullTank(Vehicle $vehicle, ?bool $fullTank): void
+    private function validateEnergy(Vehicle $vehicle, array $entry): void
     {
+        $fullTank = $entry['is_full_tank'] ?? null;
+        if (isset($entry['fuel_grade']) && !in_array($entry['fuel_grade'], VehicleRecordKind::FUEL_GRADES[$vehicle->energy_type], true)) {
+            throw ValidationException::withMessages([
+                'fuel_grade' => ['Odaberi vrstu goriva koja odgovara pogonu vozila.'],
+            ]);
+        }
         $electric = $vehicle->energy_type === 'electricity';
         if ($electric !== ($fullTank === null)) {
             throw ValidationException::withMessages([

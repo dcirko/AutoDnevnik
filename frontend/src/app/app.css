@@ -104,7 +104,7 @@ button:hover,
 nav a:hover {
   background: var(--color-secondary);
 }
-nav .active,
+nav .active:not(.login),
 .compact .in-admin button {
   box-shadow: inset 3px 0 var(--color-accent);
   color: var(--color-accent);
@@ -155,14 +155,13 @@ nav .active,
   background: var(--color-error-surface);
   padding: 0.5rem;
 }
-.login,
-.login.active {
+nav .login {
   color: var(--color-on-accent);
   background: var(--color-accent);
   font-weight: 650;
   justify-content: center;
 }
-.login:hover {
+nav .login:hover {
   background: var(--color-accent-hover);
 }
 .compact {

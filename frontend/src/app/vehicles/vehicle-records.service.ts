@@ -10,8 +10,37 @@ export const expenseCategories = {
   parking: 'Parkiranje',
   toll: 'Cestarina',
   equipment: 'Oprema',
+  adblue: 'AdBlue',
   other: 'Ostalo',
 };
+
+export const fuelGrades = {
+  petrol: {
+    eurosuper_95: 'Eurosuper 95',
+    eurosuper_95_premium: 'Eurosuper 95 Premium',
+    eurosuper_98: 'Eurosuper 98',
+    eurosuper_100: 'Eurosuper 100',
+    lpg: 'LPG (autoplin)',
+  },
+  diesel: {
+    eurodiesel: 'Eurodizel',
+    eurodiesel_premium: 'Eurodizel Premium',
+    eurodiesel_arctic: 'Eurodizel Arktik',
+    blue_diesel: 'Plavi dizel',
+    hvo100: 'HVO100',
+  },
+  electricity: {},
+};
+
+export const gradeLabels = { ...fuelGrades.petrol, ...fuelGrades.diesel };
+export type FuelGrade = keyof typeof gradeLabels;
+
+export interface FuelOffer {
+  station: string;
+  product: string;
+  fuel_grade: FuelGrade;
+  price_eur: string;
+}
 
 export type ExpenseCategory = keyof typeof expenseCategories;
 export type RecordKind = 'services' | 'energy' | 'expenses';
@@ -23,7 +52,12 @@ interface RecordFields {
 }
 
 type ServiceFields = { description: string; workshop: string | null };
-type EnergyFields = { quantity: string; is_full_tank: boolean | null; note: string | null };
+type EnergyFields = {
+  fuel_grade: FuelGrade | null;
+  quantity: string;
+  is_full_tank: boolean | null;
+  note: string | null;
+};
 type ExpenseFields = { description: string; category: ExpenseCategory };
 
 export type VehicleRecordInput = RecordFields &
@@ -96,6 +130,14 @@ export class VehicleRecordsService {
     return this.auth.withCsrf(() =>
       this.http.delete<void>(`/api/v1/vehicles/${id}/reminders/${reminderId}`),
     );
+  }
+
+  fuelPrices(id: number) {
+    return this.http
+      .get<{ data: { updated_at: string; offers: FuelOffer[] } }>(
+        `/api/v1/vehicles/${id}/fuel-prices`,
+      )
+      .pipe(map(({ data }) => data));
   }
 
   summary(id: string) {

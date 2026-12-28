@@ -4,6 +4,14 @@ import { map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import type { Vehicle } from './vehicle.service';
 
+export const tollExamples: Record<string, string> = {
+  IA: 'motocikl',
+  I: 'osobni auto',
+  II: 'auto s prikolicom',
+  III: 'kamion s 2 osovine',
+  IV: 'tegljač s poluprikolicom',
+};
+
 export interface Section {
   entry: string;
   exit: string;

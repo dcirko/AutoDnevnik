@@ -3,7 +3,7 @@ import { expect, Page, test } from '@playwright/test';
 
 async function registerOwner(page: Page) {
   const email = 'session-' + randomUUID() + '@example.test';
-  const password = 'Lozinka za test 123';
+  const password = 'Lozinka za test 123!';
   await page.goto('/registracija');
   await page.getByLabel('Ime', { exact: true }).fill('Testni vlasnik');
   await page.getByLabel('E-mail adresa').fill(email);
@@ -21,7 +21,7 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   browser,
 }) => {
   const { email, password } = await registerOwner(page);
-  const newPassword = 'Nova lozinka za test 456';
+  const newPassword = 'Nova lozinka za test 456!';
   const name = page.getByLabel('Ime', { exact: true });
   const login = async (value: string) => {
     await page.getByLabel('E-mail adresa').fill(email);
@@ -171,7 +171,12 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.getByText('Izvedba vozila', { exact: true }).click();
   await page.getByLabel('Karoserija', { exact: true }).selectOption('other');
   await page.getByLabel('Druga karoserija').fill('Targa');
-  await page.getByLabel('Država proizvodnje').fill('Francuska');
+  await expect(page.getByLabel('Država proizvodnje')).toHaveCount(0);
+  await expect(page.getByText('Država proizvođača: Japan')).toBeVisible();
+  await page.getByLabel('Marka').fill('Opel');
+  await expect(page.getByText(/Provjeri marku.*Toyota/)).toBeVisible();
+  await page.getByLabel('Marka').fill('Toyota');
+  await expect(page.getByText(/Provjeri marku/)).toHaveCount(0);
   await page.getByText('Motor i prijenos', { exact: true }).click();
   await page.getByLabel('Snaga (KS)').fill('150');
   await expect(page.getByLabel('Snaga (kW)')).toHaveValue('110.32');
@@ -190,10 +195,11 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   );
   await page.reload();
   await expect(page.getByText('Targa')).toBeVisible();
-  await expect(page.getByText('Francuska')).toBeVisible();
+
   await expect(page.getByText('Euro 6d-TEMP')).toBeVisible();
   await identity.click();
   await expect(page.getByText('JTDBR32E720123456')).toBeVisible();
+  await expect(page.getByText('Japan')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.setViewportSize({ width: 1280, height: 900 });
   const vehicleUrl = new URL(page.url()).pathname;
@@ -210,6 +216,46 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Preimenovano vozilo' })).toBeVisible();
   await expect(page.getByText('Limuzina')).toBeVisible();
   await expect(page.getByText('81 kW / 110 KS')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Evidencije vozila' }).click();
+  await page.getByRole('button', { name: 'Točenja goriva' }).click();
+  await page.getByRole('button', { name: 'Dodaj zapis' }).click();
+  const livePrices = process.env['TEST_FUEL'] === '1';
+  if (!livePrices) await page.getByLabel('Datum').fill('2025-01-02');
+  await page.getByLabel('Kilometraža (km)').fill('2500');
+  await page.getByLabel('Vrsta goriva').selectOption('eurosuper_95');
+  const price = page.getByLabel('Cijena (€/l)');
+  if (livePrices) {
+    await page.getByLabel('Pronađi postaju').fill('Zagreb', { timeout: 15000 });
+    await page.getByLabel('Postaja i proizvod').selectOption({ index: 1 });
+    await expect(page.getByLabel('Postaja i proizvod').locator('option:checked')).toContainText(
+      /· Zagreb ·/i,
+    );
+    await expect(price).toHaveValue(/^\d+,\d{3}$/);
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(
+        page.getByRole('button', { name: width === 320 ? 'Otvori izbornik' : 'Suzi izbornik' }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath('fuel-' + width + '.png'),
+        fullPage: true,
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  } else {
+    await price.fill('1,50');
+  }
+  await page.getByLabel('Količina (l)').fill('20');
+  const paid = await page.getByLabel('Iznos (EUR)').inputValue();
+  if (!livePrices) expect(paid).toBe('30,00');
+  await page.getByRole('button', { name: 'Spremi zapis' }).click();
+  await expect(page.getByRole('heading', { name: /Eurosuper 95 · 20 l/ })).toBeVisible();
+  await expect(page.locator('.record-amount')).toHaveText(paid + ' €');
+  await page.getByRole('button', { name: 'Uredi zapis' }).click();
+  await expect(page.getByLabel('Vrsta goriva')).toHaveValue('eurosuper_95');
+  await page.getByRole('button', { name: 'Odustani' }).click();
+  await page.getByRole('link', { name: 'Natrag na vozilo' }).click();
   await page.getByRole('link', { name: 'Sva moja vozila' }).click();
   await expect(page.getByText('Toyota Yaris · 2020')).toBeVisible();
   await page.getByRole('link', { name: 'Preimenovano vozilo' }).click();

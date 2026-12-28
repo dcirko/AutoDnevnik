@@ -22,7 +22,11 @@ final class RegistrationRequest extends FormRequest
 
     public static function newPasswordRules(): array
     {
-        return ['bail', 'required', 'string', 'min:12', new PasswordBytes(), 'confirmed'];
+        return [
+            'bail', 'required', 'string', 'min:12', new PasswordBytes(),
+            'regex:/^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*\p{Nd})(?=.*[\p{P}\p{S}])/su',
+            'confirmed',
+        ];
     }
 
     public function messages(): array
@@ -44,6 +48,7 @@ final class RegistrationRequest extends FormRequest
             'password.required' => 'Unesi lozinku.',
             'password.string' => 'Lozinka mora biti tekst.',
             'password.min' => 'Lozinka mora imati najmanje 12 znakova.',
+            'password.regex' => 'Dodaj veliko i malo slovo, znamenku i poseban znak.',
             'password.confirmed' => 'Lozinka i potvrda moraju se podudarati.',
         ];
     }

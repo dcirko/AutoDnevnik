@@ -1,0 +1,63 @@
+@let state = catalog();
+@switch (state.status) {
+  @case ('loading') {
+    <p role="status">Učitavanje cijena goriva…</p>
+  }
+  @case ('error') {
+    <div class="vehicle-notice warning" role="status">
+      Cjenik nije dostupan. Upiši cijenu s računa.
+      <button class="vehicle-action" type="button" (click)="revision.set(revision() + 1)">
+        Ponovi dohvat
+      </button>
+    </div>
+  }
+  @case ('ready') {
+    @if (offers().length) {
+      <div class="vehicle-fields">
+        <div>
+          <label for="station-search">Pronađi postaju</label>
+          <input
+            #searchBox
+            id="station-search"
+            type="search"
+            [value]="query()"
+            placeholder="Mjesto, tvrtka ili adresa"
+            (input)="search(searchBox.value)"
+          />
+        </div>
+        <div>
+          <label for="station-product">Postaja i proizvod</label>
+          <select
+            #station
+            id="station-product"
+            [value]="selectedIndex()"
+            (change)="choose.emit(matches()[station.selectedIndex - 1] ?? null)"
+          >
+            <option value="-1">Ručni unos cijene</option>
+            @for (offer of matches(); track offer) {
+              <option [value]="$index">
+                {{ offer.price_eur | number: '1.2-3' }} €/l · {{ offer.station }} ·
+                {{ offer.product }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (!matches().length) {
+        <p role="status">Nema rezultata za upisani pojam.</p>
+      }
+      @if (selected(); as offer) {
+        <p>{{ offer.station }} · {{ offer.product }}</p>
+      }
+      <small class="vehicle-muted"
+        >Ministarstvo gospodarstva ·
+        <a href="https://www.mzoe-gor.hr/" target="_blank" rel="noopener">Min2Go</a> ·
+        {{ state.value.updated_at | date: 'dd.MM.yyyy. HH:mm' }}. Provjeri cijenu na računu.</small
+      >
+    } @else {
+      <p class="vehicle-muted" role="status">
+        Nema današnje cijene za ovu vrstu goriva. Upiši cijenu s računa.
+      </p>
+    }
+  }
+}

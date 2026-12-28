@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\VehicleRecordRequest;
 use App\Models\Vehicle;
 use App\Models\VehicleRecordKind;
+use App\Services\FuelPrices;
 use App\Services\Reminders;
 use App\Services\VehicleRecords;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +65,11 @@ final class VehicleRecordsController
         $dashboard['reminders'] = $reminders->forDashboard($vehicle, $dashboard['current_odometer_km']);
 
         return response()->json(['data' => $dashboard], 200, self::HEADERS);
+    }
+
+    public function fuelPrices(Vehicle $vehicle, FuelPrices $prices): JsonResponse
+    {
+        return response()->json(['data' => $prices->forEnergy($vehicle->energy_type)], 200, self::HEADERS);
     }
 
     public function summary(Vehicle $vehicle): JsonResponse

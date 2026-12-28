@@ -46,8 +46,8 @@ test('registracija prikazuje potvrdu nakon uspješnog upisa', async ({ page }) =
   await page.goto('/registracija');
   await page.getByLabel('Ime', { exact: true }).fill('Testni vlasnik');
   await page.getByLabel('E-mail adresa').fill('vlasnik@example.test');
-  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 123');
-  await page.getByLabel('Potvrdi lozinku').fill('Lozinka za test 123');
+  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 123!');
+  await page.getByLabel('Potvrdi lozinku').fill('Lozinka za test 123!');
   await page.getByRole('button', { name: 'Izradi račun' }).click();
   await expect(page.getByRole('status')).toHaveText('Račun je uspješno stvoren.');
   await expect(page.getByRole('link', { name: 'Prijavi se', exact: true })).toHaveAttribute(

@@ -13,8 +13,8 @@
   <p class="vehicle-muted">
     {{ energyLabels[result.energy_type] }} · {{ plan.consumption | number: '1.0-3' }}
     {{ plan.unit }}/100 km · {{ plan.unit_price_eur | number: '1.2-3' }} €/{{ plan.unit }}
-    @if (result.source) {
-      · Skupina {{ plan.category }}
+    @if (plan.category) {
+      · Skupina {{ plan.category }} ({{ tollExamples[plan.category] }})
     }
   </p>
   <div class="vehicle-grid">
@@ -77,7 +77,7 @@
     @for (item of plan.extras; track $index) {
       <div>
         <dt>{{ item.description }}</dt>
-        <dd>{{ item.amount_eur | number: '1.2-2' }} €</dd>
+        <dd>{{ item.amount_eur | euro }}</dd>
       </div>
     }
   </dl>

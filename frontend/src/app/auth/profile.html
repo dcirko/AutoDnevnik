@@ -90,7 +90,10 @@
             [attr.aria-invalid]="passwordError?.fields?.['password'] ? 'true' : null"
             aria-describedby="new-password-hint new-password-error"
           />
-          <span id="new-password-hint" class="hint">Najmanje 12 znakova.</span>
+          <span id="new-password-hint" class="hint"
+            >Najmanje 12 znakova, uključujući veliko i malo slovo, znamenku i poseban znak (npr. !
+            ili #).</span
+          >
           <span id="new-password-error" class="error">{{
             passwordError?.fields?.['password']
           }}</span>

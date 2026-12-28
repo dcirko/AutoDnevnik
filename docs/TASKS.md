@@ -598,14 +598,20 @@ Stanje 15. prosinca 2026. [Rezultati provjere 7.2](#72-sigurnosna-provjera) osta
 
 **Ovisnosti prije javne objave**
 
-- [ ] **PHP paketi.** Prvo provjeriti primjenjivost nalaza visoke ozbiljnosti za `laravel/framework` 13.38.0 (`CVE-2026-142610`) i `symfony/http-kernel` 8.1.9 (`CVE-2026-133743`). Od 51 obavijesti na ta se dva paketa odnosi 28 odnosno 2. Ostale se odnose na `guzzlehttp/guzzle` (5), `symfony/http-foundation` (5), `league/commonmark` (3), `symfony/routing` (3), `nesbot/carbon` (2), `symfony/mailer` (2) i `symfony/mime` (1).
-- [ ] **Razvojni paketi frontenda.** Prvo pregledati `vite` 8.3.0 (`GHSA-587h-7wmj-h5pm`, visoka ozbiljnost), zatim `css-what` 8.0.0 i `@angular/build` 22.2.4. Provjera produkcijskih npm paketa bila je bez nalaza.
-- [ ] **Ponovna provjera ovisnosti.** Nakon nadogradnji ponoviti obje varijante provjera za Composer i npm iz 7.2 te [testove aplikacije](../README.md#development-checks). Za svaku preostalu obavijest zabilježiti odnosi li se na AutoDnevnik i što još treba poduzeti. Dok relevantne provjere ne prođu, 7.2 ostaje otvorena.
+Ponovljena provjera 28. prosinca 2026.
+
+- [x] **PHP paketi.** Nakon nadogradnje na `laravel/framework` 13.49.0 i `symfony/http-kernel` 8.1.15 obje provjere `composer audit --locked` sa i bez razvojnih ovisnosti prošle su bez nalaza.
+- [ ] **Razvojni paketi frontenda.** Produkcijska provjera `npm audit --omit=dev` prošla je bez nalaza. Potpuna provjera prijavljuje tri nalaza, jedan kritičan i dva srednja. Obuhvaćeni su `vite` 8.3.0, `semver` 7.8.5 i `@angular/build` 22.2.4. Probni `npm audit fix --dry-run` nije ponudio izmjenu. Provjeriti kompatibilne nadogradnje razvojnog poslužitelja i njegovih ovisnosti te ponoviti provjere iz 7.2.
+
+**Evidencija goriva i provjere obrazaca**
+
+- [x] Uvesti odabir goriva, cijene hrvatskih postaja i ručni izračun. Provjeriti stvaran dohvat, nedostupan cjenik, izračun u oba smjera te spremanje i uređivanje zapisa. [Odluka D-038](DECISIONS.md#d-038--vrsta-goriva-cijena-po-postaji-i-podaci-proizvođača)
+- [x] Provjeriti kontrast prijave na početnoj i aktivnoj stranici, državu proizvođača i upozorenje o marki prema VIN-u, primjere skupina vozila u planeru i pravila novih lozinki. Provjereno na 320 i 1280 px.
 
 **Prijava, sesije i okruženje**
 
 - [ ] **Povremeno prazan e-mail pri prijavi.** U [testu planera](../frontend/tests/trip-planner.spec.ts) na 320 px prijava je vratila `422`. Ponoviti prijelaz s registracije na prijavu ručno i u paralelnim testovima na 320 i 1280 px. Usporediti stanje polja prije slanja s poslanim zahtjevom i utvrditi uzrok. Zasebno zabilježeni `429` označava dosegnuto ograničenje prijava.
-- [ ] **Odluka o drugim sesijama nakon promjene lozinke.** Obje prijave istog računa zadržale su pristup profilu, što odgovara [postojećem pravilu](ARCHITECTURE.md#korisnička-sesija-i-profil). Odlučiti treba li odjaviti ostale uređaje. Odabrano ponašanje provjeriti s dvije neovisne sesije.
+- [x] **Druge sesije nakon promjene lozinke.** Provjereno na dvije neovisne sesije 28. prosinca 2026. Pogrešna trenutačna lozinka ostavlja obje aktivnima. Nakon uspješne promjene trenutačna sesija dobiva `200`, druga `401`. [Pravila sesije](ARCHITECTURE.md#korisnička-sesija-i-profil)
 - [ ] **HTTPS ako se aplikacija javno postavi.** Na stvarnoj instalaciji provjeriti HTTPS i oznaku `Secure` na oba kolačića te `HttpOnly` i `SameSite=Lax` na sesijskom kolačiću. Dosad je HTTPS provjeren simuliranim zahtjevom.
 - [x] **Pohrana testnog Apachea.** Dio sesija i predmemorije zapisivao se u zadani lokalni direktorij. Nakon izričitog postavljanja `LARAVEL_STORAGE_PATH` svih šest probnih sesija završilo je u izdvojenoj pohrani. Upute za ponavljanje dodane su u [README](../README.md#development-checks).
 

@@ -53,13 +53,23 @@ final class RegistrationTest extends TestCase
         $this->assertSame(1, DB::table('users')->where('email', $account['email'])->count());
     }
 
+    public function testRegistrationRequiresMixedCaseNumberAndSymbol(): void
+    {
+        foreach (['kratKa1!', 'malaslova123!', 'VELIKASLOVA123!', 'NemaZnamenke!', 'Bez simbola 123'] as $password) {
+            $input = [...$this->accountDetails(), 'password' => $password, 'password_confirmation' => $password];
+            $this->postJson('/api/v1/auth/register', $input)->assertUnprocessable()
+                ->assertJsonValidationErrors('password', 'error.fields');
+            $this->assertDatabaseMissing('users', ['email' => $input['email']]);
+        }
+    }
+
     private function accountDetails(): array
     {
         return [
             'name' => 'Testni korisnik',
             'email' => 'registration-' . Str::uuid() . '@example.test',
-            'password' => 'Sigurna testna lozinka',
-            'password_confirmation' => 'Sigurna testna lozinka',
+            'password' => 'Šifra za test 1!',
+            'password_confirmation' => 'Šifra za test 1!',
         ];
     }
 }

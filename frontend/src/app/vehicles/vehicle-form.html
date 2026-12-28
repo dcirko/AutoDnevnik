@@ -41,11 +41,6 @@
             Spremanjem električnog pogona uklonit će se obujam motora i emisijski standard.
           </p>
         }
-        <datalist id="vehicle-countries">
-          @for (country of countries; track country.code) {
-            <option [value]="country.name"></option>
-          }
-        </datalist>
         @for (group of groups; track group.title; let basic = $first) {
           <ng-template #fields>
             <fieldset class="vehicle-fields" [attr.aria-label]="group.title" [disabled]="pending()">
@@ -98,12 +93,24 @@
                         [formControlName]="field.key"
                         [required]="required"
                         [attr.maxlength]="field.length ?? null"
-                        [attr.list]="
-                          field.key === 'production_country' ? 'vehicle-countries' : null
-                        "
                         [attr.aria-invalid]="message ? 'true' : null"
                         [attr.aria-describedby]="message ? fieldId + '-error' : null"
                       />
+                    }
+                    @if (field.key === 'vin') {
+                      <div aria-live="polite">
+                        @if (vinManufacturer(values().vin, values().make); as maker) {
+                          <span>Država proizvođača: {{ maker.country }}</span>
+                          @if (maker.mismatch) {
+                            <p class="vehicle-notice warning">
+                              Provjeri marku. Oznaka {{ maker.code }} obično označava
+                              {{ maker.make }}.
+                            </p>
+                          }
+                        } @else if (values().vin?.trim()?.length === 17) {
+                          <span>Država proizvođača nije prepoznata.</span>
+                        }
+                      </div>
                     }
                     @if (message) {
                       <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>

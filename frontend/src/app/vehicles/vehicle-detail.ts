@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, finalize, startWith, Subject, switchMap } from 'rxjs';
 import {
   bodyTypes,
-  countries,
+  vinManufacturer,
   driveTypes,
   emissionStandards,
   horsepower,
@@ -42,6 +42,7 @@ export class VehicleDetail {
     { requireSync: true },
   );
 
+  protected readonly vinManufacturer = vinManufacturer;
   protected readonly horsepower = horsepower;
 
   protected technicalDetails(vehicle: Vehicle) {
@@ -51,10 +52,6 @@ export class VehicleDetail {
       [
         'Karoserija',
         body_type === 'other' ? vehicle.body_type_other : body_type && bodyTypes[body_type],
-      ],
-      [
-        'Država proizvodnje',
-        countries.find((country) => country.code === vehicle.production_country)?.name,
       ],
       ['Oznaka motora', vehicle.engine_code],
       [

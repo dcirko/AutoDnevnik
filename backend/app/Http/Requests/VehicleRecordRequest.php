@@ -42,6 +42,7 @@ final class VehicleRecordRequest extends FormRequest
                 VehicleRecordKind::Energy => [
                     'odometer_km' => [...$presence, ...$odometer],
                     'quantity' => ['bail', ...$presence, 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,3})?\z/', 'numeric', 'min:0.001'],
+                    'fuel_grade' => ['nullable', 'string'],
                     'is_full_tank' => ['nullable', 'boolean:strict'],
                     'note' => ['nullable', 'string', 'max:500'],
                 ],

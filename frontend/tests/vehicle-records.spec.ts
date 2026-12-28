@@ -8,13 +8,13 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.goto('/registracija');
   await page.getByLabel('Ime', { exact: true }).fill('Testni vlasnik evidencije');
   await page.getByLabel('E-mail adresa').fill(email);
-  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 234');
-  await page.getByLabel('Potvrdi lozinku').fill('Lozinka za test 234');
+  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 234!');
+  await page.getByLabel('Potvrdi lozinku').fill('Lozinka za test 234!');
   await page.getByRole('button', { name: 'Izradi račun' }).click();
   await expect(page.getByText('Račun je uspješno stvoren.')).toBeVisible();
   await page.goto('/prijava');
   await page.getByLabel('E-mail adresa').fill(email);
-  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 234');
+  await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 234!');
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
 
@@ -298,3 +298,81 @@ test('pregled razlikuje potrošnju od nedovoljno podataka i omogućuje ponovni d
   await expect(page.getByText(/Nema dovoljno podataka/)).toBeVisible();
   await expect(page.getByText(/l\/100 km/)).toHaveCount(0);
 });
+
+for (const width of [320, 1280]) {
+  test(`cijena na postaji i ručni izračun na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const base = '**/api/v1/vehicles/9';
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({ json: { data: { id: 5, role: 'user', name: 'Ana' } } }),
+    );
+    await page.route(base, (route) =>
+      route.fulfill({ json: { data: { id: 9, energy_type: 'petrol', name: 'Auto' } } }),
+    );
+    await page.route(base + '/records-summary', (route) =>
+      route.fulfill({ json: { data: { current_odometer_km: 0, total_cost_eur: '0.00' } } }),
+    );
+    await page.route(base + '/records/*?*', (route) =>
+      route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }),
+    );
+    await page.route(base + '/fuel-prices', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            updated_at: new Date().toISOString(),
+            offers: [
+              {
+                station: 'Omiš · Postaja · Splitska 1',
+                product: 'Super 95',
+                fuel_grade: 'eurosuper_95',
+                price_eur: '1.600',
+              },
+              {
+                station: 'Split · Test · Ulica 1',
+                product: 'Super 95',
+                fuel_grade: 'eurosuper_95',
+                price_eur: '1.500',
+              },
+            ],
+          },
+        },
+      }),
+    );
+    await page.route(base + '/fuel-prices', (route) => route.fulfill({ status: 503 }), {
+      times: 1,
+    });
+    await page.goto('/vozila/9/evidencije');
+    await page.getByRole('button', { name: 'Točenja goriva' }).click();
+    await page.getByRole('button', { name: 'Dodaj zapis' }).click();
+    const grade = page.getByLabel('Vrsta goriva');
+    await grade.selectOption('eurosuper_95', { timeout: 3000 });
+    await expect(grade.locator('option[value="eurodiesel"]')).toHaveCount(0);
+    const price = page.getByLabel('Cijena (€/l)');
+    const amount = page.getByLabel('Iznos (EUR)');
+    const quantity = page.getByLabel('Količina (l)');
+    await expect(page.getByText(/Cjenik nije dostupan/)).toBeVisible();
+    await price.fill('1,505');
+    await quantity.fill('1');
+    await expect(amount).toHaveValue('1,51');
+    await amount.fill('30.10');
+    await expect(quantity).toHaveValue('20,000');
+    await page.getByRole('button', { name: 'Ponovi dohvat' }).click();
+    await page.getByLabel('Pronađi postaju').fill('split');
+    await page.getByLabel('Postaja i proizvod').selectOption({ index: 1 });
+    await expect(price).toHaveValue('1,500');
+    await expect(quantity).toHaveValue('20,067');
+    await quantity.fill('12.5');
+    await expect(amount).toHaveValue('18,75');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.getByLabel('Datum').fill('2025-01-02');
+    await expect(price).toHaveValue('');
+    await expect(amount).toHaveValue('');
+    await expect(page.getByLabel('Postaja i proizvod')).toHaveCount(0);
+    await amount.fill('25');
+    await expect(price).toHaveValue('2,000');
+    await price.fill('0');
+    await expect(page.getByText(/Unesi pozitivnu cijenu/)).toBeVisible();
+    await price.fill('2');
+    await expect(page.getByText(/Unesi pozitivnu cijenu/)).toHaveCount(0);
+  });
+}

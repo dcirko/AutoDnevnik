@@ -38,7 +38,10 @@ export interface Vehicle {
   drive_type: keyof typeof driveTypes | null;
 }
 
-export type VehicleInput = Omit<Vehicle, 'id' | 'initial_odometer_km' | 'energy_type'> & {
+export type VehicleInput = Omit<
+  Vehicle,
+  'id' | 'production_country' | 'initial_odometer_km' | 'energy_type'
+> & {
   energy_type: Vehicle['energy_type'] | '';
   initial_odometer_km: number | null;
 };

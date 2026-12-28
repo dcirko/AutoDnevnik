@@ -14,6 +14,10 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, finalize, map, switchMap } from 'rxjs';
 import {
+  FuelGrade,
+  FuelOffer,
+  fuelGrades,
+  gradeLabels,
   ExpenseCategory,
   expenseCategories,
   RecordKind,
@@ -21,6 +25,8 @@ import {
   VehicleRecordInput,
   VehicleRecordsService,
 } from './vehicle-records.service';
+import { FuelStations } from './fuel-stations';
+import { fuelAmount, fuelQuantity, unitPrice, validPrice, zagrebDate } from './fuel-price';
 import { EuroPipe } from './euro.pipe';
 import { Vehicle, vehicleError, VehicleService, vehicleState } from './vehicle.service';
 import { FocusFormError } from '../focus-form-error';
@@ -28,6 +34,7 @@ import { FocusFormError } from '../focus-form-error';
 @Component({
   imports: [
     EuroPipe,
+    FuelStations,
     DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
@@ -84,6 +91,18 @@ export class VehicleRecords {
   protected readonly formError = signal<ReturnType<typeof vehicleError> | null>(null);
   protected readonly deletionError = signal<ReturnType<typeof vehicleError> | null>(null);
   protected readonly deleteTarget = signal<VehicleRecord | null>(null);
+  protected readonly gradeLabels = gradeLabels;
+  protected readonly gradeOptions = {
+    petrol: Object.entries(fuelGrades.petrol),
+    diesel: Object.entries(fuelGrades.diesel),
+    electricity: [],
+  };
+  protected readonly today = zagrebDate;
+  protected readonly unitPrice = unitPrice;
+  protected readonly offer = signal<FuelOffer | null>(null);
+  protected readonly invalidPrice = signal(false);
+  private fixedPrice = false;
+  private lastInput: 'quantity' | 'amount_eur' = 'quantity';
   protected readonly categoryLabels = expenseCategories;
   protected readonly categories = Object.entries(expenseCategories);
   protected readonly form = new FormGroup({
@@ -92,11 +111,66 @@ export class VehicleRecords {
     amount_eur: new FormControl('', { nonNullable: true }),
     description: new FormControl('', { nonNullable: true }),
     workshop: new FormControl('', { nonNullable: true }),
+    fuel_grade: new FormControl<FuelGrade | null>(null),
+    price: new FormControl('', { nonNullable: true }),
     quantity: new FormControl('', { nonNullable: true }),
     is_full_tank: new FormControl(false, { nonNullable: true }),
     note: new FormControl('', { nonNullable: true }),
     category: new FormControl<ExpenseCategory | ''>('', { nonNullable: true }),
   });
+
+  constructor() {
+    const fields = this.form.controls;
+    for (const key of ['quantity', 'amount_eur'] as const) {
+      fields[key].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        if (this.selection().kind !== 'energy') return;
+        this.lastInput = key;
+        this.calculate();
+      });
+    }
+    fields.price.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      this.offer.set(null);
+      this.setPrice(value);
+    });
+    fields.fuel_grade.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.selectOffer(null));
+    fields.occurred_on.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.offer()) this.selectOffer(null);
+    });
+  }
+
+  protected selectOffer(offer: FuelOffer | null) {
+    this.offer.set(offer);
+    const price = offer?.price_eur.replace('.', ',') ?? '';
+    this.form.controls.price.setValue(price, { emitEvent: false });
+    this.setPrice(price);
+  }
+
+  private setPrice(price: string) {
+    const fields = this.form.controls;
+    this.invalidPrice.set(!!price && !validPrice(price));
+    if (!price && this.fixedPrice) {
+      const calculated = this.lastInput === 'quantity' ? fields.amount_eur : fields.quantity;
+      calculated.setValue('', { emitEvent: false });
+    }
+    this.fixedPrice = !!price;
+    if (!price) return;
+    if (!fields.quantity.value) this.lastInput = 'amount_eur';
+    if (!fields.amount_eur.value) this.lastInput = 'quantity';
+    this.calculate();
+  }
+
+  private calculate() {
+    const { amount_eur, quantity, price } = this.form.controls;
+    if (!this.fixedPrice) {
+      price.setValue(unitPrice(amount_eur.value, quantity.value), { emitEvent: false });
+    } else if (this.lastInput === 'quantity') {
+      amount_eur.setValue(fuelAmount(quantity.value, price.value), { emitEvent: false });
+    } else {
+      quantity.setValue(fuelQuantity(amount_eur.value, price.value), { emitEvent: false });
+    }
+  }
 
   protected choose(kind: RecordKind): void {
     if (kind === this.selection().kind) return;
@@ -121,12 +195,21 @@ export class VehicleRecords {
   protected edit(vehicle: Vehicle, record?: VehicleRecord): void {
     this.message.set('');
     this.formError.set(null);
-    this.form.reset({
-      ...record,
-      workshop: record && 'workshop' in record ? (record.workshop ?? '') : '',
-      note: record && 'note' in record ? (record.note ?? '') : '',
-      is_full_tank: record && 'is_full_tank' in record ? (record.is_full_tank ?? false) : false,
-    });
+    this.offer.set(null);
+    this.fixedPrice = false;
+    this.invalidPrice.set(false);
+    this.lastInput = 'quantity';
+    this.form.reset(
+      {
+        occurred_on: this.selection().kind === 'energy' ? zagrebDate() : '',
+        price: record && 'quantity' in record ? unitPrice(record.amount_eur, record.quantity) : '',
+        ...record,
+        workshop: record && 'workshop' in record ? (record.workshop ?? '') : '',
+        note: record && 'note' in record ? (record.note ?? '') : '',
+        is_full_tank: record && 'is_full_tank' in record ? (record.is_full_tank ?? false) : false,
+      },
+      { emitEvent: false },
+    );
     this.editor.set({ vehicleId: vehicle.id, record: record?.id ?? null });
     afterNextRender(() => this.dateField()?.nativeElement.focus(), { injector: this.injector });
   }
@@ -138,7 +221,7 @@ export class VehicleRecords {
 
   protected save(vehicle: Vehicle): void {
     const editor = this.editor();
-    if (editor?.vehicleId !== vehicle.id || this.saving()) return;
+    if (editor?.vehicleId !== vehicle.id || this.saving() || this.invalidPrice()) return;
 
     const kind = this.selection().kind;
     this.saving.set(true);
@@ -222,6 +305,7 @@ export class VehicleRecords {
       case 'energy':
         return {
           ...common,
+          fuel_grade: electric ? null : values.fuel_grade,
           quantity: values.quantity.trim().replace(',', '.'),
           is_full_tank: electric ? null : values.is_full_tank,
           note: values.note.trim() || null,

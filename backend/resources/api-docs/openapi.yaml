@@ -433,6 +433,46 @@ paths:
         '404': { $ref: '#/components/responses/RecordNotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/fuel-prices:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+    get:
+      tags: [Vozila]
+      summary: Dohvati aktualne cijene goriva po hrvatskim postajama
+      description: Samo prijavljeni vlasnik. Cijene po litri za pogon vozila, bez povijesti i popusta.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Ponude iz cjenika Ministarstva gospodarstva
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [updated_at, offers]
+                    properties:
+                      updated_at: { type: string, format: date-time }
+                      offers:
+                        type: array
+                        items:
+                          type: object
+                          required: [station, product, fuel_grade, price_eur]
+                          properties:
+                            station: { type: string }
+                            product: { type: string }
+                            fuel_grade: { $ref: '#/components/schemas/FuelGrade' }
+                            price_eur: { type: string, pattern: '^[0-9]+[.][0-9]{3}$' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '503':
+          description: Cjenik nije dostupan. Unesi cijenu ručno.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
   /api/v1/vehicles/{vehicle}/tolls:
     parameters:
       - $ref: '#/components/parameters/RecordVehicle'
@@ -920,7 +960,7 @@ paths:
                   type: string
                   format: password
                   minLength: 12
-                  description: Najviše 72 bajta, bez nul-znaka.
+                  description: Veliko i malo slovo, znamenka i poseban znak. Najviše 72 bajta, bez nul-znaka.
                 password_confirmation:
                   type: string
                   format: password
@@ -928,8 +968,8 @@ paths:
             example:
               name: Swagger test
               email: swagger-test@example.test
-              password: SamoZaLokalniTest123
-              password_confirmation: SamoZaLokalniTest123
+              password: SamoZaLokalniTest123!
+              password_confirmation: SamoZaLokalniTest123!
       responses:
         '201':
           description: Račun je stvoren.
@@ -1463,6 +1503,11 @@ components:
             odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
             description: { type: string, minLength: 1, maxLength: 16000 }
             workshop: { type: string, nullable: true, maxLength: 150 }
+    FuelGrade:
+      type: string
+      nullable: true
+      enum: [eurosuper_95, eurosuper_95_premium, eurosuper_98, eurosuper_100, lpg, eurodiesel, eurodiesel_premium, eurodiesel_arctic, blue_diesel, hvo100, null]
+      description: Opcionalno prema pogonu. LPG uz benzin, HVO100 uz dizel. Za struju samo null.
     EnergyEntryInput:
       allOf:
         - $ref: '#/components/schemas/RecordCommonInput'
@@ -1470,6 +1515,7 @@ components:
           properties:
             odometer_km: { $ref: '#/components/schemas/RecordOdometer' }
             quantity: { type: string, pattern: '^[0-9]{1,9}(\.[0-9]{1,3})?$', description: Pozitivna količina u litrama ili kWh prema pogonu. }
+            fuel_grade: { $ref: '#/components/schemas/FuelGrade' }
             is_full_tank: { type: boolean, nullable: true, description: Obvezno za benzin i dizel. Kod električnog punjenja izostavi ili pošalji null. }
             note: { type: string, nullable: true, maxLength: 500 }
     ExpenseInput:
@@ -1477,7 +1523,7 @@ components:
         - $ref: '#/components/schemas/RecordCommonInput'
         - type: object
           properties:
-            category: { type: string, enum: [registration, insurance, parking, toll, equipment, other] }
+            category: { type: string, enum: [registration, insurance, parking, toll, equipment, adblue, other] }
             description: { type: string, minLength: 1, maxLength: 500 }
             odometer_km: { type: integer, nullable: true, minimum: 0, maximum: 4294967295 }
     VehicleRecord:
@@ -1494,7 +1540,7 @@ components:
             - allOf:
                 - $ref: '#/components/schemas/EnergyEntryInput'
                 - type: object
-                  required: [odometer_km, quantity, is_full_tank, note, energy_type, unit]
+                  required: [odometer_km, quantity, fuel_grade, is_full_tank, note, energy_type, unit]
                   properties:
                     quantity: { type: string, pattern: '^[0-9]{1,9}\.[0-9]{3}$' }
                     energy_type: { type: string, enum: [petrol, diesel, electricity] }
@@ -1633,7 +1679,7 @@ components:
           type: string
           format: password
           minLength: 12
-          description: Najviše 72 bajta, bez nul-znaka.
+          description: Veliko i malo slovo, znamenka i poseban znak. Najviše 72 bajta, bez nul-znaka.
         password_confirmation:
           type: string
           format: password

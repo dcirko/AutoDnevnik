@@ -87,7 +87,7 @@ final class AccountTest extends TestCase
     {
         [$id, $email] = $this->createAccount();
         $this->postJson(self::AUTH . '/login', ['email' => $email, 'password' => self::PASSWORD])->assertOk();
-        $newPassword = ' Nova testna lozinka ';
+        $newPassword = ' Nova testna lozinka 2! ';
         $change = ['password' => $newPassword, 'password_confirmation' => $newPassword];
 
         $this->patchJson(self::AUTH . '/password', $change + ['current_password' => 'pogrešna'])
@@ -96,6 +96,9 @@ final class AccountTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('password', 'error.fields');
         $this->assertTrue(Hash::check(self::PASSWORD, User::findOrFail($id)->getAuthPassword()));
 
+        $this->patchJson(self::AUTH . '/password', [
+            'current_password' => self::PASSWORD, 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
+        ])->assertUnprocessable()->assertJsonValidationErrors('password', 'error.fields');
         $sessionBeforeChange = session()->getId();
         self::assertSame(0, User::findOrFail($id)->session_version);
         $this->patchJson(self::AUTH . '/password', $change + ['current_password' => self::PASSWORD])->assertNoContent();
