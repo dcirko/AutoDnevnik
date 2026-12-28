@@ -18,7 +18,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [ ] Završna dokumentacija.
 - [x] Početni ER dijagram usklađen s primijenjenom shemom; održavati ga uz daljnje promjene.
 - [x] API dokumentacija usklađena s implementiranim endpointima.
-- [ ] Testovi i evidentirani rezultati provjere.
+- [x] Testovi i [evidentirani rezultati funkcionalne provjere](TASKS.md#71-funkcionalno-testiranje).
 
 ## Zahtjevi AutoDnevnika
 - [x] Odabran Angular/TypeScript i izrađen projekt u `frontend/` s registracijom povezanom s Laravel API-jem.
@@ -38,20 +38,23 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Proširiti ručni profil vozila i ukloniti vanjski VIN dohvat prema [dogovoru za 6.1](TASKS.md#612-proširenje-podataka-o-vozilu). VIN ostaje neobavezan, a postojeće vrijednosti sačuvane. Godina proizvodnje, datum prve registracije i modelna godina vode se odvojeno.
 - [x] Omogućiti prijavljenom vlasniku izračun troška putovanja za svoje vozilo uz HAC-ov cjenik. [Planer putovanja](TASKS.md#podfaza-62--planer-putovanja-i-cestarine)
 - [x] Za odlazak i opcionalni povratak zasebno unositi udaljenost i birati naplatne dionice. Predložiti dostupnu potrošnju benzina ili dizela, omogućiti ručni unos potrošnje i tražiti ručnu cijenu energije. Za električni auto potrošnju u kWh/100 km unosi vlasnik.
+- [x] Uz svaki smjer objasniti razliku između duljine puta i stanja brojila. Za udaljenost od 10 000 km ili više u jednom smjeru obrazac prije izračuna traži potvrdu. Promjena udaljenosti poništava potvrdu za taj smjer.
 - [x] Ručno dodane stavke poput vinjete i parkinga pribrojiti jednom za cijeli put. Planer otvoriti iz navigacije i s detalja vozila. Uključiti poveznice za kupnju vinjeta i HAK-ov kalkulator.
 - [x] Omogućiti spremanje, pregled, izmjenu i brisanje privatnih planova. Procjene ne ulaze u evidencije, zbroj stvarnih troškova, kilometražu ni podsjetnike.
 
 ## Sigurnost
-- [ ] Lozinke se pohranjuju kroz PHP password hashing i provjeravaju odgovarajućim funkcijama.
-- [ ] SQL koristi pripremljene upite i vezane parametre.
-- [ ] Korisnički sadržaj sigurno se prikazuje radi zaštite od XSS-a.
-- [ ] Zahtjevi koji mijenjaju stanje zaštićeni su od CSRF-a pri autentifikaciji kolačićem.
-- [ ] Sesije imaju sigurne postavke kolačića i regeneraciju identifikatora nakon prijave.
-- [ ] API na backendu provjerava prijavu, ulogu i vlasništvo nad resursom.
-- [ ] Korisnik ne može čitati ni mijenjati vozila i evidencije drugog korisnika.
+Oznake se odnose na [lokalne provjere 7.2](TASKS.md#72-sigurnosna-provjera). Nalazi o verzijama ovisnosti ostaju otvoreni. Za javnu instalaciju vrijede i [dopune sigurnosti](#dopune-sigurnosti-odjeljak-10).
+
+- [x] Lozinke se pohranjuju kroz PHP password hashing i provjeravaju odgovarajućim funkcijama.
+- [x] SQL koristi pripremljene upite i vezane parametre.
+- [x] Korisnički sadržaj sigurno se prikazuje radi zaštite od XSS-a.
+- [x] Zahtjevi koji mijenjaju stanje zaštićeni su od CSRF-a pri autentifikaciji kolačićem.
+- [x] Sesije imaju sigurne postavke kolačića i regeneraciju identifikatora nakon prijave.
+- [x] API na backendu provjerava prijavu, ulogu i vlasništvo nad resursom.
+- [x] Korisnik ne može čitati ni mijenjati vozila i evidencije drugog korisnika.
 - [x] Javna registracija ne omogućuje dodjelu povlaštene uloge.
-- [ ] Tajne i pristupni podaci nisu u Git repozitoriju ni frontend kodu.
-- [ ] API ne izlaže interne greške, SQL ni osjetljive podatke.
+- [x] Tajne i pristupni podaci nisu u Git repozitoriju ni frontend kodu.
+- [x] API ne izlaže interne greške, SQL ni osjetljive podatke.
 - [x] Prijava ima zaštitu od previše pokušaja.
 - [x] Zaštititi pozive HAC-u od zlouporabe.
 
@@ -76,7 +79,7 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [x] Popis i detalj objavljenih vijesti; kategorije, pretraga naslova/sadržaja i straničenje.
 - [x] Prikaz naslova, sažetka, sadržaja, kategorije, autora, datuma objave i slike ako postoji.
 - [x] Podaci javnih vijesti dolaze iz baze preko API-ja.
-- [x] Profil prijavljenog korisnika.
+- [x] Profil prijavljenog korisnika. Bočni izbornik prikazuje ime, ulogu i odjavu. Uredništvo vide urednik i administrator, a izbornik Admin samo administrator.
 - [ ] Razumljive oznake obrazaca, greške uz polja, poruke uspjeha, prazni rezultati i nedostupan servis.
 
 ### CMS i kategorije (odjeljak 5)
@@ -92,7 +95,7 @@ Sljedeće stavke razrađuju gornji sažeti popis; nisu dodatne opcionalne funkci
 - [x] Promjena vlastite lozinke i upravljanje vlastitim profilom.
 - [x] Urednik može izraditi, urediti, objaviti, povući i obrisati vlastite vijesti te upravljati njihovim slikama. Tuđe su mu nedostupne u uredništvu.
 - [x] Administrator upravlja svim vijestima, kategorijama, korisnicima i ulogama.
-- [x] Administratorski pregled korisnika, promjena uloge i aktivacija/deaktivacija.
+- [x] Administratorski pregled korisnika, promjena uloge i aktivacija/deaktivacija drugih računa. Administrator ne smije sebi promijeniti ulogu ni deaktivirati vlastiti račun.
 - [x] Deaktivacija poništava i već otvorene sesije. Backend provjerava aktivnost i aktualne ovlasti.
 - [x] Backend provjerava pravo pristupa konkretnom zapisu pri zaštićenim radnjama nad vijestima i vozilima.
 - [x] Urednička i administratorska uloga ne daju pristup privatnim vozilima drugih korisnika. Isto pravilo vrijedi za buduće evidencije.
@@ -132,14 +135,14 @@ Nakon uklanjanja [vPIC-a iz faze 6](TASKS.md#provjere-faze-6) planer koristi [HA
 - [ ] Ako se uvede XML obrada, spriječiti vanjske entitete i nedopuštene resurse.
 
 ## Minimalni scenariji provjere (odjeljak 13)
-Za svaki scenarij zapisati očekivani i dobiveni rezultat. Ključne provjere prava pristupa i poslovnih izračuna ciljano automatizirati.
+[Očekivani i dobiveni rezultati za svih devet skupina scenarija](TASKS.md#71-funkcionalno-testiranje) zabilježeni su 15. prosinca 2026. Provjere prava pristupa i poslovnih izračuna uključene su u [testove API-ja](../backend/tests/Feature/).
 
 - [x] Valjana/nevaljana registracija i već registriran e-mail.
 - [x] Ispravna/pogrešna lozinka, odjava, promjena lozinke i deaktivacija otvorene sesije.
-- [ ] Administracija bez prijave, urednik mijenja tuđu vijest, korisnik pokušava promijeniti vlastitu ulogu.
+- [x] Administracija bez prijave, urednik mijenja tuđu vijest, korisnik pokušava promijeniti vlastitu ulogu.
 - [x] Stvaranje, uređivanje, objava, povlačenje i brisanje vijesti.
 - [x] Javni dohvat nacrta, prazna pretraga i nepostojeći zapis.
-- [ ] Nevaljan API unos, zahtjev bez ovlasti i valjan/nevaljan JSON Schema primjer.
+- [x] Nevaljan API unos, zahtjev bez ovlasti i valjan/nevaljan JSON Schema primjer.
 - [x] Vanjski API: uspjeh, nedostupnost i neočekivan odgovor.
 - [x] Nedopušten prijenos slike i mobilni prikaz uredništva.
 - [x] Pristup vozilu/evidencijama drugog korisnika, brisanje povezanih zapisa i izračuni troškova/potrošnje.

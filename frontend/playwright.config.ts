@@ -13,11 +13,22 @@ export default defineConfig({
     reuseExistingServer: !process.env['CI'],
   },
   projects: [
-    { name: 'registration', testMatch: 'registration.spec.ts' },
+    { name: 'registration', testMatch: ['registration.spec.ts', 'navigation.spec.ts'] },
     {
       name: 'session',
       testMatch: ['session.spec.ts', 'vehicle-records.spec.ts', 'trip-planner.spec.ts'],
     },
     { name: 'cms', testMatch: 'cms.spec.ts' },
+    {
+      name: 'visual',
+      testMatch: 'expenses.visual.spec.ts',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1280, height: 900 },
+        deviceScaleFactor: 1,
+        locale: 'hr-HR',
+        timezoneId: 'Europe/Zagreb',
+      },
+    },
   ],
 });

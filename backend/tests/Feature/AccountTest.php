@@ -96,7 +96,9 @@ final class AccountTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('password', 'error.fields');
         $this->assertTrue(Hash::check(self::PASSWORD, User::findOrFail($id)->getAuthPassword()));
 
+        $sessionBeforeChange = session()->getId();
         $this->patchJson(self::AUTH . '/password', $change + ['current_password' => self::PASSWORD])->assertNoContent();
+        $this->assertNotSame($sessionBeforeChange, session()->getId());
         $this->assertTrue(Hash::check($newPassword, User::findOrFail($id)->getAuthPassword()));
         $this->postJson(self::AUTH . '/logout')->assertNoContent();
         $this->postJson(self::AUTH . '/login', ['email' => $email, 'password' => self::PASSWORD])->assertUnauthorized();

@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { expect, Page, test } from '@playwright/test';
 
-test('urednik sprema, uređuje, objavljuje i povlači vlastitu vijest', async ({ page }) => {
+test('urednik objavljuje i povlači vijest koju posjetitelj pronalazi pretragom', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60_000);
   const title = 'Održavanje vozila ' + randomUUID();
-  const updatedTitle = 'Prije puta: ' + title;
+  const updatedTitle = '<em>Prije puta</em> ' + title;
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await signInAsEditor(page);
@@ -16,7 +20,7 @@ test('urednik sprema, uređuje, objavljuje i povlači vlastitu vijest', async ({
     },
     { times: 1 },
   );
-  await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+  await page.getByRole('link', { name: 'Uredništvo', exact: true }).click();
   try {
     await expect(page.getByRole('status')).toHaveText('Učitavanje vijesti…');
   } finally {
@@ -58,9 +62,33 @@ test('urednik sprema, uređuje, objavljuje i povlači vlastitu vijest', async ({
   await expect(page.getByRole('heading', { name: updatedTitle })).toBeVisible();
   await expect(page.locator('strong').getByText('Provjeri razinu ulja.')).toBeVisible();
 
-  await page.goBack();
-  await page.getByRole('button', { name: 'Povuci objavu' }).click();
-  await expect(page.getByRole('status')).toHaveText('Vijest je povučena.');
+  const visitor = await browser.newPage();
+  try {
+    await visitor.goto('/');
+    await expect(visitor.getByRole('link', { name: updatedTitle })).toBeVisible();
+    await visitor.goto('/o-projektu');
+    await visitor.getByRole('link', { name: 'Pogledaj vijesti i savjete' }).click();
+    const query = visitor.getByLabel('Pretraži vijesti');
+    const search = visitor.getByRole('button', { name: 'Pretraži' });
+    await query.fill(randomUUID());
+    await search.click();
+    await expect(visitor.getByText('Nema vijesti koje odgovaraju pretrazi.')).toBeVisible();
+    await query.fill(updatedTitle);
+    await visitor.getByLabel('Kategorija').selectOption({ label: 'CMS preglednički test' });
+    await search.click();
+    await visitor.getByRole('link', { name: updatedTitle }).click();
+    const heading = visitor.getByRole('heading', { name: updatedTitle, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading.locator('em')).toHaveCount(0);
+
+    await page.goBack();
+    await page.getByRole('button', { name: 'Povuci objavu' }).click();
+    await expect(page.getByRole('status')).toHaveText('Vijest je povučena.');
+    await visitor.reload();
+    await expect(visitor.getByRole('heading', { name: 'Vijest nije pronađena' })).toBeVisible();
+  } finally {
+    await visitor.close();
+  }
   expect((await page.request.get(publicApi)).status()).toBe(404);
   await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
   await page.getByLabel('Pretraži naslov').fill(updatedTitle);
@@ -77,7 +105,7 @@ test('urednik upravlja slikom i potvrđuje brisanje vlastite vijesti', async ({ 
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await signInAsEditor(page);
-  await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+  await page.getByRole('link', { name: 'Uredništvo', exact: true }).click();
   await page.getByRole('link', { name: 'Nova vijest' }).click();
   const editor = page.getByRole('textbox', { name: 'Sadržaj vijesti' });
   await expect(editor).toBeVisible();
@@ -153,6 +181,7 @@ test('administrator upravlja kategorijama i potvrđuje brisanje', async ({ page 
   const name = 'Kategorija ' + randomUUID();
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, 'cms-browser-admin@example.test', 'Sintetička lozinka administratora 42');
+  await page.getByRole('button', { name: 'Admin', exact: true }).click();
   await page.getByRole('link', { name: 'Kategorije' }).click();
   await expect(page.getByRole('heading', { name: 'Administracija kategorija' })).toBeVisible();
   const field = page.getByRole('textbox', { name: 'Naziv kategorije' });
@@ -202,7 +231,13 @@ test('administrator mijenja ovlasti i poništava otvorene sesije', async ({ page
 
     await signIn(page, 'cms-browser-admin@example.test', 'Sintetička lozinka administratora 42');
     await page.setViewportSize({ width: 320, height: 900 });
+    await page.getByRole('button', { name: 'Otvori izbornik' }).click();
+    await page.getByRole('button', { name: 'Admin', exact: true }).click();
     await page.getByRole('link', { name: 'Korisnici' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const self = page.getByRole('listitem').filter({ hasText: 'cms-browser-admin@example.test' });
+    await expect(self.getByText('Tvoj račun')).toBeVisible();
+    await expect(self.getByRole('button', { name: 'Uredi pristup' })).toHaveCount(0);
     await page.getByLabel('Ime ili e-mail').fill(email);
     await page.getByRole('button', { name: 'Pretraži' }).click();
     const row = page.getByRole('listitem').filter({ hasText: email });
@@ -228,7 +263,7 @@ test('administrator mijenja ovlasti i poništava otvorene sesije', async ({ page
     await expect(row.getByText('Urednik · Aktivan', { exact: true })).toBeVisible();
     expect((await secondSession.request.get('/api/v1/auth/me')).status()).toBe(401);
     await signIn(target, email, password);
-    await expect(target.getByRole('link', { name: 'Uredništvo vijesti' })).toBeVisible();
+    await expect(target.getByRole('link', { name: 'Uredništvo', exact: true })).toBeVisible();
   } finally {
     await targetContext.close();
     await secondSession.close();

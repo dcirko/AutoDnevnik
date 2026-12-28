@@ -10,6 +10,7 @@
     "test:browser": "playwright test --project=registration",
     "test:session": "playwright test --project=session",
     "test:cms": "playwright test --project=cms",
+    "test:visual": "playwright test --project=visual --update-snapshots=none",
     "watch": "ng build --watch --configuration development"
   },
   "private": true,

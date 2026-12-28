@@ -24,8 +24,7 @@ h2 {
   font-size: 1.25rem;
 }
 
-form + form,
-form + .account-actions {
+form + form {
   margin-top: 1.75rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--color-border);

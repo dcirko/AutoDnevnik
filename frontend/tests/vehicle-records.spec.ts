@@ -53,6 +53,7 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await expect(page.getByLabel('Datum')).toBeFocused();
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByLabel('Datum')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Datum')).toBeFocused();
   await page.setViewportSize({ width: 320, height: 900 });
   await page.getByLabel('Datum').fill('2026-04-04');
   await page.getByLabel('Kilometraža (km)').fill('1200');
@@ -185,26 +186,66 @@ test('dugi opisi, stranice i oporavak dodatnih troškova', async ({ page }) => {
       route.fulfill({ status: 503, json: { error: { message: 'Troškovi nisu dostupni.' } } }),
     { times: 1 },
   );
+  await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({ status: 204 }));
+  await page.route(base + '/records/expenses', (route) =>
+    route.fulfill({
+      status: 422,
+      json: {
+        error: { message: 'Provjeri označena polja.', fields: { amount_eur: ['Unesi iznos.'] } },
+      },
+    }),
+  );
   await page.goto('/vozila/7/evidencije');
+  await expect(page.getByText('U ovoj evidenciji još nema zapisa.')).toBeVisible();
   const expenses = page.getByRole('button', { name: 'Dodatni troškovi' });
-  await expenses.click();
+  const add = page.getByRole('button', { name: 'Dodaj trošak' });
+  await expenses.press('Enter');
   await expect(page.getByRole('alert')).toHaveText('Troškovi nisu dostupni.');
-  await page.getByRole('button', { name: 'Pokušaj ponovno' }).click();
+  await page.getByRole('button', { name: 'Pokušaj ponovno' }).press('Enter');
   await expect(page.getByText('Stranica 1 od 2')).toBeVisible();
+  await expect(add).toBeFocused();
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expenses.hover();
     await expect(expenses).toHaveCSS('background-color', 'rgb(15, 52, 96)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await page.getByRole('button', { name: 'Dodaj trošak' }).click();
+    const row = page.getByRole('listitem').first();
+    await expect(row.getByRole('heading')).toHaveText('A'.repeat(500));
+    const amount = row.locator('.record-amount');
+    await expect(amount).toHaveText('10,00 €');
+    await expect(amount).toHaveCSS('font-variant-numeric', 'tabular-nums');
+    await expect(amount).toHaveCSS('text-align', width === 320 ? 'left' : 'right');
+    const layout = await row.evaluate((item) => {
+      const [description, price, actions] = Array.from(item.children, (child) =>
+        child.getBoundingClientRect(),
+      );
+      return {
+        stacked: description.bottom <= price.top && price.bottom <= actions.top,
+        inline: description.right <= price.left && price.right <= actions.left,
+      };
+    });
+    expect(width === 320 ? layout.stacked : layout.inline).toBe(true);
+    await add.press('Enter');
     await expect(page.getByLabel('Datum')).toBeFocused();
+    await page.getByLabel('Datum').fill('2026-04-06');
+    await page.getByLabel('Kategorija').selectOption('parking');
+    await page.getByLabel('Opis').fill('Garaža');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Spremi zapis' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Iznos (EUR)')).toHaveAccessibleDescription('Unesi iznos.');
+    await expect(page.getByLabel('Iznos (EUR)')).toBeFocused();
+    await expect(page.getByLabel('Opis')).toHaveValue('Garaža');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await page.getByRole('button', { name: 'Odustani' }).click();
+    await page.getByRole('button', { name: 'Odustani' }).press('Enter');
+    await expect(add).toBeFocused();
   }
-  await page.getByRole('button', { name: 'Sljedeća' }).click();
+  await page.getByRole('button', { name: 'Sljedeća' }).press('Enter');
   await expect(page.getByText('Zadnji trošak')).toBeVisible();
+  await expect(add).toBeFocused();
   await page.getByRole('button', { name: 'Prethodna' }).click();
   await expect(page.getByText('Stranica 1 od 2')).toBeVisible();
+  await expect(add).toBeFocused();
 });
 
 test('pregled razlikuje potrošnju od nedovoljno podataka i omogućuje ponovni dohvat', async ({

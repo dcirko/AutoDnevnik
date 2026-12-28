@@ -68,6 +68,22 @@ final class CmsArticleTest extends TestCase
         $this->assertDatabaseHas('articles', ['id' => $id, 'author_id' => $editor->id, 'status' => 'draft']);
     }
 
+    public function testEditedArticlePublishesOnlyAllowedFormatting(): void
+    {
+        $editor = $this->user('editor');
+        $id = $this->draft($editor);
+        $url = self::CMS . '/' . $id;
+        $html = '<p style="color:red"><em title="Opis">Savjet</em></p><iframe title="Prilog"></iframe>';
+        $clean = '<p><em>Savjet</em></p>';
+
+        $this->actingAs($editor)->patchJson($url, ['content_html' => $html])
+            ->assertOk()->assertJsonPath('data.content_html', $clean);
+        $this->assertDatabaseHas('articles', ['id' => $id, 'content_html' => $clean]);
+        $this->putJson($url . '/publication', ['published' => true])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson(self::PUBLIC_ARTICLES . '/' . $id)->assertOk()->assertJsonPath('data.content_html', $clean);
+    }
+
     public function testRejectsInvalidInputsThroughTheHttpContract(): void
     {
         $editor = $this->user('editor');

@@ -5,10 +5,11 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { accountError } from '../auth/account-error';
+import { FocusFormError } from '../focus-form-error';
 
 @Component({
   selector: 'app-registration',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FocusFormError],
   templateUrl: './registration.html',
   styleUrl: '../auth/account-form.css',
 })

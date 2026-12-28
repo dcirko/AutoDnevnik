@@ -1,6 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, switchMap, tap } from 'rxjs';
+import { finalize, Observable, shareReplay, switchMap, tap } from 'rxjs';
+
+export const roleNames = { user: 'Korisnik', editor: 'Urednik', admin: 'Administrator' };
 
 interface RegistrationInput {
   name: string;
@@ -36,8 +38,10 @@ interface PasswordChangeInput {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly authenticated = signal(false);
-  readonly signedIn = this.authenticated.asReadonly();
+  private readonly current = signal<AccountProfile | null | undefined>(undefined);
+  readonly account = this.current.asReadonly();
+  readonly loadError = signal(false);
+  private loading?: Observable<ProfileResponse>;
 
   register(account: RegistrationInput): Observable<RegistrationResponse> {
     return this.withCsrf(() =>
@@ -48,20 +52,49 @@ export class AuthService {
   login(credentials: { email: string; password: string }): Observable<ProfileResponse> {
     return this.withCsrf(() =>
       this.http.post<ProfileResponse>('/api/v1/auth/login', credentials),
-    ).pipe(tap(() => this.authenticated.set(true)));
-  }
-
-  me(): Observable<ProfileResponse> {
-    return this.http.get<ProfileResponse>('/api/v1/auth/me').pipe(
-      tap({
-        next: () => this.authenticated.set(true),
-        error: () => this.authenticated.set(false),
+    ).pipe(
+      tap(({ data }) => {
+        this.loading = undefined;
+        this.current.set(data);
       }),
     );
   }
 
+  loadSession(): void {
+    this.loadError.set(false);
+    this.me().subscribe({
+      error: () => this.loadError.set(this.current() === undefined),
+    });
+  }
+
+  me(): Observable<ProfileResponse> {
+    if (this.loading) return this.loading;
+    const previous = this.current();
+    const request = this.http.get<ProfileResponse>('/api/v1/auth/me').pipe(
+      tap(({ data }) => {
+        if (this.current() === previous) this.current.set(data);
+      }),
+      finalize(() => {
+        if (this.loading === request) this.loading = undefined;
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    this.loading = request;
+    return request;
+  }
+
+  sessionExpired(): void {
+    this.loading = undefined;
+    this.current.set(null);
+  }
+
   updateProfile(profile: ProfileInput): Observable<ProfileResponse> {
-    return this.withCsrf(() => this.http.patch<ProfileResponse>('/api/v1/auth/me', profile));
+    const account = this.current();
+    return this.withCsrf(() => this.http.patch<ProfileResponse>('/api/v1/auth/me', profile)).pipe(
+      tap(({ data }) => {
+        if (this.current() === account) this.current.set(data);
+      }),
+    );
   }
 
   changePassword(password: PasswordChangeInput): Observable<void> {
@@ -70,7 +103,7 @@ export class AuthService {
 
   logout(): Observable<void> {
     return this.withCsrf(() => this.http.post<void>('/api/v1/auth/logout', {})).pipe(
-      tap(() => this.authenticated.set(false)),
+      tap(() => this.sessionExpired()),
     );
   }
 
@@ -78,3 +111,31 @@ export class AuthService {
     return this.http.get<void>('/api/v1/auth/csrf').pipe(switchMap(request));
   }
 }
+
+export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
+  if (!request.url.startsWith('/api/v1/') || request.url === '/api/v1/auth/login') {
+    return next(request);
+  }
+  const auth = inject(AuthService);
+  const account = auth.account();
+  return next(request).pipe(
+    tap({
+      error: (error: unknown) => {
+        if (!(error instanceof HttpErrorResponse) || auth.account() !== account) return;
+        if (
+          error.status === 401 ||
+          (error.status === 403 && error.error?.error?.code === 'account_inactive')
+        ) {
+          auth.sessionExpired();
+        } else if (
+          error.status === 403 &&
+          account &&
+          ((request.url.startsWith('/api/v1/admin/') && account.role === 'admin') ||
+            (request.url.startsWith('/api/v1/cms/') && account.role !== 'user'))
+        ) {
+          auth.loadSession();
+        }
+      },
+    }),
+  );
+};

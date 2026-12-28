@@ -7,7 +7,7 @@
   } @else {
     <form [formGroup]="form" (ngSubmit)="register()">
       @if (errorMessage()) {
-        <p class="error" role="alert">{{ errorMessage() }}</p>
+        <p class="error" role="alert" appFocusFormError>{{ errorMessage() }}</p>
       }
       <fieldset [disabled]="pending()">
         <div class="field">

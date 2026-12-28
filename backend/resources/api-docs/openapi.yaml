@@ -117,7 +117,7 @@ paths:
     patch:
       tags: [Administracija]
       summary: Promijeni ulogu ili aktivnost računa
-      description: Dostupno aktivnom administratoru uz CSRF token. Uloga se primjenjuje na sljedećem zaštićenom zahtjevu. Deaktivacija poništava zatečene prijave.
+      description: Dostupno aktivnom administratoru uz CSRF token. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun. Uloga se primjenjuje na sljedećem zaštićenom zahtjevu. Deaktivacija poništava zatečene prijave.
       security: [{ sessionCookie: [] }]
       parameters:
         - { name: user, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -148,7 +148,7 @@ paths:
         '404': { $ref: '#/components/responses/AdminNotFound' }
         '419': { $ref: '#/components/responses/CsrfMismatch' }
         '422':
-          description: Nevaljan unos ili pokušaj deaktivacije ili promjene uloge posljednjeg aktivnog administratora.
+          description: Nevaljan unos, promjena vlastite uloge ili deaktivacija vlastitog računa. Odbijeni zahtjev ne mijenja nijedno polje.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }

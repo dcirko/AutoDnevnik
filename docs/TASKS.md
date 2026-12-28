@@ -7,7 +7,8 @@
 - [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova.
 - [Faza 6](#faza-6--1112-tjedan-vanjski-servis-i-povezivanje-autodnevnika) dovršena je 13. prosinca 2026. Povezani su troškovi, potrošnja i podsjetnici. Potvrđen je [stvarni dohvat po VIN-u i spremanje vozila](#provjere-faze-6).
 - [Podfaza 6.1](#612-proširenje-podataka-o-vozilu) dovršena je 14. prosinca 2026. Profil je ručni, bez vanjskog VIN dohvata.
-- [Podfaza 6.2](#podfaza-62--planer-putovanja-i-cestarine) dovršena je 14. prosinca 2026. [Provjereni su izračuni i stvaran HAC-ov cjenik](#624-provjera-i-demonstracija). Slijedi [faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija).
+- [Podfaza 6.2](#podfaza-62--planer-putovanja-i-cestarine) dovršena je 14. prosinca 2026. [Provjereni su izračuni i stvaran HAC-ov cjenik](#624-provjera-i-demonstracija).
+- [Faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija) je u tijeku. [Funkcionalno testiranje 7.1](#71-funkcionalno-testiranje) dovršeno je 15. prosinca 2026. [Sigurnosna provjera 7.2](#72-sigurnosna-provjera) provedena je uz otvorene nalaze za ovisnosti. [Pregled sučelja 7.3](#73-pregled-sučelja) i [vizualna usporedba 7.4](#74-vizualna-usporedba-dodatnih-troškova) dovršeni su 16. prosinca 2026. Slijedi usklađivanje dokumentacije. [Popis nalaza i zadataka nakon faze 7](#nalazi-i-zadaci-nakon-faze-7) uključuje i povremeni problem s prijavom.
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
 ## Evidencija razvoja — 2026-11-25
@@ -287,7 +288,7 @@ Provjere cjeline 4.2 i 4.3:
 
 - Status: dovršeno 2026-12-06.
 - `GET /api/v1/admin/users` vraća `200` s korisnicima po stranicama i prihvaća `page` te opcionalni `q` za pretragu imena i e-maila. Zapis sadrži `id`, `name`, `email`, `role` i `is_active`.
-- `PATCH /api/v1/admin/users/{user}` prihvaća `role` (`user`, `editor`, `admin`), `is_active` (boolean) ili oba polja. Vraća `200` s ažuriranim zapisom. Vrijede iste provjere sesije, uloge i CSRF-a kao za kategorije. `404` označava nepostojeći račun, a `422` nevaljani unos ili pokušaj deaktivacije odnosno promjene uloge posljednjeg aktivnog administratora.
+- `PATCH /api/v1/admin/users/{user}` prihvaća `role` (`user`, `editor`, `admin`), `is_active` (boolean) ili oba polja. Vraća `200` s ažuriranim zapisom. Vrijede iste provjere sesije, uloge i CSRF-a kao za kategorije. `404` označava nepostojeći račun, a `422` nevaljani unos, pokušaj promjene vlastite uloge ili deaktivacije vlastitog računa. Odbijeni upis ne mijenja ni ulogu ni aktivnost ni verziju sesije.
 - Aktualna uloga vrijedi od idućeg zaštićenog zahtjeva. Deaktivacija poništava zatečene prijave, a ponovna aktivacija omogućuje novu prijavu. Ovlasti nad privatnim vozilima i dalje ovise o vlasništvu.
 
 Provjere cjelina 4.4 i 4.5:
@@ -496,14 +497,117 @@ Primjeri za automatizirane testove koriste zadane udaljenosti, potrošnju i cije
 
 ### Faza 7 — 13.–14. tjedan: završna provjera i dokumentacija
 
-- Izvesti i evidentirati [obavezne pozitivne i negativne scenarije](REQUIREMENTS.md#minimalni-scenariji-provjere-odjeljak-13).
-- Provjeriti mobilni prikaz, XSS/CSRF, upload, sesije, ovlasti i privatnost zapisa.
-- Na 320 i 1280 px pregledati ključne tokove s tipkovnicom, vidljivi fokus, čitljivost iznosa, duge opise, prazne popise i oporavak nakon pogreške. Zabilježiti pregledane scenarije i rezultate.
-- Nakon pregleda izgleda pohraniti jednu referentnu Playwright snimku prikaza dodatnih troškova. Za ponovljivu usporedbu koristiti isti preglednik, širinu, fontove i demo podatke u istom okruženju. [Vizualne usporedbe u Playwrightu](https://playwright.dev/docs/test-snapshots)
+- [x] Izvesti i evidentirati [obavezne pozitivne i negativne scenarije](REQUIREMENTS.md#minimalni-scenariji-provjere-odjeljak-13).
+- [ ] Zaključiti [sigurnosnu provjeru](#72-sigurnosna-provjera) nakon obrade nalaza o ovisnostima i ponovljenih provjera.
+- [x] Na 320 i 1280 px [pregledati ključne tokove](#73-pregled-sučelja) s tipkovnicom, vidljivi fokus, čitljivost iznosa, duge opise, prazne popise i oporavak nakon pogreške. Zabilježiti pregledane scenarije i rezultate.
+- [x] Nakon pregleda izgleda pohraniti jednu [referentnu snimku dodatnih troškova](#74-vizualna-usporedba-dodatnih-troškova). Za ponovljivu usporedbu koristiti isti preglednik, širinu, fontove i demo podatke u istom okruženju. [Vizualne usporedbe u Playwrightu](https://playwright.dev/docs/test-snapshots)
 - Uskladiti README, ER, API, opis integracije, ovisnosti i rezultate testiranja.
 - Na čistoj konfiguraciji potvrditi pokretanje prema uputama i ponoviti ključne tokove po ulogama. Zabilježiti rezultate i referentni commit za demonstraciju.
 - Pripremiti prezentaciju projekta.
 - **Rezultat:** stabilna aplikacija koja se može ponovljivo pokrenuti i dokumentacija usklađena s kodom.
+
+#### 7.1 Funkcionalno testiranje
+
+Provjera od 15. prosinca 2026. obuhvaća aplikaciju iz commita `ff3f182` i lokalno proširene testove. Na zasebnoj instanci MySQL-a 8.4 primijenjene su sve četiri migracije. Korišteni su sintetički računi. Izolacija datoteka sesija i predmemorije Apachea dodatno je provjerena u [7.2](#72-sigurnosna-provjera). Postupak ponavljanja opisan je u [razvojnim provjerama](../README.md#development-checks).
+
+- `composer test` prošao je s 59 testova i 933 tvrdnje, 20 provjera baze i 60 HTTP provjera. Novi [test administracije](../backend/tests/Feature/AdminTest.php) provjerava i stanje računa nakon odbijene promjene vlastite uloge.
+- U Chromiumu su prošla 2 scenarija registracijskog obrasca sa simuliranim odgovorima, 9 scenarija sesije, vozila i planera te 4 scenarija CMS-a i administracije. [Test sesije](../frontend/tests/session.spec.ts) sada provjerava i profil i lozinku, a [test uredništva](../frontend/tests/cms.spec.ts) prati istu vijest u zasebnoj sesiji posjetitelja. U dodatnom pokretanju s `TEST_HAC=1` prošla su oba prikaza planera sa stvarnim cjenikom i ponovljeni test odabira vozila.
+- Prošli su `composer lint`, PHP CS Fixer, `npm run format:check` i `npm run build`. Composer je pri provjeri konfiguracije upozorio na neodređenu licencu. Nakon isteka veze s izdvojenom bazom testni su servisi pokrenuti izvan ograničenog okruženja. Sve lokalne provjere završile su uspješno.
+- [GitHub Actions](https://github.com/dcirko/AutoDnevnik/actions/runs/49397806707) potvrdio je oba posla za `ff3f182`. Proširenja testova iz 7.1 provjerena su lokalno. Nakon naknadnih ispravaka treba ponoviti pogođene scenarije na verziji za predaju.
+
+| Scenarij | Očekivano | Dobiveno |
+| --- | --- | --- |
+| Registracija | Valjani unos stvara običan račun. Pogrešan unos i zauzeti e-mail ne stvaraju račun. | `201` i uloga `user` čak i uz poslanu povlaštenu ulogu. Oba odbijanja vratila su `422`, bez dodatnog zapisa. |
+| Prijava, profil i lozinka | Promjena imena ostaje nakon ponovnog učitavanja. Promjenu lozinke treba potvrditi ispravnom starom lozinkom. | Ime je sačuvano. Pogrešna trenutačna lozinka dala je `422`, ispravna `204`. Nakon odjave stara je odbijena s `401`, nova prihvaćena. |
+| Administracija i ovlasti | Posjetitelj nema pristup administraciji. Korisnik si ne može dodijeliti ulogu administratora, a urednik ne može mijenjati tuđu vijest. | Popisi korisnika i kategorija bez prijave vratili su `401`. Promjena vlastite uloge vratila je `403`, u bazi je ostalo `user`. Tuđi nacrt vratio je `404` pri čitanju, izmjeni i objavi. Naslov i status ostali su isti. |
+| Administrator, uloge i sesije | Promjena uloge vrijedi odmah. Ponovna aktivacija računa ne smije obnoviti stare prijave. | Novi urednik dobio je `200` za uredništvo i `403` za administraciju. Deaktiviranom računu odbijen je pristup vozilima. Druga sesija nakon aktivacije vratila je `401`, nova prijava uspjela je. |
+| Urednik i posjetitelj | Javna je samo objavljena vijest. Pretraga bez pogodaka i nepostojeći zapis moraju se razlikovati. | Nacrt je vratio `404`. Posjetitelj je nakon objave vidio vijest na početnoj stranici i pronašao je po naslovu i kategoriji. Upit bez pogodaka dao je `200` i prazan popis. Nakon povlačenja na istoj adresi pisalo je „Vijest nije pronađena”, a API je vratio `404` kao i za nepostojeći zapis. |
+| Kategorije | Administrator može urediti i obrisati slobodnu kategoriju. Kategorija s nacrtom mora ostati. | Stvaranje, izmjena i brisanje vratili su `201`, `200` i `204`. Za zauzetu kategoriju vraćen je `409`, a kategorija i nacrt ostali su u bazi. |
+| Slike i brisanje vijesti | Urednik može prenijeti, zamijeniti i ukloniti sliku. Nevaljana zamjena čuva izvornu sliku. Brisanje vijesti uklanja i sliku. | Običan tekst s nastavkom PNG i prevelika slika vratili su `422`, a izvornik je ostao. Na 320 px provjereni su rad sa slikom i potvrda brisanja. Nakon brisanja vijest i slika vratile su `404`. |
+| API i JSON Schema | Prazan nacrt treba odbiti bez upisa. Shema treba razlikovati valjani primjer od primjera s dvije greške. | Laravel je vratio `422` s četiri polja i nije spremio nacrt. [Provjera ugovora](../backend/tests/api-contract.py) potvrdila je svih 50 operacija, prihvatila valjani primjer i odbila drugi na poljima `title` i `category_id`. |
+| Vozila i vlasništvo | Vlasnik može dodati, učitati, urediti i obrisati vozilo. Tuđi zapisi i ponovljeni VIN istog vlasnika moraju biti odbijeni. | Ručni VIN i različite godine ostali su spremljeni. Duplikat je vratio `422`. Tuđe vozilo i evidencija vratili su `404` i administratoru. Odbijene izmjene nisu promijenile zapise. Brisanjem vozila uklonjeni su povezani zapisi i planovi. |
+| Evidencije i pregled troškova | Zbroj uključuje svaki servis, unos energije i dodatni trošak jednom. Potrošnja traži cijeli interval između punih spremnika. | Primjer s gorivom dao je 187,60 € ukupno, 85,85 € za odabrano razdoblje i 6 l/100 km. Bez cijelog intervala prosjek je bio prazan. U pregledniku je zbroj električnog vozila nakon izmjene i brisanja parkinga išao s 40,20 € na 41,00 € pa na 35,00 €. |
+| Podsjetnici | Dovoljan je datum ili kilometraža. Dovršeni podsjetnik može se ponovno otvoriti. | Bez praga vraćen je `422`. Svaki je prag zasebno aktivirao dospijeće. Provjereni su dovršavanje, ponovno otvaranje i prazan popis nakon brisanja. |
+| Cjenik i prekid veze | Nedostupnost ili neispravan odgovor moraju omogućiti ručni nastavak ili ponovni dohvat uz očuvan unos. | Simulirani prekid, HTTP greška, nevaljani JSON i nepotpuni podaci dali su `503`. U pregledniku je ostalo 410 km. Prošli su ručni unos te ponovni dohvat stvarnog HAC-ova cjenika za Zagreb – Split na 320 i 1280 px. |
+| Planer i stvarni troškovi | Povratak i dodaci računaju se jednom. Promjena cijene traži novi izračun, a privatni plan ne mijenja stvarne izdatke. | Uz testnu cestarinu od 26,40 € dobiveno je 58,38 € za odlazak, 88,80 € s povratkom i 109,80 € s dodacima. Električni primjer dao je 21 kWh i 8,40 €. Promjena cijene vratila je `409` i sačuvala plan. Pregled vozila ostao je jednak nakon izmjene i brisanja plana. |
+
+#### 7.2 Sigurnosna provjera
+
+Provjera od 15. prosinca 2026. obuhvatila je [sigurnosne zahtjeve](REQUIREMENTS.md#sigurnost), lokalni Apache, Laravel, izdvojenu bazu MySQL 8.4 i Chromium s testnim računima. Poslovni kod i verzije paketa ostali su nepromijenjeni.
+
+**Otvoreni nalazi o ovisnostima**
+
+| Provjera zaključanih verzija | Rezultat | Prioritet za naknadnu obradu |
+| --- | --- | --- |
+| `composer audit --locked` i ponavljanje s `--no-dev` | Obje provjere vratile su izlazni kod 1. Ukupno 51 obavijest za 9 produkcijskih paketa, od čega 2 visoke, 40 srednje i 9 niske ozbiljnosti. | Prvo pregledati [Laravel 13.38.0](https://github.com/laravel/framework/security/advisories/GHSA-c25c-x5r7-2v5m) i [Symfony HttpKernel 8.1.9](https://symfony.com/cve-2026-133743). |
+| `npm audit --package-lock-only` | Izlazni kod 1. Pogođena su tri razvojna paketa. [Vite 8.3.0](https://github.com/advisories/GHSA-587h-7wmj-h5pm) ima visoku, `css-what` srednju i `@angular/build` nisku ocjenu. | Pregledati razvojni poslužitelj i povezane ovisnosti. Ponovljena provjera s `--omit=dev` prošla je bez nalaza. |
+
+Instalirane verzije prijavljenih paketa odgovaraju zaključanim verzijama. Obavijesti se odnose na pakete. Nije utvrđeno da je svaki prijavljeni problem primjenjiv na aplikaciju. Nakon faze 7, prije javne objave, pregledati primjenjivost, ažurirati pogođene ovisnosti i ponoviti obje provjere te testove aplikacije.
+
+**Provjere zaštita**
+
+| Područje | Provjereni rezultat |
+| --- | --- |
+| Lozinke i sesije | [Testovi računa](../backend/tests/Feature/AccountTest.php) potvrđuju provjeru hasha i promjenu identifikatora sesije nakon prijave, promjene lozinke i odjave. Prekoračenje ograničenja prijave vraća `429` i `Retry-After`. Dvije zasebne prijave istog testnog korisnika zadržale su pristup profilu nakon promjene lozinke na prvom uređaju. To odgovara [pravilu trenutačne sesije](ARCHITECTURE.md#korisnička-sesija-i-profil). Deaktivacija računa poništava i ostale prijave. |
+| Kolačići | Na lokalnom HTTP-u sesijski kolačić ima `HttpOnly` i `SameSite=Lax`. U simuliranom HTTPS zahtjevu uz `SESSION_SECURE_COOKIE=true` oba su kolačića dobila `Secure`. Stvarnu HTTPS instalaciju treba provjeriti ako se aplikacija javno postavi. [OWASP smjernice za sesije](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) |
+| CSRF | Svih 28 ruta za POST, PUT, PATCH i DELETE koristi grupu `web`. [HTTP provjere](../backend/tests/http.php) bez tokena i potvrde istog izvora vratile su `419`. [Prijavljena sesija](../frontend/tests/session.spec.ts) s oznakom drugog izvora bez tokena dobila je `csrf_token_mismatch`. Ponovno učitavanje potvrdilo je nepromijenjeno ime, a redovito spremanje kroz Angular uspjelo je. |
+| Prikaz sadržaja | [Provjera uređene vijesti](../backend/tests/Feature/CmsArticleTest.php) potvrdila je da su nakon spremanja i objave zadržani dopušteni odlomak i kurziv, a uklonjeni atributi i okvir `iframe`. [Preglednik](../frontend/tests/cms.spec.ts) je oznake u naslovu prikazao kao tekst. U Angularu samo tijelo vijesti koristi `innerHTML`, bez isključivanja sanitizacije. |
+| Slike | [Provjere prijenosa](../backend/tests/Feature/CmsArticleImageTest.php) odbile su tekst s nastavkom PNG, 2049 KiB i sliku širine 4097 px uz `422`. Postojeća slika ostala je sačuvana. Datoteke imaju generirana imena na privatnom disku. Slika nacrta javno vraća `404`, a dopušteni dohvat slike koristi odgovarajući MIME tip, `nosniff` i `no-store`. |
+| Ovlasti i vlasništvo | Bez sesije zaštićeni dohvat vraća `401`, a nedopuštena uloga za administraciju `403`. Uredniku je tuđa vijest nedostupna. Tuđe vozilo vraća `404` i uredniku i administratoru. Provjerena je veza vozila s evidencijama, planovima i podsjetnicima te očuvanje zapisa nakon odbijene radnje. |
+| SQL i pogreške | Pregledom aplikacijskih upita potvrđeno je vezanje vrijednosti u pretragama i izračunima. Dinamički nazivi u sažetku dolaze iz [popisa vrsta evidencija](../backend/app/Models/VehicleRecordKind.php). [Testovi neočekivanih grešaka](../backend/tests/Feature/HealthTest.php) potvrdili su generičke odgovore `500` i `503` bez internih detalja i uz uključeno otklanjanje pogrešaka. |
+| Tajne i vanjski servis | U lokalno dostupnih 27 commitova, datotekama koje Git prati i produkcijskom Angular paketu nisu pronađene poznate lokalne tajne. Pregled uobičajenih uzoraka izdvojio je primjere i sintetičke CI vrijednosti. Provjera ne može isključiti nepoznate formate tajni. [Testovi planera](../backend/tests/Feature/TripPlannerTest.php) koriste simulirani HAC, provjeravaju da se token ne vraća korisniku i da ponovljeni dohvat koristi predmemoriju. |
+
+**Izvođenje i ograničenja**
+
+- Prošli su `composer lint`, PHP CS Fixer i `composer test` sa 60 testova i 942 tvrdnje, 20 provjera baze i 60 HTTP provjera. OpenAPI obuhvaća svih 50 operacija i prošla su oba primjera JSON Scheme.
+- Prošli su `npm run format:check`, `npm run build` i završno pokretanje u Chromiumu s 2 testa registracije, 9 testova sesije, vozila i planera te 4 testa CMS-a i administracije. Provjere su lokalne.
+- Pri prvom paralelnom pokretanju planer je na 320 px poslao prijavu bez e-maila i dobio `422`. Tri zasebna ponavljanja su prošla. Pri ponavljanju paketa zabilježeni su ponovno prazan e-mail i ograničenje prijava `429`. [Test planera](../frontend/tests/trip-planner.spec.ts) sada čeka prikaz prijave i provjerava unesenu adresu prije slanja. Uzrok povremenog praznog polja ostaje za provjeru nakon faze 7.
+- U testnoj bazi potvrđeno je svih 25 registracija i tri pripremljena računa. Dio sesija i predmemorije testnog Apachea završio je u zadanoj lokalnoj pohrani. Nakon izričitog postavljanja putanje u [testnoj konfiguraciji](../README.md#development-checks) svih šest probnih sesija nastalo je u izdvojenom direktoriju. Završne provjere nisu pisale u zadane direktorije sesija i predmemorije. Svih devet scenarija sesije prošlo je dva puta zaredom.
+
+#### 7.3 Pregled sučelja
+
+Pregled je proveden 16. prosinca 2026. u Chromiumu na 320 i 1280 px. Za stvarne upise korišteni su lokalni Apache, zasebna pohrana sesija i predmemorije te izdvojena baza MySQL 8.4 sa sve četiri migracije.
+
+| Područje | Provjereni rezultat |
+| --- | --- |
+| Javne stranice i račun | Tab vodi kroz zaglavlje i polja obrasca. Fokus od 2 px ima kontrast 10,15 : 1 na tamnom zaglavlju i 12,50 : 1 na bijeloj podlozi. Provjereni su filtri vijesti, prazna pretraga, registracija, prijava i ispravak lozinke. |
+| Vozila i evidencije | Provjereni su učitavanje, ponovni dohvat nakon 503, prazan popis, dodavanje, uređivanje i brisanje. Escape zatvara potvrdu i vraća fokus na gumb za brisanje. Nakon 422 ostaje uneseni opis. |
+| Dodatni troškovi | Opis od 500 znakova bez razmaka nije proširio stranicu. Na 320 px iznos je ispod opisa i iznad radnji, a na 1280 px desno od opisa. Iznosi imaju dvije decimale i tablične brojke. Provjerena je navigacija između dvije stranice zapisa. |
+| Pregled vozila i planer | Provjereni su zbrojevi nakon izmjena, nevaljano razdoblje, statusi podsjetnika, prazan popis planova i nastavak ručnog unosa nakon simulirane nedostupnosti cjenika na obje širine. |
+| Uredništvo i administracija | Prošli su unos i oblikovanje vijesti tipkovnicom, objava i povlačenje, rad sa slikama, potvrde brisanja te promjene kategorija i ovlasti. |
+
+Četiri scenarija prije ispravka potvrdila su gubitak fokusa. Nakon odbijenog slanja [zajednička direktiva](../frontend/src/app/focus-form-error.ts) u obrascima računa i evidencija usmjerava fokus na prvo označeno polje ili na opću poruku. Nakon ponovnog dohvata popisa i promjene stranice u [evidencijama](../frontend/tests/vehicle-records.spec.ts) fokus je na gumbu za dodavanje iznad zapisa. Sva četiri scenarija prošla su nakon ispravka.
+
+Prošli su `npm run format:check`, `npm run build`, `npm run test:browser` (4 testa), `npm run test:session` (9) i `npm run test:cms` (4). Provjere su lokalne.
+
+#### 7.4 Vizualna usporedba dodatnih troškova
+
+Nakon pregleda obje širine 16. prosinca 2026. pohranjena je [jedna referentna snimka](../frontend/tests/expenses.visual.spec.ts-snapshots/dodatni-troskovi-visual-win32.png). [Test](../frontend/tests/expenses.visual.spec.ts) koristi stalne simulirane odgovore za vozilo Gradski benzinac, osiguranje od 1.240,50 € i parkiranje od 6,00 €. Na širokom prikazu vidi se desno poravnanje obaju iznosa uz ukupno 1.246,50 €.
+
+Na Windowsu s fontom Segoe UI, Playwrightom 1.64.1 i Chromiumom 156.0.8078.4 pri 1280 × 900 px i faktoru prikaza 1 prošle su tri uzastopne usporedbe. U zasebnoj negativnoj provjeri test je nakon privremenog pomaka iznosa za 16 px prijavio razliku od 611 piksela. Referentna datoteka ostala je nepromijenjena. Završna usporedba prošla je i uz ugašene Apache i MySQL. [Upute za ponavljanje i obnovu snimke](../README.md#development-checks).
+
+#### Bočna navigacija i zaštita administratorskog računa
+
+Dana 28. prosinca 2026. pregledani su otvoreni i suženi izbornik te mobilni prikaz. [Provjere navigacije](../frontend/tests/navigation.spec.ts) obuhvaćaju sve uloge, registraciju preko prijave, gubitak ovlasti, istek sesije i ponovnu odjavu nakon pogreške. Nakon pregleda novog rasporeda ažurirana je referentna snimka iz 7.4 i ponovljena vizualna usporedba.
+
+Prije izmjene oba pokušaja promjene vlastitog pristupa s dva aktivna administratora vraćala su `200`. Nakon izmjene [testovi administracije](../backend/tests/Feature/AdminTest.php) potvrđuju `422` i očuvanje podataka. Prošlo je svih sedam testova administracije. U lokalnom okruženju PHP-ova provjera čitljivosti datoteka blokira uobičajeno pokretanje PHPUnit-a i lokalni prikaz Swaggera. Zasebno su prošle provjere baze, HTTP-a i OpenAPI ugovora. Provjeru Swaggera treba ponoviti u okruženju u kojem PHP može potvrditi čitljivost datoteka.
+
+#### Nalazi i zadaci nakon faze 7
+
+Stanje 15. prosinca 2026. [Rezultati provjere 7.2](#72-sigurnosna-provjera) ostaju polazište za usporedbu. Pri zatvaranju svake stavke zabilježiti odluku, provjerenu verziju i rezultat ponovljene provjere.
+
+**Ovisnosti prije javne objave**
+
+- [ ] **PHP paketi.** Prvo provjeriti primjenjivost nalaza visoke ozbiljnosti za `laravel/framework` 13.38.0 (`CVE-2026-142610`) i `symfony/http-kernel` 8.1.9 (`CVE-2026-133743`). Od 51 obavijesti na ta se dva paketa odnosi 28 odnosno 2. Ostale se odnose na `guzzlehttp/guzzle` (5), `symfony/http-foundation` (5), `league/commonmark` (3), `symfony/routing` (3), `nesbot/carbon` (2), `symfony/mailer` (2) i `symfony/mime` (1).
+- [ ] **Razvojni paketi frontenda.** Prvo pregledati `vite` 8.3.0 (`GHSA-587h-7wmj-h5pm`, visoka ozbiljnost), zatim `css-what` 8.0.0 i `@angular/build` 22.2.4. Provjera produkcijskih npm paketa bila je bez nalaza.
+- [ ] **Ponovna provjera ovisnosti.** Nakon nadogradnji ponoviti obje varijante provjera za Composer i npm iz 7.2 te [testove aplikacije](../README.md#development-checks). Za svaku preostalu obavijest zabilježiti odnosi li se na AutoDnevnik i što još treba poduzeti. Dok relevantne provjere ne prođu, 7.2 ostaje otvorena.
+
+**Prijava, sesije i okruženje**
+
+- [ ] **Povremeno prazan e-mail pri prijavi.** U [testu planera](../frontend/tests/trip-planner.spec.ts) na 320 px prijava je vratila `422`. Ponoviti prijelaz s registracije na prijavu ručno i u paralelnim testovima na 320 i 1280 px. Usporediti stanje polja prije slanja s poslanim zahtjevom i utvrditi uzrok. Zasebno zabilježeni `429` označava dosegnuto ograničenje prijava.
+- [ ] **Odluka o drugim sesijama nakon promjene lozinke.** Obje prijave istog računa zadržale su pristup profilu, što odgovara [postojećem pravilu](ARCHITECTURE.md#korisnička-sesija-i-profil). Odlučiti treba li odjaviti ostale uređaje. Odabrano ponašanje provjeriti s dvije neovisne sesije.
+- [ ] **HTTPS ako se aplikacija javno postavi.** Na stvarnoj instalaciji provjeriti HTTPS i oznaku `Secure` na oba kolačića te `HttpOnly` i `SameSite=Lax` na sesijskom kolačiću. Dosad je HTTPS provjeren simuliranim zahtjevom.
+- [x] **Pohrana testnog Apachea.** Dio sesija i predmemorije zapisivao se u zadani lokalni direktorij. Nakon izričitog postavljanja `LARAVEL_STORAGE_PATH` svih šest probnih sesija završilo je u izdvojenoj pohrani. Upute za ponavljanje dodane su u [README](../README.md#development-checks).
 
 ### Faza 8 — 15. tjedan: demonstracija i predaja
 

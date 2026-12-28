@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService, roleNames } from '../auth/auth.service';
 import { combineLatest, finalize, startWith, Subject, switchMap, tap } from 'rxjs';
 import { AdminService, AdminUser, AdminUserChanges } from './admin.service';
 import { cmsError, cmsState } from './cms.service';
@@ -24,7 +25,8 @@ export class AdminUsers {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly roleSelect = viewChild<ElementRef<HTMLSelectElement>>('roleSelect');
-  protected readonly roleNames = { user: 'Korisnik', editor: 'Urednik', admin: 'Administrator' };
+  protected readonly roleNames = roleNames;
+  protected readonly account = inject(AuthService).account;
   protected readonly filters = new FormGroup({ q: new FormControl('', { nonNullable: true }) });
   protected readonly form = new FormGroup({
     role: new FormControl<AdminUser['role']>('user', { nonNullable: true }),

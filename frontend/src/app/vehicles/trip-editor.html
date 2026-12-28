@@ -51,7 +51,7 @@
         @if (suggestion()) {
           <p class="vehicle-muted">{{ suggestion() }}</p>
         }
-        <label class="round-trip"
+        <label class="check-option"
           ><input type="checkbox" [(ngModel)]="roundTrip" /> Uključi povratak</label
         >
       </section>
@@ -78,10 +78,31 @@
           <section class="vehicle-panel" [attr.aria-label]="labels[key]">
             <div class="vehicle-heading">
               <h2>{{ labels[key] }}</h2>
-              <label
-                >{{ labels[key] }} (km)<input required inputmode="decimal" [(ngModel)]="leg.km"
-              /></label>
+              <label>
+                {{ key === 'outbound' ? 'Udaljenost do odredišta' : 'Udaljenost u povratku' }} (km)
+                <input
+                  required
+                  inputmode="decimal"
+                  [attr.aria-describedby]="key + '-hint'"
+                  [(ngModel)]="leg.km"
+                />
+              </label>
             </div>
+            <p class="vehicle-muted" [id]="key + '-hint'">
+              Upiši duljinu puta u ovom smjeru, primjerice 90 km. Stanje brojila nije potrebno.
+            </p>
+            @for (distance of needsDistanceCheck(leg.km) ? [leg.km] : []; track distance) {
+              <div class="vehicle-notice warning">
+                <p role="alert">
+                  {{ labels[key] }} iznosi {{ distance }} km. Ako si upisao stanje brojila, zamijeni
+                  ga duljinom puta.
+                </p>
+                <label class="check-option">
+                  <input type="checkbox" required />
+                  Potvrđujem da je to udaljenost u jednom smjeru.
+                </label>
+              </div>
+            }
             @for (toll of leg.tolls; track toll; let i = $index) {
               <div class="toll">
                 @if ('entry' in toll) {

@@ -43,6 +43,17 @@ final class AdminTest extends TestCase
         self::assertSame('editor', $editor->fresh()->role->code);
     }
 
+    public function testRegularUserCannotGrantThemselvesAdministratorAccess(): void
+    {
+        $user = $this->user('user');
+
+        $this->actingAs($user)->patchJson(self::USERS . '/' . $user->id, ['role' => 'admin'])
+            ->assertForbidden()->assertJsonPath('error.code', 'forbidden');
+
+        self::assertSame('user', $user->fresh()->role->code);
+        $this->getJson(self::USERS)->assertForbidden();
+    }
+
     public function testAdminManagesCategoriesAndCannotDeleteACategoryUsedByADraft(): void
     {
         $admin = $this->user('admin');
@@ -102,6 +113,34 @@ final class AdminTest extends TestCase
             ->assertJsonValidationErrors(['role'], 'error.fields');
         self::assertTrue($admin->fresh()->is_active);
         self::assertSame('admin', $admin->fresh()->role->code);
+    }
+
+    public function testAdministratorCannotChangeOwnRoleEvenWithAnotherActiveAdministrator(): void
+    {
+        $admin = $this->user('admin');
+        $other = $this->user('admin');
+        $url = self::USERS . '/' . $admin->id;
+
+        $this->actingAs($admin)->patchJson($url, ['role' => 'editor'])->assertUnprocessable()
+            ->assertJsonValidationErrors(['role'], 'error.fields');
+        self::assertSame('admin', $admin->fresh()->role->code);
+        $this->patchJson(self::USERS . '/' . $other->id, ['role' => 'editor'])->assertOk()
+            ->assertJsonPath('data.role', 'editor');
+    }
+
+    public function testAdministratorCannotDeactivateOwnAccountEvenWithAnotherActiveAdministrator(): void
+    {
+        $admin = $this->user('admin');
+        $this->user('admin');
+        $url = self::USERS . '/' . $admin->id;
+
+        $this->actingAs($admin)->patchJson($url, ['is_active' => false])->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_active'], 'error.fields');
+        $this->patchJson($url, ['is_active' => false, 'role' => 'user'])->assertUnprocessable();
+        $unchanged = $admin->fresh();
+        self::assertTrue($unchanged->is_active);
+        self::assertSame('admin', $unchanged->role->code);
+        self::assertSame($admin->session_version, $unchanged->session_version);
     }
 
     public function testRoleChangesAndDeactivationApplyToAnExistingLogin(): void

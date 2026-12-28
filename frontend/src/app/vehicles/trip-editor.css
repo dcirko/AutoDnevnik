@@ -16,13 +16,14 @@ select {
   display: block;
   margin-top: 0.35rem;
 }
-.round-trip {
+.check-option {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
 }
-.round-trip input {
+.check-option input {
+  flex-shrink: 0;
   width: 1.2rem;
   min-height: 1.2rem;
   accent-color: var(--color-primary);

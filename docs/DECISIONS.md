@@ -208,7 +208,7 @@ Od 2026-11-24 PHP, Composer, Apache i MySQL pokreću se izravno na Windowsu prem
 
 - **Datum** 2026-12-06.
 - **Kategorije** Aktivni administrator dodaje, preimenuje i briše kategorije. Jedinstveni indeks štiti naziv, a postojeći strani ključ sprječava brisanje kategorije koju koristi bilo koja vijest, uključujući nacrt. API takvo brisanje prijavljuje statusom `409`.
-- **Računi** Administratorski upis mijenja ulogu, aktivnost ili oba polja. Transakcija zaključava postojeći zapis uloge `admin` da se istodobni upisi ne mogu međusobno zaobići pri provjeri posljednjeg aktivnog administratora.
+- **Računi** Od 28. prosinca 2026. administrator može mijenjati ulogu i aktivnost samo drugim računima. Transakcija zaključava zapis uloge `admin` i ponovno provjerava ovlasti prijavljenog administratora. Budući da ne može ukloniti vlastiti pristup, nakon uspješnog upisa uvijek ostaje barem jedan aktivni administrator.
 - **Sesije** Nova migracija dodaje `users.session_version` s početnom vrijednošću `0`. Prijava sprema trenutačnu verziju u sesiju. Deaktivacija povećava vrijednost u istoj transakciji kao promjena aktivnosti, pa prethodna prijava ostaje poništena i nakon ponovne aktivacije. Promjena uloge vrijedi pri sljedećem zaštićenom zahtjevu uz postojeću sesiju.
 - [Administracija kategorija i korisnika](ARCHITECTURE.md#administracija-kategorija-i-korisnika)
 

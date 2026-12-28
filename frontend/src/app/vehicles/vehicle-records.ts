@@ -23,9 +23,18 @@ import {
 } from './vehicle-records.service';
 import { EuroPipe } from './euro.pipe';
 import { Vehicle, vehicleError, VehicleService, vehicleState } from './vehicle.service';
+import { FocusFormError } from '../focus-form-error';
 
 @Component({
-  imports: [EuroPipe, DatePipe, DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [
+    EuroPipe,
+    DatePipe,
+    DecimalPipe,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    FocusFormError,
+  ],
   templateUrl: './vehicle-records.html',
 })
 export class VehicleRecords {

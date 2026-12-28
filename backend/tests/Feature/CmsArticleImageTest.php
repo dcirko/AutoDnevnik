@@ -78,6 +78,15 @@ final class CmsArticleImageTest extends TestCase
         $this->post($url, ['image' => $this->png()->size(2049), 'alt_text' => 'Prevelika slika'])
             ->assertUnprocessable()->assertJsonValidationErrors('image', 'error.fields');
 
+        $widePng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAEAEAAAABCAAAAACUiF+eAAAAGklEQVR4nO3BAQ0AAADCoPdPbQ8HFAAAAPBvEAIAAXV6XuIAAAAASUVORK5CYII=',
+            true
+        );
+        $this->post($url, [
+            'image' => UploadedFile::fake()->createWithContent('4097x1.png', $widePng),
+            'alt_text' => 'Preširoka slika',
+        ])->assertUnprocessable()->assertJsonPath('error.fields.image.0', 'Slika mora biti čitljiva i imati najviše 4096 × 4096 piksela.');
+
         $this->actingAs($this->user('editor'))->get($url)->assertNotFound();
         $this->post($url, ['image' => $this->png(), 'alt_text' => 'Tuđa slika'])->assertNotFound();
         $this->deleteJson($url)->assertNotFound();

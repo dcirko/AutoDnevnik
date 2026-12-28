@@ -34,22 +34,24 @@ final class AdminUsers
             abort_unless($actor->is_active && $actor->role_id === $adminRole->id
                 && $actor->session_version === $administrator->session_version, 403);
 
-            $account = $actor->id === $target->id ? $actor : User::query()->lockForUpdate()->findOrFail($target->id);
-            $roleId = $role === null ? $account->role_id : Role::query()->where('code', $role)->firstOrFail()->id;
-            $isActive = $active ?? $account->is_active;
-
-            if ($account->is_active && $account->role_id === $adminRole->id
-                && (!$isActive || $roleId !== $adminRole->id)) {
-                $otherAdmin = User::query()->where('role_id', $adminRole->id)->where('is_active', true)
-                    ->whereKeyNot($account->id)->lockForUpdate()->first(['id']);
-                if ($otherAdmin === null) {
-                    $field = !$isActive ? 'is_active' : 'role';
-                    throw ValidationException::withMessages([
-                        $field => ['Barem jedan administrator mora ostati aktivan.'],
-                    ]);
+            if ($actor->is($target)) {
+                $errors = [];
+                if ($role !== null && $role !== 'admin') {
+                    $errors['role'] = 'Ne možeš promijeniti vlastitu ulogu.';
                 }
+                if ($active === false) {
+                    $errors['is_active'] = 'Ne možeš deaktivirati vlastiti račun.';
+                }
+                if ($errors !== []) {
+                    throw ValidationException::withMessages($errors);
+                }
+
+                return $actor->load('role');
             }
 
+            $account = User::query()->lockForUpdate()->findOrFail($target->id);
+            $roleId = $role === null ? $account->role_id : Role::query()->where('code', $role)->firstOrFail()->id;
+            $isActive = $active ?? $account->is_active;
             if ($account->is_active && !$isActive) {
                 $account->session_version++;
             }

@@ -33,6 +33,43 @@ test('odabir vozila razlikuje prosjek točenja i ručni unos kWh', async ({ page
 });
 
 for (const width of [320, 1280]) {
+  test(`planer upozorava na stanje brojila u oba smjera na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({
+        json: { data: { id: 5, name: 'Putnik', email: 'test@example.test', role: 'user' } },
+      }),
+    );
+    await page.route('**/api/v1/vehicles', (route) =>
+      route.fulfill({ json: { data: [{ id: 8, name: 'Auto', energy_type: 'electricity' }] } }),
+    );
+    await page.route('**/vehicles/8/trips', (route) => route.fulfill({ json: { data: [] } }));
+    await page.goto('/planer?vozilo=8');
+    await page.getByRole('button', { name: 'Novi plan' }).click();
+    await page.getByLabel('Uključi povratak').check();
+    for (const name of ['Odlazak', 'Povratak']) {
+      const section = page.getByRole('region', { name, exact: true });
+      const distance = section.getByRole('textbox').first();
+      await distance.fill('165600');
+      const confirm = section.getByRole('checkbox');
+      await expect(confirm).toBeVisible();
+      await expect(confirm).toHaveJSProperty('required', true);
+      await expect(distance).toHaveAccessibleName(
+        name === 'Odlazak' ? 'Udaljenost do odredišta (km)' : 'Udaljenost u povratku (km)',
+      );
+      await expect(distance).toHaveAccessibleDescription(/brojila/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await distance.press('Tab');
+      await expect(confirm).toBeFocused();
+      await confirm.press('Space');
+      await expect(confirm).toBeChecked();
+      await distance.fill('165601');
+      await expect(confirm).not.toBeChecked();
+      await distance.fill('90,5');
+      await expect(confirm).toHaveCount(0);
+    }
+  });
+
   test(`privatni planer putovanja na ${width} px`, async ({ page }) => {
     test.setTimeout(90_000);
     page.setDefaultTimeout(12_000);
@@ -50,12 +87,15 @@ for (const width of [320, 1280]) {
     await field('Potvrdi lozinku').fill('Lozinka za test 234');
     await button('Izradi račun').click();
     await page.getByRole('link', { name: 'Prijavi se', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Prijava', exact: true })).toBeVisible();
     await field('E-mail adresa').fill(email);
     await field('Lozinka').fill('Lozinka za test 234');
+    await expect(field('E-mail adresa')).toHaveValue(email);
     await button('Prijavi se').click();
     await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+    if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).click();
     await page
-      .getByRole('navigation', { name: 'Korisnički račun' })
+      .getByRole('navigation', { name: 'Glavna navigacija' })
       .getByText('Planer putovanja')
       .click({ timeout: 5000 });
     await expect(page.getByText('Za planiranje putovanja dodaj vozilo.')).toBeVisible();
@@ -78,7 +118,7 @@ for (const width of [320, 1280]) {
     await field('Odredište').fill('Split');
     await field('Potrošnja (l/100 km)').fill('5,2');
     await field('Cijena (€/l)').fill('1,50');
-    await field('Odlazak (km)').fill('410');
+    await field('Udaljenost do odredišta (km)').fill('410');
     await page.getByRole('combobox', { name: 'Skupina vozila' }).selectOption('I');
     const pending = Promise.withResolvers<void>();
     await page.route(
@@ -97,7 +137,7 @@ for (const width of [320, 1280]) {
       pending.resolve();
     }
     await expect(page.getByRole('alert')).toContainText('Cjenik');
-    await expect(field('Odlazak (km)')).toHaveValue('410');
+    await expect(field('Udaljenost do odredišta (km)')).toHaveValue('410');
     await fits();
     let tollCents = 0;
     if (live) {
@@ -118,7 +158,7 @@ for (const width of [320, 1280]) {
     await field('Opis cestarine').fill('Most');
     await field('Cestarina (€)').fill('10');
     await field('Uključi povratak').check();
-    await field('Povratak (km)').fill('390');
+    await field('Udaljenost u povratku (km)').fill('390');
     await button('Bez cestarine').last().click();
     await button('Dodaj stavku').click();
     await field('Opis stavke').fill('Vinjeta');

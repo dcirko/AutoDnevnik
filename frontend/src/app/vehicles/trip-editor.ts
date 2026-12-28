@@ -165,6 +165,10 @@ export class TripEditor implements OnInit {
       });
   }
 
+  protected needsDistanceCheck(km: string) {
+    return Number(decimal(km)) >= 10_000;
+  }
+
   protected addToll(leg: Leg, hac: boolean) {
     leg.free = false;
     leg.tolls.push(

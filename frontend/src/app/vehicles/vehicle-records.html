@@ -108,7 +108,7 @@
             {{ activeEditor.record === null ? 'Dodaj zapis' : 'Uredi zapis' }}
           </h2>
           @if (error) {
-            <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
+            <p class="vehicle-notice error" role="alert" appFocusFormError>{{ error.message }}</p>
             @if (error.signIn) {
               <a routerLink="/prijava">Prijavi se</a>
             }
@@ -296,7 +296,7 @@
             @if (collection.error.signIn) {
               <a routerLink="/prijava">Prijavi se</a>
             } @else {
-              <button class="vehicle-action" type="button" (click)="reload()">
+              <button class="vehicle-action" type="button" (click)="addButton.focus(); reload()">
                 Pokušaj ponovno
               </button>
             }
@@ -362,7 +362,7 @@
                   class="vehicle-action"
                   type="button"
                   [disabled]="meta.page <= 1"
-                  (click)="goToPage(meta.page - 1)"
+                  (click)="addButton.focus(); goToPage(meta.page - 1)"
                 >
                   Prethodna
                 </button>
@@ -371,7 +371,7 @@
                   class="vehicle-action"
                   type="button"
                   [disabled]="meta.page >= meta.last_page"
-                  (click)="goToPage(meta.page + 1)"
+                  (click)="addButton.focus(); goToPage(meta.page + 1)"
                 >
                   Sljedeća
                 </button>

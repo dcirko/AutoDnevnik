@@ -1,9 +1,4 @@
 <section class="public-page cms-page" aria-labelledby="admin-users-title">
-  <nav class="cms-actions" aria-label="Administracija">
-    <a routerLink="/profil">Moj profil</a>
-    <a routerLink="/urednistvo">Uredništvo vijesti</a>
-    <a routerLink="/administracija/kategorije">Kategorije</a>
-  </nav>
   <h1 id="admin-users-title">Administracija korisnika</h1>
 
   @let state = users();
@@ -44,7 +39,9 @@
                   {{ roleNames[user.role] }} · {{ user.is_active ? 'Aktivan' : 'Neaktivan' }}
                 </p>
               </div>
-              @if (editing()?.id !== user.id) {
+              @if (account()?.id === user.id) {
+                <span class="meta">Tvoj račun</span>
+              } @else if (account()?.role === 'admin' && editing()?.id !== user.id) {
                 <button class="button" type="button" [disabled]="pending()" (click)="edit(user)">
                   Uredi pristup
                 </button>

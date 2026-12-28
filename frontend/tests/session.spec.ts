@@ -1,14 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 
-test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
-  test.setTimeout(60_000);
+async function registerOwner(page: Page) {
   const email = 'session-' + randomUUID() + '@example.test';
   const password = 'Lozinka za test 123';
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/vozila');
-  await expect(page.getByRole('alert')).toHaveText('Prijavi se za pristup.');
-
   await page.goto('/registracija');
   await page.getByLabel('Ime', { exact: true }).fill('Testni vlasnik');
   await page.getByLabel('E-mail adresa').fill(email);
@@ -18,6 +13,70 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(page.getByRole('status')).toHaveText('Račun je uspješno stvoren.');
   await page.getByRole('link', { name: 'Prijavi se', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Prijava', exact: true })).toBeVisible();
+  return { email, password };
+}
+
+test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novom', async ({
+  page,
+}) => {
+  const { email, password } = await registerOwner(page);
+  const newPassword = 'Nova lozinka za test 456';
+  const name = page.getByLabel('Ime', { exact: true });
+  const login = async (value: string) => {
+    await page.getByLabel('E-mail adresa').fill(email);
+    await page.getByLabel('Lozinka', { exact: true }).fill(value);
+    await page.getByRole('button', { name: 'Prijavi se' }).click();
+  };
+
+  await login(password);
+  await expect(name).toHaveValue('Testni vlasnik');
+  const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
+  await expect(nav.getByText('Testni vlasnik')).toBeVisible();
+  await expect(nav.getByText('Korisnik', { exact: true })).toBeVisible();
+  const rejected = await page.request.patch('/api/v1/auth/me', {
+    headers: { 'Sec-Fetch-Site': 'cross-site' },
+    data: { name: 'Neodobrena promjena', email },
+  });
+  expect(rejected.status()).toBe(419);
+  expect(await rejected.json()).toMatchObject({ error: { code: 'csrf_token_mismatch' } });
+  await page.reload();
+  await expect(name).toHaveValue('Testni vlasnik');
+
+  await name.fill('Novo ime vlasnika');
+  await page.getByRole('button', { name: 'Spremi profil' }).click();
+  await expect(page.getByRole('status')).toHaveText('Profil je spremljen.');
+  await expect(nav.getByText('Novo ime vlasnika')).toBeVisible();
+  await page.reload();
+  await expect(name).toHaveValue('Novo ime vlasnika');
+
+  const current = page.getByLabel('Trenutačna lozinka');
+  const change = page.getByRole('button', { name: 'Promijeni lozinku' });
+  await current.fill('Pogrešna lozinka');
+  await page.getByLabel('Nova lozinka', { exact: true }).fill(newPassword);
+  await page.getByLabel('Potvrdi novu lozinku').fill(newPassword);
+  await change.click();
+  await expect(current).toHaveAttribute('aria-invalid', 'true');
+  await expect(current).toBeFocused();
+  await current.fill(password);
+  await change.click();
+  await expect(page.getByRole('status')).toHaveText('Lozinka je promijenjena.');
+  await page.getByRole('button', { name: 'Odjavi se' }).click();
+  await expect(page).toHaveURL(/\/prijava$/);
+  await expect(nav.getByRole('link', { name: 'Prijava' })).toBeVisible();
+  await expect(nav.getByText('Novo ime vlasnika')).toHaveCount(0);
+  await login(password);
+  await expect(page.getByRole('alert')).toContainText('nisu ispravni');
+  await expect(page.getByRole('alert')).toBeFocused();
+  await login(newPassword);
+  await expect(name).toHaveValue('Novo ime vlasnika');
+});
+
+test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/vozila');
+  await expect(page.getByRole('alert')).toHaveText('Prijavi se za pristup.');
+  const { email, password } = await registerOwner(page);
   const loginEmail = page.getByLabel('E-mail adresa');
   const loginPassword = page.getByLabel('Lozinka', { exact: true });
   const wrongPassword = 'Pogrešna testna lozinka';
@@ -46,6 +105,7 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
   const session = (await context.cookies()).find((cookie) => cookie.name === 'autodnevnik_session');
   expect(session?.httpOnly).toBe(true);
+  expect(session?.sameSite).toBe('Lax');
 
   const listResponse = Promise.withResolvers<void>();
   await page.route(

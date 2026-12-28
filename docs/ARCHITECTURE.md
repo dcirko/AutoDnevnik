@@ -129,6 +129,8 @@ Laravelov cache i sesije zasad koriste datoteke, bez dodatnih tablica ili Redisa
 | Urednik | Izrada, uređivanje, objava, povlačenje i brisanje vlastitih vijesti/savjeta te upravljanje njihovim slikama |
 | Administrator | Sve vijesti, kategorije, korisnici, uloge i aktivacija/deaktivacija računa |
 
+Na računalu se bočni izbornik sužava na ikone. Na uskom zaslonu otvara se iznad sadržaja. Ime i uloga na dnu vode na profil, a odjava vraća korisnika na prijavu. Posjetitelj u izborniku ima samo početnu stranicu, vijesti i prijavu. Do registracije dolazi s početne stranice ili preko poveznice ispod obrasca za prijavu.
+
 Posjetitelj je neprijavljeno stanje i ne sprema se u bazu. Urednik i administrator imaju iste ovlasti nad vlastitim vozilima kao i obični korisnik. Rute vozila provjeravaju vlasnika za sve tri uloge.
 
 ## Predloženi REST API
@@ -237,7 +239,7 @@ Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Pop
 
 ### Uredništvo vijesti
 
-Urednici i administratori otvaraju uredništvo iz profila. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
+Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
 
 Laravel provjerava aktivnost i ulogu prije čitanja zapisa i provodi `ArticlePolicy` pri radu s konkretnom viješću. `CmsArticles` ograničava urednički popis na autora iz sesije i sanitizira HTML pri upisu i prvoj objavi nacrta. Dopušteni su odlomci, prijelomi reda, podebljanje, kurziv, podnaslovi, popisi i citati, bez HTML atributa. Sadržaj bez teksta nakon sanitizacije vraća pogrešku uz polje. Izvorni autor ostaje evidentiran i kada vijest uredi administrator.
 
@@ -249,11 +251,11 @@ Promjene slike i brisanje vijesti zaključavaju pripadajuću vijest u MySQL tran
 
 ### Administracija kategorija i korisnika
 
-Administrator iz profila otvara `/administracija/kategorije` i `/administracija/korisnici`. Angularovi obrasci šalju upite kroz `AdminService`, koji za promjene koristi isti CSRF tok kao profil i uredništvo. Laravel primjenjuje `account:admin` na sve rute te provjerava CSRF na zahtjevima koji mijenjaju stanje.
+Administrator iz izbornika „Admin” otvara `/administracija/kategorije` i `/administracija/korisnici`. Angularovi obrasci šalju upite kroz `AdminService`, koji za promjene koristi isti CSRF tok kao profil i uredništvo. Laravel primjenjuje `account:admin` na sve rute te provjerava CSRF na zahtjevima koji mijenjaju stanje.
 
 `AdminCategoryController` koristi `Categories` za popis, spremanje i brisanje. Isti se popis čita i javnom rutom kategorija. Naziv ima najviše 100 znakova i jedinstven je prema postojećoj MySQL kolaciji. Strani ključ odbija brisanje kategorije s povezanom viješću, uključujući nacrt, a API vraća `409`. Sučelje traži potvrdu prije brisanja.
 
-`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu. `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Posljednji aktivni administrator zadržava ulogu i aktivni status.
+`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu. `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun, čak ni kad postoje drugi aktivni administratori. Vlastiti je račun označen s „Tvoj račun” i nema radnju za uređivanje pristupa.
 
 Prijava sprema `session_version` u sesiju. `EnsureAccountAccess` na svakom zaštićenom zahtjevu provjerava aktivnost, verziju sesije i trenutačnu ulogu. Deaktivacija povećava verziju u bazi, pa ranije sesije ostaju poništene nakon ponovne aktivacije. Sesije stvorene prije migracije vrijede kao verzija `0`. Korisnik s promijenjenom ulogom dobiva aktualne ovlasti pri sljedećem zahtjevu. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Odluka D-029](DECISIONS.md#d-029--administracija-kategorija-i-računa)
 

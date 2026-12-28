@@ -2,7 +2,7 @@
   <h1 id="login-title">Prijava</h1>
   <form [formGroup]="form" (ngSubmit)="login()">
     @if (error(); as details) {
-      <p class="error" role="alert">{{ details.message }}</p>
+      <p class="error" role="alert" appFocusFormError>{{ details.message }}</p>
     }
     <fieldset [disabled]="pending()">
       <div class="field">
@@ -35,5 +35,5 @@
       <button type="submit">{{ pending() ? 'Prijavljivanje…' : 'Prijavi se' }}</button>
     </fieldset>
   </form>
-  <p><a routerLink="/registracija">Izradi račun</a></p>
+  <p>Nemate račun? <a routerLink="/registracija">Registrirajte se</a></p>
 </section>
