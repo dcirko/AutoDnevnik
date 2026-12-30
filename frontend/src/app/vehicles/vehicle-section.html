@@ -1,0 +1,67 @@
+@if (section; as current) {
+  <section class="vehicles-page vehicle-records">
+    @let state = list();
+    <header class="vehicle-heading">
+      <h1>{{ current.title }}</h1>
+      @if (state.status === 'ready' && state.value.length) {
+        <label
+          >Vozilo
+          <select #picker [value]="selected()[0]?.id ?? ''" (change)="change(picker.value)">
+            @if (!selected().length) {
+              <option value="">Odaberi vozilo</option>
+            }
+            @for (vehicle of state.value; track vehicle.id) {
+              <option [value]="vehicle.id" [selected]="selected()[0]?.id === vehicle.id">
+                {{ vehicle.name }}
+              </option>
+            }
+          </select></label
+        >
+      }
+    </header>
+    @switch (state.status) {
+      @case ('loading') {
+        <p role="status">Učitavanje vozila…</p>
+      }
+      @case ('error') {
+        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
+        @if (state.error.signIn) {
+          <a routerLink="/prijava">Prijavi se</a>
+        } @else {
+          <button class="vehicle-action" (click)="refresh.set(refresh() + 1)">
+            Pokušaj ponovno
+          </button>
+        }
+      }
+      @case ('ready') {
+        @for (vehicle of selected(); track vehicle.id) {
+          <div class="vehicle-heading">
+            <a [routerLink]="['/vozila', vehicle.id]"
+              >{{ vehicle.make }} {{ vehicle.model }} · Podaci o vozilu</a
+            >
+            @if (current.kind === 'expenses') {
+              <a routerLink="/vozila/statistika" [queryParams]="{ vozilo: vehicle.id }"
+                >Statistika troškova</a
+              >
+            }
+          </div>
+          @if (current.kind) {
+            <app-vehicle-records [selected]="vehicle" [section]="current.kind" [quick]="quick()" />
+          } @else {
+            <app-vehicle-dashboard
+              [vehicle]="vehicle"
+              [mode]="current.path === 'statistika' ? 'statistics' : 'reminders'"
+            />
+          }
+        } @empty {
+          @if (state.value.length) {
+            <p role="alert">Vozilo nije dostupno. Odaberi drugo vozilo.</p>
+          } @else {
+            <p>Još nemaš dodanih vozila.</p>
+            <a routerLink="/vozila/novo" class="vehicle-action primary">Dodaj vozilo</a>
+          }
+        }
+      }
+    }
+  </section>
+}

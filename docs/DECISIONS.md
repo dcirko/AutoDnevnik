@@ -286,3 +286,11 @@ Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja 
 - **Cijena** [Min2Go](https://www.mzoe-gor.hr/) prikazuje aktualne maloprodajne cijene. Za današnji datum nudimo podatke po postaji i proizvodu. Oznaka Premium ovisi o trgovačkom nazivu jer dobavljač može prijaviti više goriva s aditivima. Prikazujemo izvorni naziv proizvoda kako bi korisnik provjerio izbor. Bez ponude ili za drugi datum korisnik upisuje podatke s računa. Popust se može uračunati unosom stvarnog iznosa i količine.
 - **VIN** Prema [Uredbi EU 2021/535, Prilog II](https://eur-lex.europa.eu/legal-content/HR/TXT/?uri=CELEX:32021R0535) oznaku WMI dodjeljuje država sjedišta proizvođača. Mjesto sastavljanja može biti drugdje. [Lokalni popis](../frontend/src/app/vehicles/vehicle-options.ts) pokriva dio [poznatih oznaka](https://carvinvin.com/wmi). Korisnik može spremiti vozilo unatoč upozorenju o marki. VIN ostaje u aplikaciji.
 - **Račun** Nova pravila lozinki vrijede pri registraciji i promjeni. Nakon promjene lozinke zadržavamo samo sesiju koja je izvršila promjenu.
+
+## D-039 — Pregled vozila, grafovi i privatni prilozi
+
+- **Datum** 2026-12-30. Vlasnik je odabrao početni pregled svih vozila, izbornik po vrstama zapisa i priloge uz zapis bez zasebne kartice.
+- **Pregled** Opcionalni parametar `history` proširuje [postojeći pregled](ARCHITECTURE.md#pregled-troškova-i-podsjetnici). Grupiranje se radi u bazi, neovisno o straničenju evidencija. Postojeći pozivi planera ostaju bez povijesti. Prikaz koristi HTML, CSS i SVG bez nove ovisnosti.
+- **Prilozi** Za male PDF i slikovne datoteke odabrana je [zasebna tablica](ARCHITECTURE.md#prilozi-zapisa) s kaskadnim brisanjem. Sadržaj ostaje izvan javne putanje. Prilog i zapis brišu se u istoj transakciji. Veličina baze i njezinih sigurnosnih kopija raste s prilozima. Granica od 2 MB po datoteci odgovara lokalnoj postavci PHP-a.
+- **Planer** Izbor povratka određuje kako se popunjavaju postojeća dva smjera. Cjenik se provjerava za svaki smjer zasebno. Format spremljenih planova ostaje isti.
+- **Nakon obrane** Očitavanje dokumenata i prijedlog podataka vozila uz prethodnu potvrdu vlasnika ostaju zaseban budući zadatak.

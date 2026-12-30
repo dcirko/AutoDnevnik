@@ -279,5 +279,5 @@ async function signIn(page: Page, email: string, password: string): Promise<void
   await page.getByLabel('E-mail adresa').fill(email);
   await page.getByLabel('Lozinka', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
-  await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
 }

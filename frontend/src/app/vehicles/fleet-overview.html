@@ -1,0 +1,139 @@
+<section class="vehicles-page">
+  @let list = state();
+  <div class="vehicle-heading">
+    <h1>Pregled vozila</h1>
+    @if (list.status === 'ready' && list.value.length) {
+      <label
+        >Vozilo
+        <select #selector [value]="id()" (change)="select(selector.value)">
+          <option value="">Sva vozila</option>
+          @for (item of list.value; track item.vehicle.id) {
+            <option [value]="item.vehicle.id" [selected]="id() === item.vehicle.id.toString()">
+              {{ item.vehicle.name }}
+            </option>
+          }
+        </select></label
+      >
+    }
+  </div>
+  @switch (list.status) {
+    @case ('loading') {
+      <p role="status">Učitavanje pregleda…</p>
+    }
+    @case ('error') {
+      <p class="vehicle-notice error" role="alert">{{ list.error.message }}</p>
+      <button class="vehicle-action" (click)="refresh.set(refresh() + 1)">Pokušaj ponovno</button>
+    }
+    @case ('ready') {
+      @if (summary(); as info) {
+        @if (!list.value.length) {
+          <div class="vehicle-panel">
+            <h2>Dodaj prvo vozilo</h2>
+            <p>Ovdje ćeš pratiti svoje troškove, kilometražu i nadolazeće obveze.</p>
+            <a class="vehicle-action primary" routerLink="/vozila/novo">Dodaj vozilo</a>
+          </div>
+        } @else if (!info.cars.length) {
+          <p role="alert">Odabrano vozilo nije dostupno.</p>
+          <a routerLink="/">Prikaži sva vozila</a>
+        } @else {
+          <div class="layout">
+            <section class="vehicle-panel current">
+              <h2>Trošak ovog mjeseca</h2>
+              <strong class="total">{{ info.total | euro }}</strong>
+              <div class="cars">
+                @for (item of info.cars; track item.vehicle.id) {
+                  <a [routerLink]="['/vozila', item.vehicle.id]"
+                    >{{ item.vehicle.name }}
+                    <span>{{ item.dashboard.current_odometer_km | number: '1.0-0' }} km</span></a
+                  >
+                }
+              </div>
+              <h3>Brzi unos</h3>
+              @if (info.cars.length === 1) {
+                @let car = info.cars[0].vehicle;
+                <div class="vehicle-actions">
+                  <a
+                    routerLink="/vozila/gorivo"
+                    [queryParams]="{ vozilo: car.id, unos: 1 }"
+                    class="vehicle-action primary"
+                    >{{ car.energy_type === 'electricity' ? 'Punjenje' : 'Točenje' }}</a
+                  >
+                  <a
+                    routerLink="/vozila/servisi"
+                    [queryParams]="{ vozilo: car.id, unos: 1 }"
+                    class="vehicle-action"
+                    >Servis</a
+                  >
+                  <a
+                    routerLink="/vozila/troskovi"
+                    [queryParams]="{ vozilo: car.id, unos: 1 }"
+                    class="vehicle-action"
+                    >Trošak</a
+                  >
+                </div>
+              } @else {
+                <select #quick aria-label="Odaberi vozilo za unos" (change)="select(quick.value)">
+                  <option value="">Odaberi vozilo za unos</option>
+                  @for (item of info.cars; track item.vehicle.id) {
+                    <option [value]="item.vehicle.id">{{ item.vehicle.name }}</option>
+                  }
+                </select>
+              }
+            </section>
+            <div class="vehicle-panel">
+              <app-cost-charts [months]="info.monthly" [compact]="true" />
+            </div>
+            <section class="vehicle-panel">
+              <h2>Najbliže obveze</h2>
+              @for (r of info.reminders; track r.id) {
+                <a
+                  class="row"
+                  routerLink="/vozila/podsjetnici"
+                  [queryParams]="{ vozilo: r.vehicle.id }"
+                >
+                  <span
+                    >{{ r.title }}<small>{{ r.vehicle.name }}</small></span
+                  >
+                  <span
+                    ><strong [class.due]="r.status === 'due'">{{
+                      r.status === 'due' ? 'Dospjelo' : r.status === 'soon' ? 'Uskoro' : 'Otvoreno'
+                    }}</strong>
+                    @if (r.due_on) {
+                      <small>{{ r.due_on | date: 'dd.MM.yyyy.' }}</small>
+                    }
+                    @if (r.due_odometer_km !== null) {
+                      <small>{{ r.due_odometer_km | number: '1.0-0' }} km</small>
+                    }
+                  </span>
+                </a>
+              } @empty {
+                <p class="vehicle-muted">Nema otvorenih podsjetnika.</p>
+              }
+            </section>
+            <section class="vehicle-panel">
+              <h2>Zadnji zapisi</h2>
+              @for (record of info.recent; track $index) {
+                <a
+                  class="row"
+                  [routerLink]="['/vozila', record.path]"
+                  [queryParams]="{ vozilo: record.vehicle.id }"
+                >
+                  <span
+                    >{{ record.description
+                    }}<small
+                      >{{ record.vehicle.name }} ·
+                      {{ record.occurred_on | date: 'dd.MM.yyyy.' }}</small
+                    ></span
+                  >
+                  <strong>{{ record.amount_eur | euro }}</strong></a
+                >
+              } @empty {
+                <p class="vehicle-muted">Još nema zapisa.</p>
+              }
+            </section>
+          </div>
+        }
+      }
+    }
+  }
+</section>

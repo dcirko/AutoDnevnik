@@ -13,16 +13,27 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, Observable, switchMap } from 'rxjs';
+import { RecordAttachments } from './record-attachments';
+import { CostCharts } from './cost-charts';
 import { EuroPipe } from './euro.pipe';
 import { Reminder, VehicleRecordsService } from './vehicle-records.service';
 import { Vehicle, vehicleError, vehicleState } from './vehicle.service';
 
 @Component({
   selector: 'app-vehicle-dashboard',
-  imports: [DatePipe, DecimalPipe, EuroPipe, ReactiveFormsModule, RouterLink],
+  imports: [
+    RecordAttachments,
+    CostCharts,
+    DatePipe,
+    DecimalPipe,
+    EuroPipe,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './vehicle-dashboard.html',
 })
 export class VehicleDashboard {
+  readonly mode = input<'overview' | 'statistics' | 'reminders'>('overview');
   readonly vehicle = input.required<Vehicle>();
   private readonly injector = inject(Injector);
   private readonly records = inject(VehicleRecordsService);
@@ -34,7 +45,10 @@ export class VehicleDashboard {
   protected readonly overview = toSignal(
     toObservable(this.query).pipe(
       switchMap(({ id, period }) =>
-        vehicleState(this.records.dashboard(id, period), ['from', 'to']),
+        vehicleState(this.records.dashboard(id, period, this.mode() === 'statistics'), [
+          'from',
+          'to',
+        ]),
       ),
     ),
     { initialValue: { status: 'loading' } as const },

@@ -5,6 +5,8 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
+  OnInit,
   Injector,
   signal,
   viewChild,
@@ -12,7 +14,7 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { combineLatest, distinctUntilChanged, finalize, map, switchMap } from 'rxjs';
+import { combineLatest, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 import {
   FuelGrade,
   FuelOffer,
@@ -25,6 +27,8 @@ import {
   VehicleRecordInput,
   VehicleRecordsService,
 } from './vehicle-records.service';
+import { RecordAttachments } from './record-attachments';
+import { CostCharts } from './cost-charts';
 import { FuelStations } from './fuel-stations';
 import { fuelAmount, fuelQuantity, unitPrice, validPrice, zagrebDate } from './fuel-price';
 import { EuroPipe } from './euro.pipe';
@@ -32,7 +36,10 @@ import { Vehicle, vehicleError, VehicleService, vehicleState } from './vehicle.s
 import { FocusFormError } from '../focus-form-error';
 
 @Component({
+  selector: 'app-vehicle-records',
   imports: [
+    RecordAttachments,
+    CostCharts,
     EuroPipe,
     FuelStations,
     DatePipe,
@@ -44,7 +51,19 @@ import { FocusFormError } from '../focus-form-error';
   ],
   templateUrl: './vehicle-records.html',
 })
-export class VehicleRecords {
+export class VehicleRecords implements OnInit {
+  readonly selected = input<Vehicle>();
+  readonly section = input<RecordKind>();
+  readonly quick = input(false);
+
+  ngOnInit() {
+    const kind = this.section();
+    const vehicle = this.selected();
+    if (kind && vehicle) {
+      this.choose(kind);
+      if (this.quick()) this.edit(vehicle);
+    }
+  }
   private readonly vehicles = inject(VehicleService);
   private readonly records = inject(VehicleRecordsService);
   private readonly route = inject(ActivatedRoute);
@@ -52,8 +71,11 @@ export class VehicleRecords {
   private readonly untilDestroyed = takeUntilDestroyed();
   private readonly dateField = viewChild<ElementRef<HTMLInputElement>>('dateField');
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
-  private readonly vehicleId = this.route.paramMap.pipe(
-    map((params) => params.get('id') ?? ''),
+  private readonly vehicleId = combineLatest([
+    this.route.paramMap,
+    toObservable(this.selected),
+  ]).pipe(
+    map(([params, selected]) => (selected ? String(selected.id) : (params.get('id') ?? ''))),
     distinctUntilChanged(),
   );
   private readonly vehicleRevision = signal(0);
@@ -69,7 +91,10 @@ export class VehicleRecords {
   }));
   protected readonly vehicle = toSignal(
     combineLatest([this.vehicleId, toObservable(this.vehicleRevision)]).pipe(
-      switchMap(([id]) => vehicleState(this.vehicles.detail(id))),
+      switchMap(([id]) => {
+        const selected = this.selected();
+        return vehicleState(selected ? of(selected) : this.vehicles.detail(id));
+      }),
     ),
     { initialValue: { status: 'loading' } as const },
   );
@@ -78,6 +103,16 @@ export class VehicleRecords {
       switchMap(([id]) => vehicleState(this.records.summary(id))),
     ),
     { initialValue: { status: 'loading' } as const },
+  );
+  protected readonly showCharts = signal(false);
+  protected readonly history = toSignal(
+    combineLatest([this.vehicleId, this.refresh, toObservable(this.showCharts)]).pipe(
+      switchMap(([id, , open]) =>
+        open
+          ? vehicleState(this.records.dashboard(Number(id), { from: '', to: '' }, true))
+          : of(null),
+      ),
+    ),
   );
   protected readonly entries = toSignal(
     combineLatest([this.vehicleId, toObservable(this.listCriteria)]).pipe(
@@ -194,6 +229,7 @@ export class VehicleRecords {
 
   protected edit(vehicle: Vehicle, record?: VehicleRecord): void {
     this.message.set('');
+    this.showCharts.set(false);
     this.formError.set(null);
     this.offer.set(null);
     this.fixedPrice = false;

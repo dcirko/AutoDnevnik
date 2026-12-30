@@ -301,11 +301,23 @@ Laravelov sesijski guard pri prijavi provjerava hash iz postojećeg stupca `user
 
 ## Pregled troškova i podsjetnici
 
-Odabir u **Moja vozila** otvara detalje vozila. Komponenta `VehicleDashboard` preko servisa `VehicleRecordsService` poziva `GET /api/v1/vehicles/{vehicle}/dashboard`. Vlasnik može zadati početni i završni datum ili samo jedan. Obje su granice uključene. Prazan filtar obuhvaća sve zapise. `VehicleRecordsController` provjerava razdoblje, a `VehicleRecords` računa iznose iz istih izvora kao sažetak evidencija. Datum zapisa je kalendarski dan bez pretvorbe u UTC.
+Nakon prijave otvara se početna stranica. Gost vidi javni uvod i vijesti. Prijavljenom vlasniku `FleetOverview` prikazuje pregled iznad vijesti. `VehicleRecordsService.fleet` dohvaća popis vlasnikovih vozila i pregled svakog vozila za tekući i prethodnih pet mjeseci do danas po zagrebačkom vremenu. Odabir vozila filtrira već dohvaćene podatke. Iznosi se zbrajaju u centima. Brzi unos traži jedno vozilo i otvara obrazac bez spremanja. Prikazuje se do pet otvorenih obveza prema statusu i roku te do pet zadnjih zapisa po datumu događaja.
+
+U bočnom izborniku **Vozila** otvara se Pregled, Servisi, Gorivo i punjenja, Troškovi, Podsjetnici ili Statistika. Pregled vodi na popis i detalje. Na ostalim stranicama `VehicleSection` nudi izbor vozila. Parametar `vozilo` prenosi odabir, a bez njega prikazuje se prvo vozilo s popisa. Zadržane su i postojeće poveznice na detalje i evidencije.
+
+Komponenta `VehicleDashboard` preko servisa `VehicleRecordsService` poziva `GET /api/v1/vehicles/{vehicle}/dashboard`. Vlasnik može zadati početni i završni datum ili samo jedan. Obje su granice uključene. Prazan filtar obuhvaća sve zapise. `VehicleRecordsController` provjerava razdoblje, a `VehicleRecords` računa iznose iz istih izvora kao sažetak evidencija. Datum zapisa je kalendarski dan bez pretvorbe u UTC.
 
 Za benzin i dizel računamo potrošnju od prvog do posljednjeg punog spremnika u razdoblju. Redoslijed određuju datum, kilometraža i ID. Litre prvog punjenja i djelomičnih točenja nakon posljednjeg punog spremnika ne ulaze u potrošnju. Nedovoljan razmak ili pad kilometraže nakon početnog punog spremnika daje `null`. Troškovi ostaju uključeni. Električna vozila prikazuju zbroj napunjenih kWh.
 
 `ReminderController` prima `POST /api/v1/vehicles/{vehicle}/reminders`, a za pojedini zapis `PUT` i `DELETE` s nastavkom `/{reminder}`. `ReminderRequest` traži naziv, stanje dovršenosti i najmanje jedan prag. `Reminders` ograničava upite na odabrano vozilo. Dovršenost ima prednost. Otvoren podsjetnik dospijeva kad je dosegnut barem jedan prag. Prikaz razlikuje datum, kilometražu i oba razloga. Dan se računa u zoni Europe/Zagreb. Trenutačna kilometraža i podsjetnici vrijede za cijelo vozilo bez obzira na razdoblje troškova.
+
+Parametar `history=1` uključuje mjesečne zbrojeve servisa, energije i dodatnih troškova u odabranom razdoblju, potrošnju između susjednih punih spremnika i pet zadnjih zapisa bez vremenskog ograničenja. `CostCharts` prikazuje mjesečne stupce s iznosima koji se otvaraju tipkovnicom te udjele po kategorijama. Statistika dodaje linijski graf od dva valjana intervala nadalje. Miješanje LPG-a i benzina ili pad kilometraže isključuju graf potrošnje. Za struju se vode kWh bez procjene potrošnje.
+
+## Prilozi zapisa
+
+U spremljenom servisu, točenju, punjenju, trošku ili podsjetniku vlasnik otvara **Prilozi**. `RecordAttachments` u sučelju poziva `VehicleRecordsService` za popis, slanje i brisanje. [API](../backend/resources/api-docs/openapi.yaml) pod `/api/v1/vehicles/{vehicle}/attachments/{kind}/{record}` provjerava sesiju, pravilo pristupa vozilu i pripadnost zapisa. `RecordAttachmentRequest` provjerava veličinu do 2 MB, nastavak i vrstu sadržaja. `RecordAttachmentController` za preuzimanje šalje datoteku kao privitak uz zabranu spremanja u predmemoriju. Popis sadrži samo naziv i ID.
+
+[Tablica priloga](../backend/database/migrations/2026_12_30_000000_create_record_attachments.php) sadrži naziv, binarni sadržaj i strane ključeve na četiri vrste zapisa. Servis pri upisu postavlja jedan ključ i zaključava roditeljski zapis. Brisanje roditelja kaskadno briše pripadajuće priloge. Učitavanje popisa ne čita binarni sadržaj.
 
 ## Vanjski API
 
@@ -324,6 +336,8 @@ Broj zapisa i cijene mogu se mijenjati. `TollCatalog` šalje isključivo zahtjev
 ### Privatni planer putovanja
 
 `/planer` nudi vlasnikova vozila, a `/planer?vozilo=ID` otvara odabrano vozilo. `TripEditor` preuzima prosjek benzina ili dizela iz pregleda vozila. Korisnik može promijeniti prosjek. Električna potrošnja, udaljenosti i jedinična cijena uvijek se unose ručno. `TripService` preko sesije poziva [operacije vozila](../backend/resources/api-docs/openapi.yaml) pod `/api/v1/vehicles/{vehicle}`. Za upise i izračun koristi CSRF zaštitu. `VehiclePolicy` provjerava vlasnika, a `TripPlans` ograničava upite i na vozilo i na ID plana.
+
+U načinu **Jedan smjer** povratak se izostavlja. **Povratak istim putem** preuzima kilometre, obrće redoslijed dionica i zamjenjuje ulaz i izlaz na istoj autocesti. Ručne cestarine prenose se po smjeru. Ako odgovarajuća povratna cijena nije dostupna, **Druga ruta** omogućuje zaseban unos. Uređivanje spremljenog plana prepoznaje isti put usporedbom kilometara i obrnutih dionica. Iznosi ostaju odvojeni po smjeru.
 
 - `GET /tolls` vraća izvor, vrijeme i dostupne cijene po skupinama. Odabir ulaza sužava izlaze. Smjer određuju uređeni par naziva bez rubnih razmaka i autocesta. Ako se cijene iste kombinacije za jednu skupinu razlikuju, ta se cijena izostavlja. Različite autoceste prikazuju se posebno uz izlaz. Unos ostaje dostupan nakon pogreške.
 - `POST /trips/estimate` provjerava unos kroz `TripRequest`. Povratak se izostavlja kada je isključen. Prazan niz dionica znači izričit izbor vožnje bez cestarine. Ručna dionica nosi opis i iznos, dok cijenu HAC-ove dionice određuje poslužitelj. `TripCalculator` množi kilometre s potrošnjom i dijeli sa 100. Nezaokruženu količinu množi s jediničnom cijenom, a iznos zaokružuje na cent po smjeru. Dodatke pribraja jednom. Količine za prikaz zaokružuje na dvije decimale.

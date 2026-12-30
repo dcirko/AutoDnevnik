@@ -43,7 +43,12 @@
     <a
       routerLink="/"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="{
+        paths: 'exact',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
       ariaCurrentWhenActive="page"
       title="Početna"
     >
@@ -62,17 +67,43 @@
       <span>Vijesti i savjeti</span>
     </a>
     @if (user) {
-      <a
-        routerLink="/vozila"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        title="Moja vozila"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 17v-6l3-7h12l3 7v6H3Zm0-6h18M6 14h2m8 0h2M5 17v3m14-3v3" />
-        </svg>
-        <span>Moja vozila</span>
-      </a>
+      <div routerLinkActive="in-group">
+        <button
+          type="button"
+          (click)="toggleMenu(vehicleOpen)"
+          title="Vozila"
+          aria-controls="vehicle-links"
+          [attr.aria-expanded]="vehicleOpen() && !small"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 17v-6l3-7h12l3 7v6H3Zm0-6h18M6 14h2m8 0h2M5 17v3m14-3v3" />
+          </svg>
+          <span>Vozila</span>
+          @if (!small) {
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          }
+        </button>
+        <div id="vehicle-links" [hidden]="small || !vehicleOpen()">
+          <a
+            routerLink="/vozila"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            >Pregled</a
+          >
+          @for (link of sections; track link.path) {
+            <a
+              [routerLink]="['/vozila', link.path]"
+              [queryParams]="{ vozilo: selectedVehicle() }"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              >{{ link.title }}</a
+            >
+          }
+        </div>
+      </div>
       <a
         routerLink="/planer"
         routerLinkActive="active"
@@ -99,10 +130,10 @@
         </a>
       }
       @if (user.role === 'admin') {
-        <div routerLinkActive="in-admin">
+        <div routerLinkActive="in-group">
           <button
             type="button"
-            (click)="toggleAdmin()"
+            (click)="toggleMenu(adminOpen)"
             title="Admin"
             aria-controls="admin-links"
             [attr.aria-expanded]="adminOpen() && !small"

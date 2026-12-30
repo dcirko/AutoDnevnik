@@ -41,11 +41,13 @@ for (const role of ['user', 'editor', 'admin'] as const) {
     await page.route('**/api/v1/auth/me', (route) =>
       route.fulfill({ json: { data: { id: 8, name: 'Ana Horvat', role } } }),
     );
+    await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: [] } }));
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
     await expect(nav.getByText('Ana Horvat')).toBeVisible();
     await expect(nav.getByText(roles[role], { exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Moja vozila' })).toBeVisible();
+    await nav.getByRole('button', { name: 'Vozila', exact: true }).click();
+    await expect(nav.getByRole('link', { name: 'Pregled', exact: true })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Planer putovanja' })).toBeVisible();
     await expect(nav.getByRole('button', { name: 'Odjavi se' })).toBeVisible();
     await expect(
@@ -60,6 +62,7 @@ test('sužavanje na ikone i otvaranje administratorskih poveznica', async ({ pag
   await page.route('**/api/v1/auth/me', (route) =>
     route.fulfill({ json: { data: { id: 8, name: 'Ana Horvat', role: 'admin' } } }),
   );
+  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: [] } }));
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
   const admin = nav.getByRole('button', { name: 'Admin', exact: true });
@@ -90,6 +93,7 @@ test('odjava s mobitela čuva korisnika nakon greške i nakon uspjeha zatvara iz
   await page.route('**/api/v1/auth/logout', (route) => route.fulfill({ status: 503 }), {
     times: 1,
   });
+  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: [] } }));
   await page.goto('/');
   const open = page.getByRole('button', { name: 'Otvori izbornik' });
   await open.click();
@@ -116,7 +120,7 @@ test('istek sesije uklanja privatne poveznice iz izbornika', async ({ page }) =>
   await page.route('**/api/v1/vehicles', (route) => route.fulfill({ status: 401 }));
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
-  await nav.getByRole('link', { name: 'Moja vozila' }).click();
+  await expect(page.getByRole('heading', { name: 'AutoDnevnik' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Prijava' })).toBeVisible();
   await expect(nav.getByText('Ana Horvat')).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Admin' })).toHaveCount(0);
@@ -181,6 +185,7 @@ test('oduzeta uloga uklanja administratorske poveznice bez odjave', async ({ pag
       json: { error: { code: 'forbidden', message: 'Pristup odbijen.' } },
     }),
   );
+  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: [] } }));
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
   await nav.getByRole('button', { name: 'Admin' }).click();
@@ -191,3 +196,97 @@ test('oduzeta uloga uklanja administratorske poveznice bez odjave', async ({ pag
   await expect(nav.getByRole('link', { name: 'Uredništvo' })).toHaveCount(0);
   await expect(nav.getByText('Ana Horvat')).toBeVisible();
 });
+
+for (const width of [320, 1280]) {
+  test(`pregled vozila i promjena vozila u statistici na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/v1/auth/me', (r) =>
+      r.fulfill({ json: { data: { id: 1, name: 'Ana', role: 'user' } } }),
+    );
+    await page.route('**/api/v1/vehicles', (r) =>
+      r.fulfill({
+        json: {
+          data: [
+            { id: 1, name: 'Clio', make: 'Renault', model: 'Clio', energy_type: 'diesel' },
+            { id: 2, name: 'Zoe', make: 'Renault', model: 'Zoe', energy_type: 'electricity' },
+          ],
+        },
+      }),
+    );
+    await page.route('**/vehicles/*/dashboard*', (r) => {
+      const electric = r.request().url().includes('/2/');
+      const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zagreb' })
+        .format(new Date())
+        .slice(0, 7);
+      const amount = electric ? '20.00' : '10.00';
+      return r.fulfill({
+        json: {
+          data: {
+            current_odometer_km: 1400,
+            total_cost_eur: amount,
+            services_eur: amount,
+            expenses_eur: '0.00',
+            energy_eur: '0.00',
+            charged_kwh: electric ? '15.000' : null,
+            litres_per_100_km: electric ? null : 5.4,
+            reminders: [],
+            recent: [],
+            consumption: electric
+              ? []
+              : [
+                  { date: '2026-04-04', litres_per_100_km: 5.1 },
+                  { date: '2026-04-20', litres_per_100_km: 6.4 },
+                  { date: '2026-05-01', litres_per_100_km: 4.7 },
+                ],
+            monthly: [{ month, services_eur: amount, expenses_eur: '0.00', energy_eur: '0.00' }],
+          },
+        },
+      });
+    });
+    await page.goto('/');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
+    await expect(main).toContainText('30,00');
+    await main.getByRole('combobox', { name: 'Vozilo', exact: true }).selectOption('2');
+    await expect(main).not.toContainText('30,00');
+    await expect(main).toContainText('20,00');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath('overview-' + width + '.png'),
+      fullPage: true,
+    });
+    if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).click();
+    const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
+    await nav.getByRole('button', { name: 'Vozila', exact: true }).press('Enter');
+    await nav.getByRole('link', { name: 'Statistika' }).click();
+    await expect(main.getByRole('heading', { name: 'Statistika', exact: true })).toBeVisible();
+    await expect(main.getByText('Mjesečni troškovi', { exact: true })).toBeVisible();
+    await expect(main.getByRole('combobox', { name: 'Vozilo', exact: true })).toHaveValue('2');
+    await expect(main).toContainText('15 kWh');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await main.getByRole('combobox', { name: 'Vozilo', exact: true }).selectOption('1');
+    await expect(main.getByRole('img', { name: /Kretanje potrošnje/ })).toBeVisible();
+    await main.getByText('Prikaži mjerenja').press('Enter');
+    await expect(main).toContainText('5,10 l/100 km');
+    await page.screenshot({
+      path: test.info().outputPath('statistics-' + width + '.png'),
+      fullPage: true,
+    });
+    await page.goto('/?vozilo=2');
+    await page.route('**/vehicles/2/records-summary', (r) =>
+      r.fulfill({ json: { data: { current_odometer_km: 1400, total_cost_eur: '20.00' } } }),
+    );
+    await page.route('**/vehicles/2/records/expenses*', (r) =>
+      r.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }),
+    );
+    await main.getByRole('link', { name: 'Trošak', exact: true }).click();
+    await expect(main.getByLabel('Kategorija')).toBeVisible();
+    await expect(main.getByRole('combobox', { name: 'Vozilo', exact: true })).toHaveValue('2');
+    await main.getByRole('button', { name: 'Odustani' }).click();
+    await main.getByText('Grafovi svih troškova').click();
+    await expect(main.getByText('Udjeli kategorija')).toBeVisible();
+    await main.locator('.bars summary').first().press('Enter');
+    await expect(main.locator('.amount').first()).toContainText('20,00');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

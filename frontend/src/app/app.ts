@@ -1,5 +1,6 @@
+import { sections } from './vehicles/vehicle-sections';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
@@ -31,6 +32,9 @@ export class App {
   protected readonly account = this.auth.account;
   protected readonly roleNames = roleNames;
   protected readonly compact = signal(false);
+  protected readonly vehicleOpen = signal(false);
+  protected readonly selectedVehicle = signal<string | null>(null);
+  protected readonly sections = sections;
   protected readonly adminOpen = signal(false);
   protected readonly signingOut = signal(false);
   protected readonly logoutError = signal('');
@@ -40,6 +44,11 @@ export class App {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd || event instanceof NavigationSkipped) this.closeDrawer();
       if (event instanceof NavigationEnd) {
+        const url = this.router.parseUrl(event.urlAfterRedirects);
+        const id =
+          event.urlAfterRedirects.match(/^\/vozila\/(\d+)/)?.[1] ?? url.queryParamMap.get('vozilo');
+        this.selectedVehicle.set(id);
+        this.vehicleOpen.set(event.urlAfterRedirects.startsWith('/vozila'));
         this.adminOpen.set(event.urlAfterRedirects.startsWith('/administracija/'));
       }
     });
@@ -49,12 +58,12 @@ export class App {
     this.drawer()?.nativeElement.close();
   }
 
-  protected toggleAdmin() {
+  protected toggleMenu(group: WritableSignal<boolean>) {
     if (!this.mobile() && this.compact()) {
       this.compact.set(false);
-      this.adminOpen.set(true);
+      group.set(true);
     } else {
-      this.adminOpen.update((open) => !open);
+      group.update((open) => !open);
     }
   }
 

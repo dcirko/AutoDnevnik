@@ -8,6 +8,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CmsArticleController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicArticleController;
+use App\Http\Controllers\RecordAttachmentController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\TripController;
@@ -68,6 +69,13 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
             Route::put('/{reminder}', [ReminderController::class, 'update'])->whereNumber('reminder');
             Route::delete('/{reminder}', [ReminderController::class, 'destroy'])->whereNumber('reminder');
         });
+        Route::prefix('/{vehicle}/attachments/{kind}/{record}')->middleware('can:access,vehicle')
+            ->whereIn('kind', ['services', 'energy', 'expenses', 'reminders'])->whereNumber('record')->group(function (): void {
+                Route::get('/', [RecordAttachmentController::class, 'index']);
+                Route::post('/', [RecordAttachmentController::class, 'store']);
+                Route::get('/{attachment}', [RecordAttachmentController::class, 'show'])->whereNumber('attachment');
+                Route::delete('/{attachment}', [RecordAttachmentController::class, 'destroy'])->whereNumber('attachment');
+            });
         Route::get('/{vehicle}/records-summary', [VehicleRecordsController::class, 'summary'])->can('access', 'vehicle');
         Route::prefix('/{vehicle}/records/{kind}')->middleware('can:access,vehicle')->group(function (): void {
             Route::get('/', [VehicleRecordsController::class, 'index']);

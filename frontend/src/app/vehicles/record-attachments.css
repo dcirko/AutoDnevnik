@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  grid-column: 1/-1;
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-primary);
+  width: fit-content;
+  padding: 0.35rem 0;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+fieldset > div {
+  margin-bottom: 0.75rem;
+}
+label {
+  margin-top: 0.75rem;
+}
+input {
+  display: block;
+  margin: 0.4rem 0 0.75rem;
+  max-width: 28rem;
+}

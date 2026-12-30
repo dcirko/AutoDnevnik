@@ -407,6 +407,94 @@ paths:
         '404': { $ref: '#/components/responses/VehicleNotFound' }
         '419': { $ref: '#/components/responses/CsrfMismatch' }
         '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/attachments/{kind}/{record}:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [services, energy, expenses, reminders] } }
+      - { name: record, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vozila]
+      summary: Dohvati popis priloga zapisa
+      description: Samo vlasnik zapisa na odabranom vozilu. Izmjene zahtijevaju CSRF token.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Dohvati popis priloga zapisa
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    post:
+      tags: [Vozila]
+      summary: Priloži PDF, JPG ili PNG do 2 MB
+      description: Samo vlasnik zapisa na odabranom vozilu. Izmjene zahtijevaju CSRF token.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Priloži PDF, JPG ili PNG do 2 MB
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Attachment' }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/AccountError' }
+  /api/v1/vehicles/{vehicle}/attachments/{kind}/{record}/{attachment}:
+    parameters:
+      - $ref: '#/components/parameters/RecordVehicle'
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [services, energy, expenses, reminders] } }
+      - { name: record, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: attachment, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Vozila]
+      summary: Preuzmi privatni prilog
+      description: Samo vlasnik zapisa na odabranom vozilu. Izmjene zahtijevaju CSRF token.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Preuzmi privatni prilog
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '500': { $ref: '#/components/responses/AccountError' }
+    delete:
+      tags: [Vozila]
+      summary: Obriši prilog
+      description: Samo vlasnik zapisa na odabranom vozilu. Izmjene zahtijevaju CSRF token.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204':
+          description: Obriši prilog
+        '401': { $ref: '#/components/responses/SignInRequired' }
+        '403': { $ref: '#/components/responses/AccountForbidden' }
+        '404': { $ref: '#/components/responses/RecordNotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '500': { $ref: '#/components/responses/AccountError' }
   /api/v1/vehicles/{vehicle}/dashboard:
     parameters:
       - $ref: '#/components/parameters/RecordVehicle'
@@ -416,6 +504,10 @@ paths:
       description: Samo vlasnik vozila. Granice su uključive. Razdoblje ne filtrira kilometražu i podsjetnike.
       security: [{ sessionCookie: [] }]
       parameters:
+        - name: history
+          in: query
+          description: Vrijednost 1 uključuje mjesečne iznose i potrošnju između punih spremnika u razdoblju te zadnjih pet zapisa neovisno o razdoblju.
+          schema: { type: integer, enum: [0, 1] }
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
       responses:
@@ -1477,6 +1569,12 @@ components:
             date_reached: { type: boolean }
             distance_reached: { type: boolean }
     DashboardCost: { type: string, pattern: '^[0-9]+\.[0-9]{2}$' }
+    Attachment:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
     VehicleDashboard:
       type: object
       required: [current_odometer_km, total_cost_eur, services_eur, energy_eur, expenses_eur, charged_kwh, litres_per_100_km, reminders]
@@ -1488,6 +1586,34 @@ components:
         expenses_eur: { $ref: '#/components/schemas/DashboardCost' }
         charged_kwh: { type: string, nullable: true, pattern: '^[0-9]+\.[0-9]{3}$' }
         litres_per_100_km: { type: number, nullable: true, description: Od prvog do zadnjeg punog spremnika u razdoblju. }
+        monthly:
+          type: array
+          items:
+            type: object
+            required: [month, services_eur, energy_eur, expenses_eur]
+            properties:
+              month: { type: string, example: '2026-04' }
+              services_eur: { $ref: '#/components/schemas/DashboardCost' }
+              energy_eur: { $ref: '#/components/schemas/DashboardCost' }
+              expenses_eur: { $ref: '#/components/schemas/DashboardCost' }
+        consumption:
+          type: array
+          items:
+            type: object
+            required: [date, litres_per_100_km]
+            properties:
+              date: { type: string, format: date }
+              litres_per_100_km: { type: number }
+        recent:
+          type: array
+          items:
+            type: object
+            required: [kind, occurred_on, amount_eur, description]
+            properties:
+              kind: { type: string, enum: [services, energy, expenses] }
+              occurred_on: { type: string, format: date }
+              amount_eur: { $ref: '#/components/schemas/DashboardCost' }
+              description: { type: string }
         reminders: { type: array, items: { $ref: '#/components/schemas/Reminder' } }
     RecordOdometer: { type: integer, minimum: 0, maximum: 4294967295 }
     RecordCommonInput:

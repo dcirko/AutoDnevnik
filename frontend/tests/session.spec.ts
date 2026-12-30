@@ -30,6 +30,7 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   };
 
   await login(password);
+  await page.getByRole('link', { name: 'Moj profil' }).click();
   await expect(name).toHaveValue('Testni vlasnik');
   const nav = page.getByRole('navigation', { name: 'Glavna navigacija' });
   await expect(nav.getByText('Testni vlasnik')).toBeVisible();
@@ -56,6 +57,7 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   await other.getByLabel('E-mail adresa').fill(email);
   await other.getByLabel('Lozinka', { exact: true }).fill(password);
   await other.getByRole('button', { name: 'Prijavi se' }).click();
+  await other.getByRole('link', { name: 'Moj profil' }).click();
   await expect(other.getByLabel('Ime', { exact: true })).toHaveValue('Novo ime vlasnika');
   const change = page.getByRole('button', { name: 'Promijeni lozinku' });
   await current.fill('Pogrešna lozinka');
@@ -79,6 +81,7 @@ test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novo
   await expect(page.getByRole('alert')).toContainText('nisu ispravni');
   await expect(page.getByRole('alert')).toBeFocused();
   await login(newPassword);
+  await page.getByRole('link', { name: 'Moj profil' }).click();
   await expect(name).toHaveValue('Novo ime vlasnika');
 });
 
@@ -113,7 +116,7 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(alert).toContainText('nisu ispravni');
   await loginPassword.fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
-  await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
   const session = (await context.cookies()).find((cookie) => cookie.name === 'autodnevnik_session');
   expect(session?.httpOnly).toBe(true);
   expect(session?.sameSite).toBe('Lax');
@@ -130,7 +133,8 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
     },
     { times: 1 },
   );
-  await page.getByRole('link', { name: 'Moja vozila' }).click();
+  await page.getByRole('button', { name: 'Vozila', exact: true }).click();
+  await page.getByRole('link', { name: 'Pregled', exact: true }).click();
   try {
     await expect(page.getByRole('status')).toHaveText('Učitavanje vozila…');
   } finally {

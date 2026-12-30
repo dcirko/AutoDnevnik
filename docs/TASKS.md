@@ -2,6 +2,8 @@
 
 ## Trenutačno stanje
 
+- Dovršena je [provjera izmjena pregleda vozila](#pregled-vozila-planer-i-prilozi). Očitavanje dokumenata planirano je nakon obrane.
+
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
 - Dovršene su [faza 4 i točka 2 razvojnog plana](#završetak-faze-4). Uredništvo upravlja vijestima i slikama, a administrator i [kategorijama](#faza-44--administracija-kategorija) te [korisničkim računima](#faza-45--administracija-korisnika).
 - [Faza 5](#faza-5--910-tjedan-cjelovit-vlastiti-api-i-evidencije) donosi evidencije vozila i automatsku provjeru API ugovora. Lokalne provjere su zabilježene u [pregledu faze 5](#pregled-procesa-i-provjera). Faza je dovršena 10. prosinca 2026. Potvrđeni su CI, prijenos traga i snimke dodatnih troškova.
@@ -10,6 +12,24 @@
 - [Podfaza 6.2](#podfaza-62--planer-putovanja-i-cestarine) dovršena je 14. prosinca 2026. [Provjereni su izračuni i stvaran HAC-ov cjenik](#624-provjera-i-demonstracija).
 - [Faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija) je u tijeku. [Funkcionalno testiranje 7.1](#71-funkcionalno-testiranje) dovršeno je 15. prosinca 2026. [Sigurnosna provjera 7.2](#72-sigurnosna-provjera) provedena je uz otvorene nalaze za ovisnosti. [Pregled sučelja 7.3](#73-pregled-sučelja) i [vizualna usporedba 7.4](#74-vizualna-usporedba-dodatnih-troškova) dovršeni su 16. prosinca 2026. Slijedi usklađivanje dokumentacije. [Popis nalaza i zadataka nakon faze 7](#nalazi-i-zadaci-nakon-faze-7) uključuje i povremeni problem s prijavom.
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
+
+### Pregled vozila, planer i prilozi
+
+Dovršeno 30. prosinca 2026. Prošle su funkcionalne i vizualne provjere.
+
+Cilj je olakšati unos i praćenje troškova, obveza i putovanja za jedno ili više vozila. [Zahtjevi](REQUIREMENTS.md#zahtjevi-autodnevnika) i [odluka D-039](DECISIONS.md#d-039--pregled-vozila-grafovi-i-privatni-prilozi) opisuju dogovoreni opseg.
+
+- [x] Nakon prijave prikazati početni pregled s filtrom, brzim unosom i vijestima. U izborniku odvojiti evidencije, podsjetnike i statistiku uz izbor vozila.
+- [x] Prikazati iznose po mjesecima i udjele kategorija. Za valjana točenja prikazati kretanje potrošnje. Zadržati odvojene jedinice i izostaviti procjene putovanja iz stvarnih troškova.
+- [x] Omogućiti jedan smjer, povratak istim putem i neovisnu povratnu rutu. Zasebno provjeriti obrnutu cijenu i spriječiti izračun ako nedostaje.
+- [x] Podržati privatne priloge uz servis, energiju, dodatni trošak i podsjetnik. Provjeriti stvarnu vrstu, veličinu, vlasništvo, pripadnost zapisu i brisanje.
+- [x] Pregledati prikaze na 320 i 1280 px i razliku prema prethodnoj snimci. Ažurirana je samo [snimka dodatnih troškova](../frontend/tests/expenses.visual.spec.ts-snapshots/dodatni-troskovi-visual-win32.png) za prošireni izbornik i priloge. Ponovna provjera `npm run test:visual` prošla je bez izmjene snimke.
+
+Prošli su `composer lint`, PHP CS Fixer, `composer test` (70 testova i 1.139 tvrdnji, 20 provjera baze i 65 HTTP provjera) i provjera OpenAPI za 55 operacija i JSON Sheme. Na frontendu prošli su `npm run format:check`, `npm run build`, `npm run test:browser` (19), `npm run test:session` (14) i `npm run test:cms` (4). Za pregledničke provjere korišteni su izdvojena baza, pohrana i testni proxy. U prvoj dodatnoj provjeri sa stvarnim HAC-ovim cjenikom na 320 px istekao je rok čekanja prije izračuna. Pri izdvojenom ponavljanju s `TEST_HAC=1` prošlo je svih šest scenarija planera, uključujući povratak Split – Zagreb, spremanje i ponovno uređivanje na obje širine.
+
+**Nakon obrane**
+
+- [ ] Razraditi učitavanje prometne dozvole i prijedlog podataka vozila uz pregled i ispravak prije spremanja. Dogovoriti formate i način očitavanja prije implementacije.
 
 ## Evidencija razvoja — 2026-11-25
 

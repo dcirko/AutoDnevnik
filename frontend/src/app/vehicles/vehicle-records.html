@@ -26,9 +26,11 @@
       @let kind = selection().kind;
       @let editing = editor();
       @let activeEditor = editing?.vehicleId === selectedVehicle.id ? editing : null;
-      <a [routerLink]="['/vozila', selectedVehicle.id]">Natrag na vozilo</a>
-      <h1>Evidencije vozila</h1>
-      <p class="vehicle-muted vehicle-records-name">{{ selectedVehicle.name }}</p>
+      @if (!section()) {
+        <a [routerLink]="['/vozila', selectedVehicle.id]">Natrag na vozilo</a>
+        <h1>Evidencije vozila</h1>
+        <p class="vehicle-muted vehicle-records-name">{{ selectedVehicle.name }}</p>
+      }
 
       <div class="vehicle-panel vehicle-records-summary">
         @let totals = summary();
@@ -61,36 +63,68 @@
         }
       </div>
 
-      <div class="vehicle-actions vehicle-records-kinds" role="group" aria-label="Vrsta evidencije">
-        <button
-          class="vehicle-action"
-          type="button"
-          [attr.aria-pressed]="kind === 'services'"
-          [disabled]="activeEditor !== null"
-          (click)="choose('services')"
+      @if (section() === 'expenses' && !activeEditor) {
+        <details
+          class="vehicle-panel vehicle-section vehicle-records-summary"
+          #charts
+          (toggle)="showCharts.set(charts.open)"
         >
-          Servisi
-        </button>
-        <button
-          class="vehicle-action"
-          type="button"
-          [attr.aria-pressed]="kind === 'energy'"
-          [disabled]="activeEditor !== null"
-          (click)="choose('energy')"
+          <summary>Grafovi svih troškova</summary>
+          @if (history(); as stats) {
+            @switch (stats.status) {
+              @case ('loading') {
+                <p role="status">Učitavanje grafova…</p>
+              }
+              @case ('error') {
+                <p role="alert" class="vehicle-notice error">{{ stats.error.message }}</p>
+                <button class="vehicle-action" (click)="reload()">Pokušaj ponovno</button>
+              }
+              @case ('ready') {
+                <app-cost-charts
+                  [months]="stats.value.monthly ?? []"
+                  [electric]="electric"
+                  [costsOnly]="true"
+                />
+              }
+            }
+          }
+        </details>
+      }
+      @if (!section()) {
+        <div
+          class="vehicle-actions vehicle-records-kinds"
+          role="group"
+          aria-label="Vrsta evidencije"
         >
-          {{ electric ? 'Punjenja' : 'Točenja goriva' }}
-        </button>
-        <button
-          class="vehicle-action"
-          type="button"
-          [attr.aria-pressed]="kind === 'expenses'"
-          [disabled]="activeEditor !== null"
-          (click)="choose('expenses')"
-        >
-          Dodatni troškovi
-        </button>
-      </div>
-
+          <button
+            class="vehicle-action"
+            type="button"
+            [attr.aria-pressed]="kind === 'services'"
+            [disabled]="activeEditor !== null"
+            (click)="choose('services')"
+          >
+            Servisi
+          </button>
+          <button
+            class="vehicle-action"
+            type="button"
+            [attr.aria-pressed]="kind === 'energy'"
+            [disabled]="activeEditor !== null"
+            (click)="choose('energy')"
+          >
+            {{ electric ? 'Punjenja' : 'Točenja goriva' }}
+          </button>
+          <button
+            class="vehicle-action"
+            type="button"
+            [attr.aria-pressed]="kind === 'expenses'"
+            [disabled]="activeEditor !== null"
+            (click)="choose('expenses')"
+          >
+            Dodatni troškovi
+          </button>
+        </div>
+      }
       @if (message()) {
         <p class="vehicle-notice success" role="status">{{ message() }}</p>
       }
@@ -419,6 +453,11 @@
                       Obriši zapis
                     </button>
                   </div>
+                  <app-record-attachments
+                    [vehicle]="selectedVehicle.id"
+                    [kind]="kind"
+                    [record]="record.id"
+                  />
                 </li>
               } @empty {
                 <li class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</li>
@@ -457,7 +496,7 @@
         (cancel)="cancelDeletion($event)"
       >
         <h2 id="delete-record-title">Obrisati zapis?</h2>
-        <p>Zapis će se trajno ukloniti iz evidencije vozila.</p>
+        <p>Zapis i njegovi prilozi trajno će se ukloniti iz evidencije vozila.</p>
         @if (deletionError(); as error) {
           <p class="vehicle-notice error" role="alert">{{ error.message }}</p>
           @if (error.signIn) {

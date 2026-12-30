@@ -57,6 +57,7 @@ final class VehicleRecordsController
     public function dashboard(Request $request, Vehicle $vehicle, Reminders $reminders): JsonResponse
     {
         $period = Validator::make($request->query(), [
+            'history' => ['sometimes', 'in:0,1'],
             'from' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'to' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01',
                 ...($request->has('from') ? ['after_or_equal:from'] : [])],

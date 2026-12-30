@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map } from 'rxjs';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { Vehicle } from './vehicle.service';
+import { Vehicle, VehicleService } from './vehicle.service';
 
 export const expenseCategories = {
   registration: 'Registracija',
@@ -42,6 +42,10 @@ export interface FuelOffer {
   price_eur: string;
 }
 
+export interface Attachment {
+  id: number;
+  name: string;
+}
 export type ExpenseCategory = keyof typeof expenseCategories;
 export type RecordKind = 'services' | 'energy' | 'expenses';
 
@@ -94,7 +98,20 @@ export interface Reminder extends ReminderInput {
   distance_reached: boolean;
 }
 
-interface Dashboard extends RecordSummary {
+export interface MonthlyCosts {
+  month: string;
+  services_eur: string;
+  energy_eur: string;
+  expenses_eur: string;
+}
+export interface ConsumptionPoint {
+  date: string;
+  litres_per_100_km: number;
+}
+export interface Dashboard extends RecordSummary {
+  monthly?: MonthlyCosts[];
+  consumption?: ConsumptionPoint[];
+  recent?: { kind: RecordKind; occurred_on: string; amount_eur: string; description: string }[];
   services_eur: string;
   energy_eur: string;
   expenses_eur: string;
@@ -108,13 +125,48 @@ export class VehicleRecordsService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
-  dashboard(id: number, { from, to }: { from: string; to: string }) {
+  private readonly vehicles = inject(VehicleService);
+
+  fleet(from: string, to: string) {
+    return this.vehicles
+      .list()
+      .pipe(
+        switchMap((vehicles) =>
+          vehicles.length
+            ? forkJoin(
+                vehicles.map((vehicle) =>
+                  this.dashboard(vehicle.id, { from, to }, true).pipe(
+                    map((dashboard) => ({ vehicle, dashboard })),
+                  ),
+                ),
+              )
+            : of([]),
+        ),
+      );
+  }
+
+  dashboard(id: number, { from, to }: { from: string; to: string }, history = false) {
     const params: Record<string, string> = {};
+    if (history) params['history'] = '1';
     if (from) params['from'] = from;
     if (to) params['to'] = to;
     return this.http
       .get<{ data: Dashboard }>(`/api/v1/vehicles/${id}/dashboard`, { params })
       .pipe(map(({ data }) => data));
+  }
+
+  attachments(url: string) {
+    return this.http.get<{ data: Attachment[] }>(url).pipe(map(({ data }) => data));
+  }
+
+  attach(url: string, file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.auth.withCsrf(() => this.http.post<{ data: Attachment }>(url, body));
+  }
+
+  deleteAttachment(url: string, id: number) {
+    return this.auth.withCsrf(() => this.http.delete<void>(url + '/' + id));
   }
 
   saveReminder(id: number, reminderId: number | null, input: ReminderInput) {

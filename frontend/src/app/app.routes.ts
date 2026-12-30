@@ -1,3 +1,4 @@
+import { sections } from './vehicles/vehicle-sections';
 import { Routes } from '@angular/router';
 import { Login } from './auth/login';
 import { Profile } from './auth/profile';
@@ -53,6 +54,11 @@ export const routes: Routes = [
     title: 'Planer putovanja | AutoDnevnik',
     loadComponent: () => import('./vehicles/trip-planner').then(({ TripPlanner }) => TripPlanner),
   },
+  ...sections.map((section) => ({
+    path: 'vozila/' + section.path,
+    title: section.title + ' | AutoDnevnik',
+    loadComponent: () => import('./vehicles/vehicle-section').then((m) => m.VehicleSection),
+  })),
   { path: 'vozila/novo', title: 'Dodaj vozilo | AutoDnevnik', component: VehicleForm },
   { path: 'vozila/:id/uredi', title: 'Uredi vozilo | AutoDnevnik', component: VehicleForm },
   {

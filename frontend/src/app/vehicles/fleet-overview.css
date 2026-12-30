@@ -1,0 +1,94 @@
+.layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.layout .current {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.current h2 {
+  font-weight: 500;
+  font-size: 1rem;
+}
+.total {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.current h3 {
+  margin: auto 0 0.6rem;
+  font-size: 1rem;
+}
+.current :focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}
+.cars {
+  width: 100%;
+  margin: 1rem 0 1.5rem;
+  max-height: 10rem;
+  overflow: auto;
+  padding: 0.3rem;
+}
+.cars a,
+.row {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.65rem 0;
+  text-decoration: none;
+  font-weight: 600;
+}
+.cars a {
+  color: inherit;
+  border-top: 1px solid var(--color-control-border);
+}
+.cars span,
+.row > :last-child {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 60%;
+}
+.row {
+  border-top: 1px solid var(--color-border);
+}
+.cars a:hover,
+.row:hover {
+  text-decoration: underline;
+}
+small {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.due {
+  color: var(--color-error);
+}
+@media (max-width: 62rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.current .vehicle-actions {
+  width: 100%;
+}
+.current .vehicle-action {
+  text-align: center;
+}
+@media (max-width: 30rem) {
+  .current .vehicle-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .current .vehicle-action.primary {
+    grid-column: 1/-1;
+  }
+}

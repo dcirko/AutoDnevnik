@@ -1,0 +1,52 @@
+<details #panel (toggle)="expanded.set(panel.open); failure.set(''); confirm.set(null)">
+  <summary>Prilozi</summary>
+  @if (files(); as state) {
+    @switch (state.status) {
+      @case ('loading') {
+        <p role="status">Učitavanje priloga…</p>
+      }
+      @case ('error') {
+        <p role="alert" class="vehicle-notice error">{{ state.error.message }}</p>
+        <button type="button" class="vehicle-action" (click)="revision.set(revision() + 1)">
+          Pokušaj ponovno
+        </button>
+      }
+      @case ('ready') {
+        <fieldset [disabled]="busy()">
+          @for (file of state.value; track file.id) {
+            <div class="vehicle-actions">
+              <a [href]="url() + '/' + file.id" download>{{ file.name }}</a>
+              @if (confirm() === file.id) {
+                <button class="vehicle-action danger" type="button" (click)="remove(file.id)">
+                  Potvrdi brisanje priloga
+                </button>
+                <button class="vehicle-action" type="button" (click)="confirm.set(null)">
+                  Odustani
+                </button>
+              } @else {
+                <button type="button" class="vehicle-action danger" (click)="confirm.set(file.id)">
+                  Obriši prilog
+                </button>
+              }
+            </div>
+          } @empty {
+            <p>Nema priloga.</p>
+          }
+          <label
+            >Odaberi datoteku (PDF, JPG ili PNG do 2 MB)
+            <input type="file" accept=".jpg,.jpeg,.png,.pdf" #fileInput (change)="failure.set('')"
+          /></label>
+          <button type="button" class="vehicle-action" (click)="upload(fileInput)">
+            Priloži datoteku
+          </button>
+        </fieldset>
+      }
+    }
+  }
+  @if (busy()) {
+    <p role="status">Spremanje…</p>
+  }
+  @if (failure()) {
+    <p class="vehicle-notice error" role="alert">{{ failure() }}</p>
+  }
+</details>

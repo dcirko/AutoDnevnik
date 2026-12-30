@@ -1,0 +1,106 @@
+@let graph = chart();
+<h3>Mjesečni troškovi</h3>
+@if (graph.total) {
+  <div class="bars">
+    @for (row of graph.rows; track row.month) {
+      <details>
+        <summary>
+          <span>{{ row.month + '-01' | date: 'MM/yyyy' }}</span>
+          <span class="track" aria-hidden="true">
+            @for (amount of row.amounts; track $index) {
+              <span [style.width.%]="percent(amount, graph.max)"></span>
+            }
+          </span>
+          <strong>{{ euros(row.sum) | euro }}</strong>
+        </summary>
+        @for (amount of row.amounts; track $index) {
+          <div class="amount">
+            <span>{{ labels()[$index] }}</span
+            ><strong>{{ euros(amount) | euro }}</strong>
+          </div>
+        }
+      </details>
+    }
+  </div>
+  @if (!compact()) {
+    <h3>Udjeli kategorija</h3>
+  }
+  <div class="breakdown">
+    @if (!compact()) {
+      <div class="ring" aria-hidden="true" [style.background]="graph.ring"></div>
+    }
+    <div class="legend" [class.compact]="compact()">
+      @for (label of labels(); track $index) {
+        <div>
+          <i aria-hidden="true"></i>{{ label }}
+          @if (!compact()) {
+            <strong>{{ graph.shares[$index] | number: '1.0-1' }} %</strong>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <p class="vehicle-muted">U ovom razdoblju nema troškova za prikaz.</p>
+}
+@if (!compact() && !electric() && !costsOnly()) {
+  <h3>Potrošnja između punih spremnika</h3>
+  @let points = trend().coords;
+  @if (points.length > 1) {
+    <div class="scale">
+      <span>l/100 km</span
+      ><strong
+        >Posljednje mjerenje
+        {{ points[points.length - 1].litres_per_100_km | number: '1.2-2' }}</strong
+      >
+    </div>
+    <div class="plot">
+      <div class="axis" aria-hidden="true">
+        <span>{{ trend().max | number: '1.0-2' }}</span>
+        <span>{{ trend().max / 2 | number: '1.0-2' }}</span>
+        <span>0</span>
+      </div>
+      <svg viewBox="0 0 500 145" role="img" aria-label="Kretanje potrošnje po redoslijedu točenja">
+        <path d="M10 15H490 M10 75H490 M10 135H490" stroke="var(--color-border)" />
+        <polyline
+          [attr.points]="trend().line"
+          fill="none"
+          stroke="var(--color-primary)"
+          stroke-width="3"
+        />
+        @for (point of points; track $index) {
+          <circle
+            [attr.cx]="point.x"
+            [attr.cy]="point.y"
+            r="5"
+            fill="var(--color-accent)"
+            stroke="var(--color-primary)"
+            stroke-width="2"
+          >
+            <title>
+              {{ point.date | date: 'dd.MM.yyyy.' }} ·
+              {{ point.litres_per_100_km | number: '1.2-2' }} l/100 km
+            </title>
+          </circle>
+        }
+      </svg>
+    </div>
+    <div class="scale">
+      <span>{{ points[0].date | date: 'dd.MM.yyyy.' }}</span
+      ><span>{{ points[points.length - 1].date | date: 'dd.MM.yyyy.' }}</span>
+    </div>
+    <details>
+      <summary>Prikaži mjerenja</summary>
+      @for (point of points; track $index) {
+        <div class="amount">
+          <span>{{ point.date | date: 'dd.MM.yyyy.' }}</span
+          ><strong>{{ point.litres_per_100_km | number: '1.2-2' }} l/100 km</strong>
+        </div>
+      }
+    </details>
+  } @else {
+    <p class="vehicle-muted">
+      Za trend su potrebna barem dva valjana intervala između punih spremnika.
+    </p>
+  }
+}

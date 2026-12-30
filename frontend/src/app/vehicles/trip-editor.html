@@ -40,7 +40,7 @@
           /></label>
           <label
             >Skupina vozila
-            <select [(ngModel)]="category">
+            <select [(ngModel)]="category" (change)="error.set('')">
               <option value="">Odaberi za HAC</option>
               @for (group of categories; track group[0]) {
                 <option [value]="group[0]">{{ group[0] }} ({{ group[1] }})</option>
@@ -51,9 +51,20 @@
         @if (suggestion()) {
           <p class="vehicle-muted">{{ suggestion() }}</p>
         }
-        <label class="check-option"
-          ><input type="checkbox" [(ngModel)]="roundTrip" /> Uključi povratak</label
-        >
+        <fieldset class="modes" (change)="error.set('')">
+          <legend>Vrsta putovanja</legend>
+          <label class="check-option"
+            ><input type="radio" name="mode" value="one" [(ngModel)]="mode" />Jedan smjer</label
+          >
+          <label class="check-option"
+            ><input type="radio" name="mode" value="same" [(ngModel)]="mode" />Povratak istim
+            putem</label
+          >
+          <label class="check-option"
+            ><input type="radio" name="mode" value="different" [(ngModel)]="mode" />Druga
+            ruta</label
+          >
+        </fieldset>
       </section>
       @if (loading() && usesHac()) {
         <p role="status">Učitavanje cjenika…</p>
@@ -73,7 +84,7 @@
         </p>
       }
       @for (key of directions; track key) {
-        @if (key === 'outbound' || roundTrip) {
+        @if (key === 'outbound' || mode === 'different') {
           @let leg = draft[key];
           <section class="vehicle-panel" [attr.aria-label]="labels[key]">
             <div class="vehicle-heading">
@@ -184,6 +195,41 @@
             </div>
           </section>
         }
+      }
+      @if (mode === 'same') {
+        @let back = reversed();
+        <section class="vehicle-panel" aria-label="Povratak">
+          <div class="vehicle-heading">
+            <h2>Povratak</h2>
+            @if (back.km) {
+              <strong>{{ back.km }} km</strong>
+            }
+          </div>
+          <p class="vehicle-muted">
+            Udaljenost i ručne cestarine preuzimaju se iz odlaska. HAC cijene provjeravaju se za
+            povratni smjer.
+          </p>
+          @for (toll of back.tolls; track $index) {
+            @if ('entry' in toll) {
+              @if (toll.entry) {
+                <p>
+                  {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) ·
+                  @if (price(toll); as amount) {
+                    <strong>{{ amount | euro }}</strong>
+                  } @else {
+                    <span class="vehicle-field-error">Cijena nije dostupna.</span>
+                  }
+                </p>
+              }
+            } @else {
+              <p>{{ toll.description }} · {{ toll.amount_eur }} €</p>
+            }
+          } @empty {
+            @if (back.free) {
+              <p>Bez cestarine</p>
+            }
+          }
+        </section>
       }
       <section class="vehicle-panel">
         <h2>Dodatne stavke za cijeli put</h2>

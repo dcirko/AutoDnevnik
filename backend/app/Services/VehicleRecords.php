@@ -96,10 +96,58 @@ final class VehicleRecords
         $energy = $this->forVehicle($vehicle, VehicleRecordKind::Energy)->whereBetween('occurred_on', [$from, $to]);
         $electric = $vehicle->energy_type === 'electricity';
 
-        return $this->totals($vehicle, $from, $to) + [
+        $history = !empty($period['history']);
+        $points = $history ? [] : null;
+        $totals = $this->totals($vehicle, $from, $to) + [
             'charged_kwh' => $electric ? ($energy->sum('quantity') ?: '0.000') : null,
-            'litres_per_100_km' => $electric ? null : $this->consumption($energy),
+            'litres_per_100_km' => $electric ? null : $this->consumption($energy, $points),
         ];
+        if (!$history) {
+            return $totals;
+        }
+
+        return $totals + [
+            'monthly' => $this->monthly($vehicle, $from, $to),
+            'consumption' => $points,
+            'recent' => $this->recent($vehicle),
+        ];
+    }
+
+    private function monthly(Vehicle $vehicle, string $from, string $to): array
+    {
+        $months = [];
+        foreach (VehicleRecordKind::cases() as $kind) {
+            $rows = $this->forVehicle($vehicle, $kind)->whereBetween('occurred_on', [$from, $to])
+                ->selectRaw("DATE_FORMAT(occurred_on, '%Y-%m') AS month, SUM(amount_eur) AS amount")
+                ->groupBy('month')->get();
+            foreach ($rows as $row) {
+                $months[$row->month] ??= [
+                    'month' => $row->month, 'services_eur' => '0.00', 'energy_eur' => '0.00', 'expenses_eur' => '0.00',
+                ];
+                $months[$row->month][$kind->value . '_eur'] = $row->amount;
+            }
+        }
+        ksort($months);
+
+        return array_values($months);
+    }
+
+    private function recent(Vehicle $vehicle): array
+    {
+        $items = [];
+        foreach (VehicleRecordKind::cases() as $kind) {
+            $rows = $this->forVehicle($vehicle, $kind)->orderByDesc('occurred_on')->orderByDesc('id')
+                ->limit(5)->get($kind->columns());
+            foreach ($rows as $row) {
+                $items[] = [
+                    'kind' => $kind->value, 'occurred_on' => $row->occurred_on, 'amount_eur' => $row->amount_eur,
+                    'description' => $row->description ?? ($row->energy_type === 'electricity' ? 'Punjenje' : 'Točenje goriva'),
+                ];
+            }
+        }
+        usort($items, fn ($a, $b) => $b['occurred_on'] <=> $a['occurred_on']);
+
+        return array_slice($items, 0, 5);
     }
 
     private function totals(Vehicle $vehicle, string $from, string $to): array
@@ -124,33 +172,46 @@ final class VehicleRecords
         return (array) $totals;
     }
 
-    private function consumption(Builder $energy): ?float
+    private function consumption(Builder $energy, ?array &$points): ?float
     {
-        $entries = $energy->select('odometer_km', 'quantity', 'is_full_tank', 'fuel_grade')
+        $entries = $energy->select('occurred_on', 'odometer_km', 'quantity', 'is_full_tank', 'fuel_grade')
             ->orderBy('occurred_on')->orderBy('odometer_km')->orderBy('id')->cursor();
         $start = null;
         $previous = null;
+        $intervalStart = null;
+        $intervalLitres = 0.0;
         $litres = 0.0;
         $average = null;
         $lpg = null;
         foreach ($entries as $entry) {
             $usesLpg = $entry->fuel_grade === 'lpg';
             if ($lpg !== null && $lpg !== $usesLpg) {
+                $points = [];
                 return null;
             }
             $lpg = $usesLpg;
             $km = $entry->odometer_km;
             if ($start === null) {
                 if ($entry->is_full_tank) {
-                    $start = $previous = $km;
+                    $intervalStart = $start = $previous = $km;
                 }
                 continue;
             }
             if ($km < $previous) {
+                $points = [];
                 return null;
             }
             $previous = $km;
             $litres += (float) $entry->quantity;
+            $intervalLitres += (float) $entry->quantity;
+            if ($points !== null && $entry->is_full_tank && $km > $intervalStart) {
+                $points[] = [
+                    'date' => $entry->occurred_on,
+                    'litres_per_100_km' => round($intervalLitres * 100 / ($km - $intervalStart), 2),
+                ];
+                $intervalStart = $km;
+                $intervalLitres = 0.0;
+            }
             if ($entry->is_full_tank && $km > $start) {
                 $average = round($litres * 100 / ($km - $start), 2);
             }

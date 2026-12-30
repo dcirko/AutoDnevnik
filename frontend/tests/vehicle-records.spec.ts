@@ -16,7 +16,7 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.getByLabel('E-mail adresa').fill(email);
   await page.getByLabel('Lozinka', { exact: true }).fill('Lozinka za test 234!');
   await page.getByRole('button', { name: 'Prijavi se' }).click();
-  await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
 
   await page.goto('/vozila/novo');
   await page.getByLabel('Naziv').fill('Auto s evidencijom');
@@ -95,6 +95,30 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByRole('definition').filter({ hasText: /41[,.]00/ })).toBeVisible();
 
+  await page.getByText('Prilozi', { exact: true }).click();
+  const upload = page.getByLabel('Odaberi datoteku');
+  const attach = page.getByRole('button', { name: 'Priloži datoteku' });
+  await upload.setInputFiles({
+    name: 'racun.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('tekst'),
+  });
+  await attach.click();
+  await expect(page.getByRole('alert')).toContainText('PDF, JPG');
+  await upload.setInputFiles({
+    name: 'račun.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+  });
+  await attach.click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'račun.pdf' }).click();
+  expect((await download).suggestedFilename()).toBe('račun.pdf');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Obriši prilog' }).click();
+  await page.getByRole('button', { name: 'Potvrdi brisanje priloga' }).click();
+  await expect(page.getByText('Nema priloga.')).toBeVisible();
+  await page.getByText('Prilozi', { exact: true }).click();
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -143,6 +167,12 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
       fullPage: true,
     });
   }
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Punjenje.*4,75/ })).toBeVisible();
+  await main.getByRole('link', { name: /Registracija.*Dospjelo/ }).click();
+  await expect(main.getByRole('heading', { name: 'Podsjetnici', level: 1 })).toBeVisible();
+  await expect(main.getByLabel('Od datuma')).toHaveCount(0);
   await page.getByRole('button', { name: 'Označi dovršenim' }).click();
   await expect(page.getByText('Dovršeno', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Ponovno otvori' }).click();

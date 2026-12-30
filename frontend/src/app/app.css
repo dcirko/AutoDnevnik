@@ -78,7 +78,7 @@ svg {
 }
 .brand svg,
 .brand span span,
-.in-admin button {
+.in-group button {
   color: var(--color-accent);
 }
 .toggle {
@@ -105,7 +105,7 @@ nav a:hover {
   background: var(--color-secondary);
 }
 nav .active:not(.login),
-.compact .in-admin button {
+.compact .in-group button {
   box-shadow: inset 3px 0 var(--color-accent);
   color: var(--color-accent);
   background: var(--color-primary);
@@ -117,6 +117,7 @@ nav .active:not(.login),
 [aria-expanded='true'] .chevron {
   transform: rotate(180deg);
 }
+#vehicle-links a,
 #admin-links a {
   padding-left: 2.8rem;
   font-size: 0.925rem;

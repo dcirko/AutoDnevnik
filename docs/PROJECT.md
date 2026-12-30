@@ -7,7 +7,7 @@ Prioritet su obavezni zahtjevi kolegija, jednostavna arhitektura i postupni razv
 
 ## Korisnici i funkcionalnosti
 - **Posjetitelj:** čita javne vijesti i savjete te može otvoriti registraciju i prijavu.
-- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima. Pregledava vlastitu statistiku. U planeru sprema privatne procjene troška puta.
+- **Korisnik:** upravlja vlastitim vozilima i njihovim servisima, gorivom, kilometražom, troškovima i podsjetnicima. Pregledava vlastitu statistiku. Na početnoj prati troškove i obveze svih vozila. Uz pojedine evidencije i podsjetnike prilaže privatne dokumente. U planeru sprema privatne procjene troška puta.
 - **Urednik:** upravlja automobilskim vijestima i savjetima kroz CMS.
 - **Administrator:** upravlja korisnicima i ulogama te ima pristup administraciji sadržaja.
 

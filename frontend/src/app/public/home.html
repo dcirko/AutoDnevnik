@@ -1,11 +1,15 @@
 <div class="public-page">
-  <section class="welcome">
-    <h1>AutoDnevnik</h1>
-    <p>Osobni dnevnik za vaša vozila, održavanje, kilometražu i troškove.</p>
-    @if (account() === null) {
-      <a class="button button-accent" routerLink="/registracija">Otvori račun</a>
-    }
-  </section>
+  @if (account()) {
+    <app-fleet-overview />
+  } @else {
+    <section class="welcome">
+      <h1>AutoDnevnik</h1>
+      <p>Osobni dnevnik za vaša vozila, održavanje, kilometražu i troškove.</p>
+      @if (account() === null) {
+        <a class="button button-accent" routerLink="/registracija">Otvori račun</a>
+      }
+    </section>
+  }
 
   <section class="news-section" aria-labelledby="latest-title">
     <div class="section-heading">

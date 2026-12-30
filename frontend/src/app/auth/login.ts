@@ -34,7 +34,7 @@ export class Login {
         finalize(() => this.pending.set(false)),
       )
       .subscribe({
-        next: () => void this.router.navigateByUrl('/profil'),
+        next: () => void this.router.navigateByUrl('/'),
         error: (error: unknown) => {
           this.error.set(accountError(error, Object.keys(this.form.controls)));
         },

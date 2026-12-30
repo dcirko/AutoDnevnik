@@ -31,13 +31,16 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Evidencija troškova po vozilu s točnim zbrojem servisa, točenja ili punjenja i dodatnih troškova.
 - [x] Podsjetnici za servis, registraciju, tehnički pregled i slične obaveze.
 - [x] Dashboard sa statistikom troškova i potrošnje.
+- [x] Početna nakon prijave prikazuje vozila, filtar, mjesečni trošak, obveze, zadnje zapise, brzi unos i vijesti. Izbornik Vozila ima zasebne stranice za evidencije, podsjetnike i statistiku.
+- [x] Grafovi prikazuju mjesečne troškove i udjele po kategorijama te trend potrošnje pri dovoljnom broju punih spremnika.
+- [x] Vlasnik može priložiti, preuzeti i obrisati privatne PDF, JPG i PNG datoteke uz zapis. Očitavanje podataka iz dokumenata odgođeno je do nakon obrane.
 - [x] CMS za uređivanje i objavu vijesti/savjeta.
 - [x] Javni pregled objavljenih vijesti/savjeta.
 - [x] Administracija korisnika i uloga.
 - [x] JSON kao primarni format razmjene API podataka.
 - [x] Proširiti ručni profil vozila i ukloniti vanjski VIN dohvat prema [dogovoru za 6.1](TASKS.md#612-proširenje-podataka-o-vozilu). VIN ostaje neobavezan, a postojeće vrijednosti sačuvane. Godina proizvodnje, datum prve registracije i modelna godina vode se odvojeno.
 - [x] Omogućiti prijavljenom vlasniku izračun troška putovanja za svoje vozilo uz HAC-ov cjenik. [Planer putovanja](TASKS.md#podfaza-62--planer-putovanja-i-cestarine)
-- [x] Za odlazak i opcionalni povratak zasebno unositi udaljenost i birati naplatne dionice. Predložiti dostupnu potrošnju benzina ili dizela, omogućiti ručni unos potrošnje i tražiti ručnu cijenu energije. Za električni auto potrošnju u kWh/100 km unosi vlasnik.
+- [x] Omogućiti jedan smjer, automatski povratak istim putem uz provjeru obrnute HAC dionice i drugu rutu sa zasebnim unosom. Predložiti dostupnu potrošnju benzina ili dizela, omogućiti ručni unos potrošnje i tražiti ručnu cijenu energije. Za električni auto potrošnju u kWh/100 km unosi vlasnik.
 - [x] Uz svaki smjer objasniti razliku između duljine puta i stanja brojila. Za udaljenost od 10 000 km ili više u jednom smjeru obrazac prije izračuna traži potvrdu. Promjena udaljenosti poništava potvrdu za taj smjer.
 - [x] Ručno dodane stavke poput vinjete i parkinga pribrojiti jednom za cijeli put. Planer otvoriti iz navigacije i s detalja vozila. Uključiti poveznice za kupnju vinjeta i HAK-ov kalkulator.
 - [x] Omogućiti spremanje, pregled, izmjenu i brisanje privatnih planova. Procjene ne ulaze u evidencije, zbroj stvarnih troškova, kilometražu ni podsjetnike.

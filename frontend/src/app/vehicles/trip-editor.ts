@@ -102,7 +102,37 @@ export class TripEditor implements OnInit {
     return: leg(),
     extras: [],
   };
-  protected roundTrip = false;
+  protected mode: 'one' | 'same' | 'different' = 'one';
+
+  protected reversed(): Leg {
+    const { km, tolls, free } = this.draft.outbound;
+    return {
+      km,
+      free,
+      tolls: tolls
+        .slice()
+        .reverse()
+        .map((toll) =>
+          'entry' in toll ? { entry: toll.exit, exit: toll.entry, highway: toll.highway } : toll,
+        ),
+    };
+  }
+
+  private matchesReturn(saved: Direction) {
+    const reversed = this.reversed();
+    return (
+      saved.km === reversed.km &&
+      saved.tolls.length === reversed.tolls.length &&
+      saved.tolls.every((item, i) => {
+        const other = reversed.tolls[i];
+        return 'entry' in item
+          ? 'entry' in other && this.sameSection(item, other)
+          : 'description' in other &&
+              item.description === other.description &&
+              item.amount_eur === other.amount_eur;
+      })
+    );
+  }
 
   ngOnInit() {
     const saved = this.original();
@@ -117,7 +147,7 @@ export class TripEditor implements OnInit {
         outbound: leg(input.outbound),
         return: leg(input.return),
       };
-      this.roundTrip = !!input.return;
+      this.mode = !input.return ? 'one' : this.matchesReturn(input.return) ? 'same' : 'different';
       this.category.set(input.category ?? '');
       if (saved.energy_type !== vehicle.energy_type) {
         this.draft.consumption = '';
@@ -185,7 +215,7 @@ export class TripEditor implements OnInit {
   protected usesHac() {
     return this.directions.some(
       (key) =>
-        (key === 'outbound' || this.roundTrip) &&
+        (key === 'outbound' || this.mode === 'different') &&
         this.draft[key].tolls.some((item) => 'entry' in item),
     );
   }
@@ -208,16 +238,20 @@ export class TripEditor implements OnInit {
   protected calculate() {
     if (this.busy() || (this.loading() && this.usesHac())) return;
     const plan = this.draft;
+    const returning =
+      this.mode === 'same' ? this.reversed() : this.mode === 'different' ? plan.return : null;
     for (const key of this.directions) {
-      if (key === 'return' && !this.roundTrip) continue;
-      const leg = plan[key];
+      const leg = key === 'outbound' ? plan.outbound : returning;
+      if (!leg) continue;
       if (!leg.free && !leg.tolls.length) {
         this.error.set(this.labels[key] + ' – dodaj dionicu ili odaberi vožnju bez cestarine.');
         return;
       }
       if (leg.tolls.some((item) => 'entry' in item && !this.price(item))) {
         this.error.set(
-          this.labels[key] + ' – odaberi skupinu i dostupnu dionicu ili unesi cestarinu ručno.',
+          key === 'return' && this.mode === 'same'
+            ? 'Povratak – nema cijene za obrnutu dionicu. Odaberi drugu rutu i unesi cestarinu ručno.'
+            : this.labels[key] + ' – odaberi skupinu i dostupnu dionicu ili unesi cestarinu ručno.',
         );
         return;
       }
@@ -233,7 +267,7 @@ export class TripEditor implements OnInit {
       extras: plan.extras.map((item) => ({ ...item, amount_eur: decimal(item.amount_eur) })),
     };
     if (this.category()) input.category = this.category();
-    if (this.roundTrip) input.return = direction(plan.return);
+    if (returning) input.return = direction(returning);
     this.busy.set(true);
     this.error.set('');
     this.trips

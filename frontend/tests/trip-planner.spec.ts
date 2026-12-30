@@ -54,7 +54,7 @@ for (const width of [320, 1280]) {
       'III (kamion s 2 osovine)',
       'IV (tegljač s poluprikolicom)',
     ]);
-    await page.getByLabel('Uključi povratak').check();
+    await page.getByLabel('Druga ruta').check();
     for (const name of ['Odlazak', 'Povratak']) {
       const section = page.getByRole('region', { name, exact: true });
       const distance = section.getByRole('textbox').first();
@@ -102,7 +102,7 @@ for (const width of [320, 1280]) {
     const login = page.waitForRequest('**/api/v1/auth/login');
     await button('Prijavi se').click();
     expect((await login).postDataJSON().email).toBe(email);
-    await expect(page.getByRole('heading', { name: 'Moj profil' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
     if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).click();
     await page
       .getByRole('navigation', { name: 'Glavna navigacija' })
@@ -167,7 +167,7 @@ for (const width of [320, 1280]) {
     await button('Dodaj ručnu cestarinu').click();
     await field('Opis cestarine').fill('Most');
     await field('Cestarina (€)').fill('10');
-    await field('Uključi povratak').check();
+    await field('Druga ruta').check();
     await field('Udaljenost u povratku (km)').fill('390');
     await button('Bez cestarine').last().click();
     await button('Dodaj stavku').click();
@@ -192,9 +192,31 @@ for (const width of [320, 1280]) {
       await page.screenshot({ path: `../docs/faza-62-plan-${width}.png`, fullPage: true });
     }
     await button('Uredi plan').click();
+    await field('Povratak istim putem').check();
+    await expect(field('Udaljenost u povratku (km)')).toHaveCount(0);
+    let returnCents = 0;
+    if (live) {
+      const rate = page
+        .getByRole('region', { name: 'Povratak' })
+        .getByText(/Split.*Zagreb/)
+        .locator('strong');
+      returnCents = Number((await rate.innerText()).replace(/\D/g, ''));
+      expect(returnCents).toBeGreaterThan(0);
+    }
+    await fits();
+    await button('Izračunaj').click();
+    await expect(total).toHaveText(expected(9996 + returnCents) + ' €');
+    await expect(page.locator('.dashboard-total dd')).toHaveText([
+      expected(4198) + ' €',
+      ((4198 + returnCents) / 100).toFixed(2).replace('.', ',') + ' €',
+    ]);
+    await button('Spremi izmjene').click();
+    await expect(page.getByText('Plan je spremljen.')).toBeVisible();
+    await button('Uredi plan').click();
+    await expect(field('Povratak istim putem')).toBeChecked();
     await field('Cestarina (€)').fill('7');
     await button('Ukloni stavku').click();
-    await field('Uključi povratak').uncheck();
+    await field('Jedan smjer').check();
     await button('Izračunaj').click();
     await expect(total).toContainText(expected(3898));
     await button('Spremi izmjene').click();
@@ -207,3 +229,60 @@ for (const width of [320, 1280]) {
     await expect(page.getByText('Još nema spremljenih planova.')).toBeVisible();
   });
 }
+
+test('isti put obrće redoslijed i provjerava povratnu cijenu', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (r) =>
+    r.fulfill({ json: { data: { id: 5, name: 'Putnik', role: 'user' } } }),
+  );
+  await page.route('**/api/v1/auth/csrf', (r) => r.fulfill({ status: 204 }));
+  await page.route('**/api/v1/vehicles', (r) =>
+    r.fulfill({ json: { data: [{ id: 8, name: 'Auto', energy_type: 'electricity' }] } }),
+  );
+  await page.route('**/vehicles/8/trips', (r) => r.fulfill({ json: { data: [] } }));
+  await page.route('**/vehicles/8/tolls', (r) =>
+    r.fulfill({
+      json: {
+        data: {
+          sections: [
+            { entry: 'Zagreb', exit: 'Split', highway: 'A1', prices: { I: '20.00', II: '30.00' } },
+            { entry: 'Split', exit: 'Zagreb', highway: 'A1', prices: { I: '22.00' } },
+          ],
+        },
+      },
+    }),
+  );
+  await page.route('**/trips/estimate', (r) => r.fulfill({ status: 503 }));
+  await page.goto('/planer?vozilo=8');
+  await page.getByText('Novi plan', { exact: true }).click();
+  await expect(page.getByLabel('Povratak istim putem')).toBeVisible();
+  await page.getByLabel('Povratak istim putem').check();
+  for (const [label, value] of Object.entries({
+    'Naziv plana': 'Test',
+    Polazište: 'Zagreb',
+    Odredište: 'Split',
+    Potrošnja: '16',
+    'Cijena (€/kWh)': '0,4',
+    'Udaljenost do odredišta': '410',
+  }))
+    await page.getByLabel(label).fill(value);
+  await page.getByLabel('Skupina vozila').selectOption('II');
+  await page.getByText('Dodaj HAC dionicu').click();
+  await page.getByLabel('Ulazna postaja').selectOption('Zagreb');
+  await page.getByLabel('Izlazna postaja').selectOption({ label: 'Split (A1)' });
+  await page.getByText('Izračunaj').click();
+  await expect(page.getByRole('alert')).toContainText('Povratak');
+  await page.getByLabel('Skupina vozila').selectOption('I');
+  await expect(page.getByText(/Split.*Zagreb.*22,00/)).toBeVisible();
+  await page.getByText('Dodaj ručnu cestarinu').click();
+  await page.getByLabel('Opis cestarine').fill('Most');
+  await page.getByLabel('Cestarina (€)').fill('2');
+  const request = page.waitForRequest('**/trips/estimate');
+  await page.getByText('Izračunaj').click();
+  expect((await request).postDataJSON().return).toEqual({
+    km: '410',
+    tolls: [
+      { description: 'Most', amount_eur: '2' },
+      { entry: 'Split', exit: 'Zagreb', highway: 'A1' },
+    ],
+  });
+});

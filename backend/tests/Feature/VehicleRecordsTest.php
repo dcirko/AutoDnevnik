@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -315,6 +316,80 @@ final class VehicleRecordsTest extends TestCase
             $this->travel(15)->seconds();
         }
         $this->postJson($url . '/records/energy', self::FUEL)->assertCreated();
+    }
+
+    public function testHistoryGroupsActualCostsAndKeepsRecentEntriesOutsidePeriod(): void
+    {
+        $url = $this->vehicleUrl($this->account());
+        $this->postJson($url . '/records/services', self::SERVICE)->assertCreated();
+        $this->postJson($url . '/records/expenses', ['occurred_on' => '2026-05-01'] + self::EXPENSE)->assertCreated();
+        foreach ([[1100, true], [1200, false], [1500, true], [1700, true]] as [$km, $full]) {
+            $this->postJson($url . '/records/energy', ['odometer_km' => $km, 'is_full_tank' => $full] + self::FUEL)->assertCreated();
+        }
+        $this->getJson($url . '/dashboard?history=1&to=2026-04-30')->assertOk()
+            ->assertJsonPath('data.monthly', [[
+                'month' => '2026-04', 'services_eur' => '74.60', 'energy_eur' => '108.60', 'expenses_eur' => '0.00',
+            ]])->assertJsonCount(2, 'data.consumption')->assertJsonPath('data.consumption.0.litres_per_100_km', 9.35)
+            ->assertJsonCount(5, 'data.recent')->assertJsonPath('data.recent.0.description', 'Parkiranje');
+        $this->getJson($url . '/dashboard?history=1')->assertJsonPath('data.monthly.1.expenses_eur', '4.40');
+        $this->getJson($url . '/dashboard?history=2')->assertUnprocessable();
+        $this->actingAs($this->account())->getJson($url . '/dashboard?history=1')->assertNotFound();
+    }
+
+    public function testAttachmentImagesAndMetadataStayWithinTheirParent(): void
+    {
+        $url = $this->vehicleUrl($this->account());
+        $first = $this->postJson($url . '/records/expenses', self::EXPENSE)->assertCreated()->json('data.id');
+        $second = $this->postJson($url . '/records/expenses', self::EXPENSE)->assertCreated()->json('data.id');
+        $path = $url . '/attachments/expenses/';
+        $this->postJson($path . $first, ['file' => UploadedFile::fake()->createWithContent('large.pdf', '%PDF-1.4' . str_repeat('a', 2097152))])->assertUnprocessable();
+        $this->postJson($path . $first, ['file' => UploadedFile::fake()->createWithContent('wrong.jpg', '%PDF-1.4')])->assertUnprocessable();
+        $images = [
+            'png' => base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9eQAAAAASUVORK5CYII=', true),
+            'jpg' => "\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9",
+        ];
+        foreach ($images as $extension => $content) {
+            $name = 'račun.' . $extension;
+            $attachment = $this->postJson($path . $first, ['file' => UploadedFile::fake()->createWithContent($name, $content)])->assertCreated()->json('data.id');
+            $this->getJson("$path$second/$attachment")->assertNotFound();
+            $this->deleteJson("$path$second/$attachment")->assertNotFound();
+            $this->get("$path$first/$attachment")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+        $this->getJson($path . $first)->assertJsonCount(2, 'data');
+        $this->deleteJson($url)->assertNoContent();
+        $this->assertDatabaseMissing('record_attachments', ['expenses_id' => $first]);
+    }
+
+    public function testAttachmentsBelongToOneRecordAndCascadeOnDeletion(): void
+    {
+        $owner = $this->account();
+        $url = $this->vehicleUrl($owner);
+        $other = $this->vehicleUrl($owner);
+        $pdf = "%PDF-1.4\n%%EOF";
+        $file = fn () => UploadedFile::fake()->createWithContent('polica.pdf', $pdf);
+        foreach (['services' => self::SERVICE, 'energy' => self::FUEL, 'expenses' => self::EXPENSE,
+            'reminders' => ['title' => 'Polica', 'due_on' => '2027-01-01', 'completed' => false]] as $kind => $input) {
+            $records = $url . ($kind === 'reminders' ? '/' : '/records/') . $kind;
+            $id = $this->postJson($records, $input)->assertCreated()->json('data.id');
+            $path = "/attachments/$kind/$id";
+            $this->postJson($url . $path, ['file' => UploadedFile::fake()->createWithContent('test.pdf', 'tekst')])->assertUnprocessable();
+            $this->postJson($other . $path, ['file' => $file()])->assertNotFound();
+            $attachment = $this->postJson($url . $path, ['file' => $file()])->assertCreated()->json('data.id');
+            $this->getJson($url . $path)->assertExactJson(['data' => [['id' => $attachment, 'name' => 'polica.pdf']]]);
+            $download = "$url$path/$attachment";
+            $this->get($download)->assertOk()->assertDownload('polica.pdf')->assertContent($pdf);
+            $this->actingAs($this->account('admin'))->getJson($download)->assertNotFound();
+            $this->deleteJson($download)->assertNotFound();
+            $this->postJson($url . $path, ['file' => $file()])->assertNotFound();
+            $this->app['auth']->forgetGuards();
+            $this->getJson($url . $path)->assertUnauthorized();
+            $this->actingAs($owner)->getJson($url . $path)->assertJsonCount(1, 'data');
+            $this->deleteJson($download)->assertNoContent();
+            $this->getJson($download)->assertNotFound();
+            $second = $this->postJson($url . $path, ['file' => $file()])->assertCreated()->json('data.id');
+            $this->deleteJson("$records/$id")->assertNoContent();
+            $this->assertDatabaseMissing('record_attachments', ['id' => $second]);
+        }
     }
 
     private function vehicleUrl(User $owner, string $energyType = 'petrol'): string

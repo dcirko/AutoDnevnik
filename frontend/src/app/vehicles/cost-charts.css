@@ -1,0 +1,152 @@
+:host {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+h3 {
+  margin: 1.4rem 0 0.75rem;
+  font-size: 1.08rem;
+}
+:host h3:first-child {
+  margin-top: 0;
+}
+.bars {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 4px;
+}
+summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  padding-block: 0.55rem;
+}
+.bars summary {
+  display: grid;
+  grid-template-columns: auto minmax(1.5rem, 1fr) minmax(5rem, auto);
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.925rem;
+}
+summary:hover {
+  text-decoration: underline;
+}
+summary strong {
+  text-align: right;
+}
+.track {
+  display: flex;
+  height: 1.1rem;
+  background: var(--color-page);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+.track span,
+.legend i {
+  background: var(--color-primary);
+}
+.track span:nth-child(2),
+.legend div:nth-child(2) i {
+  background: var(--color-accent);
+}
+.track span:last-child,
+.legend div:last-child i {
+  background: var(--color-control-border);
+}
+.amount,
+.scale,
+.breakdown,
+.legend div,
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.amount,
+.scale {
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+.amount {
+  padding: 0.35rem 0.7rem;
+  background: var(--color-page);
+}
+.breakdown {
+  gap: 1.5rem;
+  margin-top: 0.85rem;
+}
+.ring {
+  width: 9rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ring:after {
+  content: '';
+  width: 63%;
+  aspect-ratio: 1;
+  background: var(--color-surface);
+  border-radius: 50%;
+}
+.legend {
+  flex: 1 1 11rem;
+  font-size: 0.94rem;
+}
+.legend div {
+  padding-block: 0.25rem;
+}
+.legend strong {
+  margin-left: auto;
+}
+.legend i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+}
+.compact {
+  font-size: 0.82rem;
+  column-gap: 1rem;
+}
+svg {
+  display: block;
+  width: 100%;
+}
+@media (max-width: 30rem) {
+  .bars summary {
+    gap: 0.4rem;
+    font-size: 0.85rem;
+  }
+  .breakdown {
+    justify-content: center;
+  }
+}
+
+.plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+.axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1;
+}
+.axis span {
+  position: relative;
+}
+.axis span:first-child {
+  top: 10%;
+  transform: translateY(-50%);
+}
+.axis span:last-child {
+  bottom: 7%;
+  transform: translateY(50%);
+}
+.bars summary > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

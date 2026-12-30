@@ -1,32 +1,37 @@
-<section class="vehicle-panel dashboard" aria-labelledby="dashboard-title">
-  <h2 id="dashboard-title">Pregled troškova</h2>
-  @let state = overview();
-  <form [formGroup]="period" (ngSubmit)="filter()">
-    <fieldset class="vehicle-fields" [disabled]="saving() || !!editing()">
-      <div>
-        <label for="period-from">Od datuma</label
-        ><input
-          id="period-from"
-          [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['from']"
-          type="date"
-          formControlName="from"
-        />
-      </div>
-      <div>
-        <label for="period-to">Do datuma</label
-        ><input
-          id="period-to"
-          [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['to']"
-          type="date"
-          formControlName="to"
-        />
-      </div>
-      <div class="vehicle-actions">
-        <button class="vehicle-action" type="submit">Prikaži razdoblje</button>
-        <button class="vehicle-action" type="button" (click)="filter(true)">Sve vrijeme</button>
-      </div>
-    </fieldset>
-  </form>
+@let state = overview();
+<section
+  class="vehicle-panel dashboard"
+  [hidden]="mode() === 'reminders' && state.status === 'ready'"
+>
+  @if (mode() !== 'reminders') {
+    <h2 id="dashboard-title">Pregled troškova</h2>
+    <form [formGroup]="period" (ngSubmit)="filter()">
+      <fieldset class="vehicle-fields" [disabled]="saving() || !!editing()">
+        <div>
+          <label for="period-from">Od datuma</label
+          ><input
+            id="period-from"
+            [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['from']"
+            type="date"
+            formControlName="from"
+          />
+        </div>
+        <div>
+          <label for="period-to">Do datuma</label
+          ><input
+            id="period-to"
+            [attr.aria-invalid]="state.status === 'error' && !!state.error.fields['to']"
+            type="date"
+            formControlName="to"
+          />
+        </div>
+        <div class="vehicle-actions">
+          <button class="vehicle-action" type="submit">Prikaži razdoblje</button>
+          <button class="vehicle-action" type="button" (click)="filter(true)">Sve vrijeme</button>
+        </div>
+      </fieldset>
+    </form>
+  }
   @switch (state.status) {
     @case ('loading') {
       <p role="status">Učitavanje pregleda…</p>
@@ -42,50 +47,63 @@
       }
     }
     @case ('ready') {
-      @let totals = state.value;
-      <dl class="dashboard-costs">
-        <div class="dashboard-total">
-          <dt>Ukupno</dt>
-          <dd>{{ totals.total_cost_eur | euro }}</dd>
-        </div>
-        <div>
-          <dt>Servisi</dt>
-          <dd>{{ totals.services_eur | euro }}</dd>
-        </div>
-        <div>
-          <dt>{{ vehicle().energy_type === 'electricity' ? 'Punjenja' : 'Gorivo' }}</dt>
-          <dd>{{ totals.energy_eur | euro }}</dd>
-        </div>
-        <div>
-          <dt>Dodatni troškovi</dt>
-          <dd>{{ totals.expenses_eur | euro }}</dd>
-        </div>
-      </dl>
-      @if (totals.charged_kwh !== null) {
-        <p>
-          Ukupno napunjeno <strong>{{ totals.charged_kwh | number: '1.0-3' }} kWh</strong>
-        </p>
-      } @else if (totals.litres_per_100_km !== null) {
-        <p>
-          Prosječna potrošnja
-          <strong>{{ totals.litres_per_100_km | number: '1.2-2' }} l/100 km</strong>
-        </p>
-      } @else {
-        <p class="vehicle-muted">
-          Nema dovoljno podataka za potrošnju. Potrebna su dva puna spremnika s rastućom
-          kilometražom u odabranom razdoblju.
-          @if (vehicle().energy_type === 'petrol') {
-            Ako koristiš i LPG, odaberi razdoblje samo s benzinom ili samo s LPG-om.
-          }
-        </p>
+      @if (mode() !== 'reminders') {
+        @let totals = state.value;
+        <dl class="dashboard-costs">
+          <div class="dashboard-total">
+            <dt>Ukupno</dt>
+            <dd>{{ totals.total_cost_eur | euro }}</dd>
+          </div>
+          <div>
+            <dt>Servisi</dt>
+            <dd>{{ totals.services_eur | euro }}</dd>
+          </div>
+          <div>
+            <dt>{{ vehicle().energy_type === 'electricity' ? 'Punjenja' : 'Gorivo' }}</dt>
+            <dd>{{ totals.energy_eur | euro }}</dd>
+          </div>
+          <div>
+            <dt>Dodatni troškovi</dt>
+            <dd>{{ totals.expenses_eur | euro }}</dd>
+          </div>
+        </dl>
+        @if (totals.charged_kwh !== null) {
+          <p>
+            Ukupno napunjeno <strong>{{ totals.charged_kwh | number: '1.0-3' }} kWh</strong>
+          </p>
+        } @else if (totals.litres_per_100_km !== null) {
+          <p>
+            Prosječna potrošnja
+            <strong>{{ totals.litres_per_100_km | number: '1.2-2' }} l/100 km</strong>
+          </p>
+        } @else {
+          <p class="vehicle-muted">
+            Nema dovoljno podataka za potrošnju. Potrebna su dva puna spremnika s rastućom
+            kilometražom u odabranom razdoblju.
+            @if (vehicle().energy_type === 'petrol') {
+              Ako koristiš i LPG, odaberi razdoblje samo s benzinom ili samo s LPG-om.
+            }
+          </p>
+        }
+        @if (mode() === 'statistics') {
+          <app-cost-charts
+            [months]="totals.monthly ?? []"
+            [consumption]="totals.consumption ?? []"
+            [electric]="vehicle().energy_type === 'electricity'"
+          />
+        } @else {
+          <a routerLink="/vozila/statistika" [queryParams]="{ vozilo: vehicle().id }"
+            >Prikaži grafove</a
+          >
+        }
       }
     }
   }
 </section>
-@if (state.status === 'ready') {
+@if (state.status === 'ready' && mode() !== 'statistics') {
   <section class="vehicle-panel dashboard" aria-labelledby="reminders-title">
     <div class="vehicle-heading">
-      <h2 id="reminders-title">Podsjetnici</h2>
+      <h2 id="reminders-title">{{ mode() === 'reminders' ? 'Obveze vozila' : 'Podsjetnici' }}</h2>
       @if (!editing()) {
         <button
           class="vehicle-action primary"
@@ -218,6 +236,11 @@
               Obriši podsjetnik
             </button>
           </div>
+          <app-record-attachments
+            [vehicle]="vehicle().id"
+            kind="reminders"
+            [record]="reminder.id"
+          />
         </article>
       } @empty {
         <p>Nema podsjetnika za ovo vozilo.</p>
@@ -231,6 +254,7 @@
       (close)="deleting.set(null); failure.set(null)"
     >
       <h2 id="reminder-delete">Obrisati podsjetnik „{{ deleting()?.title }}”?</h2>
+      <p>Trajno će se obrisati i svi njegovi prilozi.</p>
       @if (error) {
         <p role="alert" class="vehicle-notice error">{{ error.message }}</p>
       }
