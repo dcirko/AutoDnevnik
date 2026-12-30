@@ -50,6 +50,7 @@ test('urednik objavljuje i povlači vijest koju posjetitelj pronalazi pretragom'
   const id = Number(new URL(page.url()).pathname.split('/')[2]);
   const publicApi = '/api/v1/articles/' + id;
   await expect(page.getByText('Nacrt', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Nacrt nije javno vidljiv/)).toBeVisible();
   expect((await page.request.get(publicApi)).status()).toBe(404);
 
   await page.getByLabel('Naslov').fill(updatedTitle);
@@ -267,6 +268,75 @@ test('administrator mijenja ovlasti i poništava otvorene sesije', async ({ page
   } finally {
     await targetContext.close();
     await secondSession.close();
+  }
+});
+
+test('administrator objavljuje novu vijest ili nastavlja iz spremljenog nacrta', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60000);
+  await signIn(page, 'cms-browser-admin@example.test', 'Sintetička lozinka administratora 42');
+  const visitor = await browser.newPage();
+  try {
+    for (const width of [320, 1280]) {
+      const title = 'Savjet za vozače ' + randomUUID();
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/urednistvo/novo');
+      await expect(page.getByText(/Nacrt je vidljiv samo u uredništvu/)).toBeVisible();
+      await page.getByLabel('Naslov').fill(title);
+      await page.getByLabel('Sažetak').fill('Priprema za zimu.');
+      await page.getByLabel('Kategorija').selectOption({ label: 'CMS preglednički test' });
+      await page
+        .getByRole('textbox', { name: 'Sadržaj vijesti' })
+        .pressSequentially('Provjeri gume.');
+      const publish = page.getByRole('button', { name: 'Spremi i objavi' });
+      if (width === 320) {
+        await page.route(
+          '**/cms/articles/*/publication',
+          (r) => r.fulfill({ status: 503, json: { error: { message: 'Objava nije dostupna.' } } }),
+          { times: 1 },
+        );
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await publish.press('Enter');
+      await expect(page).toHaveURL(/\/urednistvo\/\d+\/uredi$/);
+      const id = new URL(page.url()).pathname.split('/')[2];
+      if (width === 320) {
+        await expect(page.getByRole('alert')).toContainText('Nacrt je spremljen');
+        await expect(page.getByRole('alert')).toContainText('Objava nije dostupna.');
+        expect((await visitor.request.get('/api/v1/articles/' + id)).status()).toBe(404);
+        await page.getByRole('button', { name: 'Objavi vijest' }).click();
+      }
+      await expect(page.getByRole('status')).toHaveText('Vijest je objavljena.');
+      await expect(page.getByRole('link', { name: 'Pogledaj objavu' })).toHaveAttribute(
+        'href',
+        '/vijesti/' + id,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      const editUrl = page.url();
+      for (const reader of [page, visitor]) {
+        await reader.setViewportSize({ width, height: 900 });
+        for (const path of ['/', '/vijesti']) {
+          await reader.goto(path);
+          const link = reader.getByRole('link', { name: title });
+          await expect(link).toBeVisible();
+          await expect(link).toHaveAttribute('href', '/vijesti/' + id);
+        }
+      }
+      await page.goto(editUrl);
+      await page.getByRole('button', { name: 'Povuci objavu' }).click();
+      await expect(page.getByText(/Nacrt nije javno vidljiv/)).toBeVisible();
+      await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
+      const row = page.getByRole('listitem').filter({ hasText: title });
+      await expect(row).toContainText('Nacrt · nije javno vidljiv');
+      await visitor.reload();
+      await expect(visitor.getByRole('heading', { name: 'Objavljene vijesti' })).toBeVisible();
+      await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
+    }
+  } finally {
+    await visitor.close();
   }
 });
 

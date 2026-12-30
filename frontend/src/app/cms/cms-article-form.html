@@ -45,6 +45,11 @@
           </div>
         }
       </dl>
+    } @else {
+      <p class="notice">
+        Nacrt je vidljiv samo u uredništvu. Odaberi „Spremi i objavi” za prikaz u rubrici „Vijesti i
+        savjeti”. Na početnoj se prikazuju tri najnovije objave.
+      </p>
     }
 
     @if (success()) {
@@ -56,6 +61,23 @@
       @if (failure.code === 401) {
         <a routerLink="/prijava">Prijavi se</a>
       }
+    }
+
+    @if (entry?.status === 'draft') {
+      <div class="notice cms-actions">
+        <strong>Nacrt nije javno vidljiv.</strong>
+        <button
+          type="button"
+          class="button button-accent"
+          [disabled]="pending() || form.dirty"
+          (click)="publish(true)"
+        >
+          Objavi vijest
+        </button>
+        @if (form.dirty) {
+          <span>Prije objave spremi izmjene.</span>
+        }
+      </div>
     }
 
     <form class="cms-form" [formGroup]="form" (ngSubmit)="save()">
@@ -112,24 +134,22 @@
           <p class="cms-error" id="cms-content-error">{{ failure?.fields?.['content_html'] }}</p>
         </div>
         <div class="cms-actions">
-          <button type="submit" class="button button-accent">
+          <button type="submit" class="button" [class.button-accent]="!!entry">
             {{ entry ? 'Spremi izmjene' : 'Spremi nacrt' }}
           </button>
-          @if (entry) {
-            @if (entry.status === 'draft') {
-              <button type="button" class="button" [disabled]="form.dirty" (click)="publish(true)">
-                Objavi vijest
-              </button>
-            } @else {
-              <button type="button" class="button" [disabled]="form.dirty" (click)="publish(false)">
-                Povuci objavu
-              </button>
-              <a [routerLink]="['/vijesti', entry.id]">Pogledaj objavu</a>
-            }
+          @if (!entry) {
+            <button type="button" class="button button-accent" (click)="save(true)">
+              Spremi i objavi
+            </button>
+          } @else if (entry.status === 'published') {
+            <button type="button" class="button" [disabled]="form.dirty" (click)="publish(false)">
+              Povuci objavu
+            </button>
+            <a [routerLink]="['/vijesti', entry.id]">Pogledaj objavu</a>
           }
         </div>
       </fieldset>
-      @if (entry && form.dirty) {
+      @if (entry?.status === 'published' && form.dirty) {
         <p class="meta">Spremi izmjene prije promjene stanja objave.</p>
       }
       @if (pending()) {

@@ -7,7 +7,7 @@ import { combineLatest, finalize, map, Observable, startWith, Subject, switchMap
 import { AuthService } from '../auth/auth.service';
 import { NewsService } from '../public/news.service';
 import { CmsRichText } from './cms-rich-text';
-import { CmsArticle, CmsService, cmsError, cmsState } from './cms.service';
+import { CmsArticle, CmsService, CreatedArticle, cmsError, cmsState } from './cms.service';
 
 @Component({
   imports: [DatePipe, ReactiveFormsModule, RouterLink, CmsRichText],
@@ -21,6 +21,8 @@ export class CmsArticleForm {
   private readonly router = inject(Router);
   private readonly forms = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+
+  private creation = this.router.currentNavigation()?.extras.info;
 
   protected readonly refresh = new Subject<void>();
   protected readonly refreshCategories = new Subject<void>();
@@ -47,9 +49,8 @@ export class CmsArticleForm {
       }),
       tap((state) => {
         if (state.status === 'ready') {
-          this.error.set(null);
+          this.showCreationResult(state.value);
           this.imageError.set(null);
-          this.success.set('');
           this.resetForm(state.value);
           this.imageForm.reset({ alt_text: state.value?.image?.alt ?? '' });
         }
@@ -71,23 +72,32 @@ export class CmsArticleForm {
     this.form.controls.content_html.markAsDirty();
   }
 
-  protected save(): void {
+  protected save(publish = false): void {
     if (this.pending() || this.initial().status !== 'ready') return;
 
     const article = this.article();
     const input = this.form.getRawValue();
-    this.send(
-      article ? this.cms.update(article.id, input) : this.cms.create(input),
-      (saved) => {
-        if (article) {
+    const fields = Object.keys(this.form.controls);
+    if (article) {
+      this.send(
+        this.cms.update(article.id, input),
+        (saved) => {
           this.resetForm(saved);
           this.success.set('Vijest je spremljena.');
-        } else {
-          void this.router.navigate(['/urednistvo', saved.id, 'uredi']);
-        }
+        },
+        this.error,
+        fields,
+      );
+      return;
+    }
+
+    this.send(
+      this.cms.create(input, publish),
+      (created) => {
+        void this.router.navigate(['/urednistvo', created.id, 'uredi'], { info: created });
       },
       this.error,
-      Object.keys(this.form.controls),
+      fields,
     );
   }
 
@@ -176,6 +186,26 @@ export class CmsArticleForm {
         return { status: 'ready', value: null } as const;
       }),
     );
+  }
+
+  private showCreationResult(article: CmsArticle | null): void {
+    this.error.set(null);
+    this.success.set('');
+    const created = this.creation;
+    this.creation = undefined;
+    if (!(created instanceof CreatedArticle) || article?.id !== created.id) return;
+
+    if (article.status === 'published') {
+      this.success.set('Vijest je objavljena.');
+    } else if (created.publicationError) {
+      this.error.set({
+        ...created.publicationError,
+        message:
+          'Nacrt je spremljen, ali vijest nije objavljena. ' + created.publicationError.message,
+      });
+    } else {
+      this.success.set('Nacrt je spremljen.');
+    }
   }
 
   private resetForm(article: CmsArticle | null): void {

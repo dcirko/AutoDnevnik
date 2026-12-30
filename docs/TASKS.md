@@ -13,6 +13,12 @@
 - [Faza 7](#faza-7--1314-tjedan-završna-provjera-i-dokumentacija) je u tijeku. [Funkcionalno testiranje 7.1](#71-funkcionalno-testiranje) dovršeno je 15. prosinca 2026. [Sigurnosna provjera 7.2](#72-sigurnosna-provjera) provedena je uz otvorene nalaze za ovisnosti. [Pregled sučelja 7.3](#73-pregled-sučelja) i [vizualna usporedba 7.4](#74-vizualna-usporedba-dodatnih-troškova) dovršeni su 16. prosinca 2026. Slijedi usklađivanje dokumentacije. [Popis nalaza i zadataka nakon faze 7](#nalazi-i-zadaci-nakon-faze-7) uključuje i povremeni problem s prijavom.
 - Autor je 2026-12-06 potvrdio nastavnikovo odobrenje [projekta](PROJECT.md#trenutačno-stanje) i [Laravela](DECISIONS.md#d-020--laravel-backend-i-objašnjenja-uz-implementaciju).
 
+### Vidljivost vijesti nakon spremanja
+
+Dana 30. prosinca 2026. provjereno je da javne stranice izostavljaju nacrte. Uredništvo sada jasno označava nacrte i nudi „Spremi i objavi”. Ako objava ne uspije nakon spremanja, moguće ju je ponoviti na istom zapisu.
+
+Na 320 i 1280 px [preglednički testovi uredništva](../frontend/tests/cms.spec.ts) provjeravaju objavu administratora, prikaz na početnoj i u rubrici „Vijesti i savjeti” za administratora i gosta te povlačenje. Na 320 px provjerena je i ponovna objava nakon odgovora 503. Prošlo je svih pet testova uredništva i 15 testova API-ja za vijesti i slike s 214 tvrdnji. Prošli su i provjera formata, produkcijski build, 19 provjera registracije i navigacije te vizualna usporedba troškova.
+
 ### Pregled vozila, planer i prilozi
 
 Dovršeno 30. prosinca 2026. Prošle su funkcionalne i vizualne provjere.

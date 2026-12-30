@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, startWith } from 'rxjs';
+import { catchError, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { accountError } from '../auth/account-error';
 import { AuthService } from '../auth/auth.service';
 import { ArticleCategory } from '../public/news.service';
@@ -41,6 +41,13 @@ export function cmsError(error: unknown, controls: readonly string[] = []) {
   };
 }
 
+export class CreatedArticle {
+  constructor(
+    readonly id: number,
+    readonly publicationError: ReturnType<typeof cmsError> | null = null,
+  ) {}
+}
+
 type CmsState<T> =
   | { status: 'loading' }
   | { status: 'ready'; value: T }
@@ -70,10 +77,22 @@ export class CmsService {
       .pipe(map(({ data }) => data));
   }
 
-  create(article: CmsArticleInput) {
+  create(article: CmsArticleInput, publish: boolean) {
     return this.auth
       .withCsrf(() => this.http.post<{ data: CmsArticle }>(this.url, article))
-      .pipe(map(({ data }) => data));
+      .pipe(
+        switchMap(({ data: draft }) => {
+          const saved = new CreatedArticle(draft.id);
+          if (!publish) return of(saved);
+
+          return this.changePublication(draft.id, true).pipe(
+            map(() => saved),
+            catchError((error: unknown) =>
+              of(new CreatedArticle(draft.id, cmsError(error, ['content_html']))),
+            ),
+          );
+        }),
+      );
   }
 
   update(id: number, article: CmsArticleInput) {

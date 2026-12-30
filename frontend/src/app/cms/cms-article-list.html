@@ -38,7 +38,10 @@
             </h2>
             <p class="meta">{{ article.category.name }} · {{ article.author }}</p>
             <p class="meta">
-              {{ article.status === 'published' ? 'Objavljeno' : 'Nacrt' }} · Izmijenjeno
+              <strong>{{
+                article.status === 'published' ? 'Objavljeno' : 'Nacrt · nije javno vidljiv'
+              }}</strong>
+              · Izmijenjeno
               {{ article.updated_at | date: 'd. MMMM y., HH:mm' }}
             </p>
           </li>

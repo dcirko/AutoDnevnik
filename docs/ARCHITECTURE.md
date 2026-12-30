@@ -245,6 +245,8 @@ Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Pop
 
 Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
 
+Na obrascu nove vijesti „Spremi nacrt” ostavlja tekst u uredništvu. „Spremi i objavi” prvo stvara nacrt, a zatim za njegov ID šalje zaseban zahtjev za objavu. Obrazac nakon toga provjerava stanje dohvatom uredničkog detalja. Ako objava nije uspjela, autor može odabrati „Objavi vijest” na istom nacrtu. Rubrika „Vijesti i savjeti” prikazuje objavljene vijesti, a početna stranica tri najnovije.
+
 Laravel provjerava aktivnost i ulogu prije čitanja zapisa i provodi `ArticlePolicy` pri radu s konkretnom viješću. `CmsArticles` ograničava urednički popis na autora iz sesije i sanitizira HTML pri upisu i prvoj objavi nacrta. Dopušteni su odlomci, prijelomi reda, podebljanje, kurziv, podnaslovi, popisi i citati, bez HTML atributa. Sadržaj bez teksta nakon sanitizacije vraća pogrešku uz polje. Izvorni autor ostaje evidentiran i kada vijest uredi administrator.
 
 Povlačenje vraća vijest u nacrt i čisti datum objave. Postojeće javne rute istim pravilom objavljenosti ograničavaju popis, detalj i sliku. Urednički odgovori koriste `Cache-Control: no-store`. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Kriteriji uredničkog toka](TASKS.md#faza-41--urednički-tok-vijesti)

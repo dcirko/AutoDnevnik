@@ -22,6 +22,10 @@
     margin-top: 1rem;
   }
 
+  .notice.cms-actions {
+    margin-block: 1rem;
+  }
+
   .cms-search {
     align-items: end;
     margin-bottom: 1rem;
