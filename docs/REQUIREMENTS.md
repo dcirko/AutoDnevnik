@@ -34,6 +34,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] Početna nakon prijave prikazuje vozila, filtar, mjesečni trošak, obveze, zadnje zapise, brzi unos i vijesti. Izbornik Vozila ima zasebne stranice za evidencije, podsjetnike i statistiku.
 - [x] Profil vozila prikazuje trenutačnu kilometražu, prijeđenu udaljenost od dodavanja, datum posljednjeg servisa i do tri dospjele ili skore obveze. Dospjele imaju prednost. Troškovi i upravljanje podsjetnicima dostupni su na zasebnim stranicama.
 - [x] Planer putovanja preuzima odabrano vozilo iz profila ili izbornika vozila. Vlasnik može odabrati drugo vozilo u planeru.
+- [x] Vlasnik može dodati, zamijeniti, povećati i ukloniti jednu privatnu fotografiju vozila. Bez fotografije prikazuje se silueta prema karoseriji. [Pravila fotografija](ARCHITECTURE.md#vlastita-vozila)
 - [x] Grafovi prikazuju mjesečne troškove i udjele po kategorijama te trend potrošnje pri dovoljnom broju punih spremnika.
 - [x] Vlasnik može priložiti, preuzeti i obrisati privatne PDF, JPG i PNG datoteke uz zapis. Očitavanje podataka iz dokumenata odgođeno je do nakon obrane.
 - [x] CMS za uređivanje i objavu vijesti/savjeta.

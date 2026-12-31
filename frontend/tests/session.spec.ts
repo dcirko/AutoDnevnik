@@ -16,6 +16,101 @@ async function registerOwner(page: Page) {
   return { email, password };
 }
 
+test('fotografija vozila od pretpregleda do brisanja i siluete', async ({ page }) => {
+  test.setTimeout(60000);
+  const { email, password } = await registerOwner(page);
+  await page.getByLabel('E-mail adresa').fill(email);
+  await page.getByLabel('Lozinka', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Prijavi se' }).click();
+  await expect(page.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
+  await page.goto('/vozila/novo');
+  await page.getByLabel('Naziv').fill('Plavi kombi');
+  await page.getByLabel('Marka').fill('Ford');
+  await page.getByLabel('Model', { exact: true }).fill('Transit');
+  await page.getByLabel('Godina proizvodnje').fill('2020');
+  await page.getByLabel('Vrsta energije', { exact: true }).selectOption('diesel');
+  await page.getByLabel('Početna kilometraža (km)').fill('1000');
+  await page.getByText('Izvedba vozila', { exact: true }).click();
+  await page.getByLabel('Karoserija', { exact: true }).selectOption('van');
+  const input = page.getByLabel('Odaberi fotografiju');
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(input).toHaveCount(1);
+  await input.setInputFiles({
+    name: 'krivo.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('tekst'),
+  });
+  await expect(page.getByRole('alert')).toContainText('fotografiju');
+  const photo = async (width: number) => {
+    const data = await page.evaluate((w) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = w / 2;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#0F3460';
+      ctx.fillRect(0, 0, w, w / 2);
+      return canvas.toDataURL().split(',')[1];
+    }, width);
+    await input.setInputFiles({
+      name: 'kombi.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(data, 'base64'),
+    });
+    await expect(page.getByAltText('Pretpregled fotografije')).toHaveJSProperty(
+      'naturalWidth',
+      Math.min(width, 1600),
+    );
+  };
+  await photo(2400);
+  const save = page.getByRole('button', { name: 'Spremi vozilo' });
+  await page.route('**/vehicles/*/photo', (r) => r.fulfill({ status: 503 }), { times: 1 });
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Vozilo je spremljeno');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await save.click();
+  const picture = page.locator('main app-vehicle-photo img').first();
+  await expect(picture).toHaveJSProperty('naturalWidth', 1600);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Povećaj fotografiju' }).press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('img')).toHaveJSProperty('naturalWidth', 1600);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Sva moja vozila' }).click();
+  await expect(page.getByRole('link', { name: 'Plavi kombi' })).toHaveCount(1);
+  await expect(picture).toHaveJSProperty('naturalWidth', 1600);
+  await page.goto('/');
+  await expect(page.getByRole('combobox', { name: 'Vozilo', exact: true })).toBeVisible();
+  await expect(page.locator('main app-vehicle-photo')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Vozilo', exact: true }).selectOption({ index: 1 });
+  await expect(picture).toHaveJSProperty('naturalWidth', 1600);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page
+    .getByRole('link', { name: /Plavi kombi/ })
+    .first()
+    .click();
+  const edit = page.getByRole('link', { name: 'Uredi vozilo' });
+  await edit.click();
+  await photo(600);
+  await save.click();
+  await expect(picture).toHaveJSProperty('naturalWidth', 600);
+  await expect(page.getByRole('button', { name: 'Povećaj fotografiju' })).toBeVisible();
+  await edit.click();
+  await page.getByRole('button', { name: 'Ukloni fotografiju' }).click();
+  await save.click();
+  await expect(edit).toBeVisible();
+  await expect(page.getByText('Nema dospjelih ni skorih obveza.')).toBeVisible();
+  await expect(page.locator('main app-vehicle-photo svg[data-body="van"]')).toBeVisible();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath('van-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+});
+
 test('korisnik uređuje profil i nakon promjene lozinke prijavljuje se samo novom', async ({
   page,
   browser,

@@ -30,6 +30,7 @@
         <ul class="vehicle-grid">
           @for (vehicle of state.value; track vehicle.id) {
             <li class="vehicle-panel">
+              <app-vehicle-photo [vehicle]="vehicle" />
               <h2>
                 <a [routerLink]="['/vozila', vehicle.id]">{{ vehicle.name }}</a>
               </h2>
@@ -37,7 +38,10 @@
                 {{ vehicle.make }} {{ vehicle.model }} ·
                 {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }}
               </p>
-              <p class="vehicle-muted">{{ energyLabels[vehicle.energy_type] }}</p>
+              <p class="vehicle-muted">
+                {{ energyLabels[vehicle.energy_type] }} ·
+                {{ vehicle.current_odometer_km | number: '1.0-0' }} km
+              </p>
             </li>
           }
         </ul>

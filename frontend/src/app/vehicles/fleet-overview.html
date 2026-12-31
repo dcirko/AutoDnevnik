@@ -42,8 +42,11 @@
               <strong class="total">{{ info.total | euro }}</strong>
               <div class="cars">
                 @for (item of info.cars; track item.vehicle.id) {
-                  <a [routerLink]="['/vozila', item.vehicle.id]"
-                    >{{ item.vehicle.name }}
+                  <a [routerLink]="['/vozila', item.vehicle.id]">
+                    @if (id()) {
+                      <app-vehicle-photo [vehicle]="item.vehicle" />
+                    }
+                    {{ item.vehicle.name }}
                     <span>{{ item.dashboard.current_odometer_km | number: '1.0-0' }} km</span></a
                   >
                 }

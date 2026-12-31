@@ -294,3 +294,7 @@ Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja 
 - **Prilozi** Za male PDF i slikovne datoteke odabrana je [zasebna tablica](ARCHITECTURE.md#prilozi-zapisa) s kaskadnim brisanjem. Sadržaj ostaje izvan javne putanje. Prilog i zapis brišu se u istoj transakciji. Veličina baze i njezinih sigurnosnih kopija raste s prilozima. Granica od 2 MB po datoteci odgovara lokalnoj postavci PHP-a.
 - **Planer** Izbor povratka određuje kako se popunjavaju postojeća dva smjera. Cjenik se provjerava za svaki smjer zasebno. Format spremljenih planova ostaje isti.
 - **Nakon obrane** Očitavanje dokumenata i prijedlog podataka vozila uz prethodnu potvrdu vlasnika ostaju zaseban budući zadatak.
+
+## D-040 — Privatna fotografija vozila
+
+Dana 31. prosinca 2026. odabrana je jedna neobavezna fotografija po vozilu uz siluete prema karoseriji. [Zasebna tablica i API](ARCHITECTURE.md#vlastita-vozila) omogućuju dohvat profila bez prijenosa binarnog sadržaja. Kao i kod priloga, sigurnosna kopija baze uključuje slike i raste s njihovim brojem. Priprema u pregledniku omogućuje unos većih fotografija uz postojeću granicu PHP-a od 2 MB. Zamjena slike čuva prethodnu fotografiju dok novi upis ne uspije.

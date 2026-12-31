@@ -46,7 +46,12 @@
 }
 .cars a {
   color: inherit;
+  align-items: center;
+  flex-wrap: wrap;
   border-top: 1px solid var(--color-control-border);
+}
+.cars app-vehicle-photo {
+  width: 4rem;
 }
 .cars span,
 .row > :last-child {

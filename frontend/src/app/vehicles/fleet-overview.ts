@@ -8,11 +8,12 @@ import { EuroPipe } from './euro.pipe';
 import { zagrebDate } from './fuel-price';
 import { vehicleState } from './vehicle.service';
 import { VehicleRecordsService } from './vehicle-records.service';
+import { VehiclePhoto } from './vehicle-photo';
 import { sections } from './vehicle-sections';
 
 @Component({
   selector: 'app-fleet-overview',
-  imports: [RouterLink, CostCharts, EuroPipe, DatePipe, DecimalPipe],
+  imports: [RouterLink, CostCharts, EuroPipe, DatePipe, DecimalPipe, VehiclePhoto],
   templateUrl: './fleet-overview.html',
   styleUrl: './fleet-overview.css',
 })

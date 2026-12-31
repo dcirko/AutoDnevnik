@@ -70,7 +70,7 @@ Apache sluša na 127.0.0.1:8080 i preko PHP modula izvršava Laravel iz `backend
 - CI pokreće Composer i provjere unutar kontejnera.
 
 ## Baza i vlasništvo
-Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija. Ima jedanaest aplikacijskih tablica, `schema_versions` i `migrations`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne i strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj je neprijavljeno stanje.
+Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija. Ima trinaest aplikacijskih tablica, `schema_versions` i `migrations`. Koristimo MySQL 8.4/InnoDB, UTF-8 (`utf8mb4`), primarne i strane ključeve, jedinstvene indekse i CHECK ograničenja. Svaki korisnik ima jednu ulogu, vozilo jednog vlasnika, a svaka privatna evidencija jedno vozilo. Posjetitelj je neprijavljeno stanje.
 
 ### Tablice i važna polja
 | Tablica | Namjena i obavezni podaci |
@@ -86,6 +86,8 @@ Shema nastaje iz `backend/database/schema.sql` i naknadnih Laravelovih migracija
 | `expenses` | Vozilo, datum, kategorija dodatnog troška, opis i iznos EUR; kilometraža opcionalna |
 | `reminders` | Vozilo, naslov i datum i/ili kilometarski prag; vrijeme dovršetka i napomena opcionalni |
 | `trip_plans` | Vozilo, spremljeni ulazi i izračun u JSON stupcu `snapshot`, vrijeme stvaranja i izmjene |
+| `record_attachments` | Privatni prilozi pojedinog zapisa ili podsjetnika |
+| `vehicle_photos` | Jedinstveni ključ vozila, binarni sadržaj, MIME tip, veličina i vremena stvaranja i izmjene |
 | `schema_versions` | Verzija početne sheme, SHA-256 kontrolni zbroj i vrijeme primjene; nije poslovni entitet |
 | `migrations` | Laravelova evidencija izvršenih migracija, dodana pri prijelazu na framework; nije dio izvorne poslovne sheme |
 
@@ -203,6 +205,13 @@ Rute koriste postojeću sesiju i aktivni račun s ulogom `user`, `editor` ili `a
 | `GET /api/v1/vehicles/{vehicle}` | `200` s `data` i zapisom vozila. |
 | `PATCH /api/v1/vehicles/{vehicle}` | Prihvaća samo dostavljena polja ručnog unosa. `200` s `data` i ažuriranim vozilom. |
 | `DELETE /api/v1/vehicles/{vehicle}` | Bez tijela. Nakon potvrde u sučelju briše vozilo i njegove evidencije u transakciji. Vraća `204` bez tijela. |
+| `GET /api/v1/vehicles/{vehicle}/photo` | Vlasniku vraća sliku uz `200` ili `404` ako je nema. |
+| `POST /api/v1/vehicles/{vehicle}/photo` | Polje `file` u `multipart/form-data`. Dodavanje ili zamjena vraća `204`. |
+| `DELETE /api/v1/vehicles/{vehicle}/photo` | Uklanja fotografiju i vraća `204`. |
+
+Odgovori vozila sadrže `has_photo`. Popis dodatno vraća `current_odometer_km`. Kartice, profil i prikaz odabranog vozila na početnoj učitavaju fotografiju zasebno ili prikazuju siluetu prema karoseriji. Klik na fotografiju u profilu otvara uvećani prikaz.
+
+[Obrazac](../frontend/src/app/vehicles/vehicle-form.ts) priprema sliku prije slanja. Preglednik ponovno kodira piksele bez izvornih EXIF podataka. Laravel provjerava MIME tip, veličinu do 2 MiB i dimenzije do 1600 px po stranici. Izravan poziv API-ja sprema sadržaj koji pošalje klijent. Jedinstveni strani ključ u [migraciji](../backend/database/migrations/2026_12_31_000000_create_vehicle_photos.php) ograničava vozilo na jednu fotografiju i osigurava kaskadno brisanje. Nakon spremanja vozila obrazac šalje promjenu fotografije. Ako drugi zahtjev ne uspije, ponovni pokušaj u istom obrascu koristi ID spremljenog vozila.
 
 Za novo vozilo obavezni su `name`, `make`, `model`, `production_year`, `energy_type` (`petrol`, `diesel` ili `electricity`) i `initial_odometer_km` (nenegativan cijeli broj). `vin` i `license_plate` mogu biti prazni. VIN se pretvara u velika slova i mora sadržavati 17 znamenki ili latiničnih slova bez I, O i Q. Jedinstven je po vlasniku. Privatni odgovori imaju `Cache-Control: no-store`.
 
@@ -216,7 +225,7 @@ Nevaljan unos, zauzeti VIN i pokušaj promjene pogona vozila s energetskim zapis
 
 ### Evidencije vozila
 
-Poveznica **Evidencije vozila** na detalju vozila otvara Angularov prikaz servisa, točenja ili punjenja i dodatnih troškova. `VehicleRecordsService` poziva Laravel i priprema CSRF za upise. Postojeći `VehiclePolicy` provjerava vlasnika, a `VehicleRecords` ograničava pristup zapisu na odabrano vozilo i vrstu evidencije. `VehicleRecordRequest` provjerava JSON tijelo. Popisi vraćaju 20 zapisa po stranici, od novijeg datuma i ID-a. [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml)
+Izbornik **Vozila** otvara zasebne prikaze servisa, točenja ili punjenja i dodatnih troškova. `VehicleRecordsService` poziva Laravel i priprema CSRF za upise. Postojeći `VehiclePolicy` provjerava vlasnika, a `VehicleRecords` ograničava pristup zapisu na odabrano vozilo i vrstu evidencije. `VehicleRecordRequest` provjerava JSON tijelo. Popisi vraćaju 20 zapisa po stranici, od novijeg datuma i ID-a. [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml)
 
 Servis i unos energije zahtijevaju očitanje kilometraže. Dodatni trošak može imati očitanje. Radionica je neobavezna, a napomena o servisu može se upisati u opis. Sažetak uzima najveće početno ili uneseno očitanje, pa ispravak ili brisanje prethodnog maksimuma može sniziti trenutačni prikaz. Vozilo određuje je li količina energije u litrama ili kWh. Za benzin i dizel šalje se oznaka punog spremnika, a za električno punjenje sprema se `null`.
 

@@ -1,11 +1,13 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { startWith, Subject, switchMap } from 'rxjs';
 import { energyLabels, VehicleService, vehicleState } from './vehicle.service';
+import { VehiclePhoto } from './vehicle-photo';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, DecimalPipe, VehiclePhoto],
   templateUrl: './vehicle-list.html',
 })
 export class VehicleList {

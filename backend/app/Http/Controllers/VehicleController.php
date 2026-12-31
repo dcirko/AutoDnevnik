@@ -16,30 +16,30 @@ final class VehicleController
     private const FIELDS = ['id', ...Vehicle::PROFILE_FIELDS];
     private const HEADERS = ['Cache-Control' => 'no-store'];
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, VehicleService $vehicles): JsonResponse
     {
-        $vehicles = Vehicle::query()->where('owner_id', $request->user()->id)->latest('id')->get(self::FIELDS);
-
-        return response()->json(['data' => $vehicles], 200, self::HEADERS);
+        return response()->json(['data' => $vehicles->listing($request->user())], 200, self::HEADERS);
     }
 
     public function store(VehicleRequest $request, VehicleService $vehicles): JsonResponse
     {
         $vehicle = $vehicles->create($request->user(), $request->validated());
 
-        return response()->json(['data' => $vehicle->only(self::FIELDS)], 201, self::HEADERS);
+        return response()->json(['data' => $vehicle->only(self::FIELDS) + ['has_photo' => false]], 201, self::HEADERS);
     }
 
     public function show(Vehicle $vehicle): JsonResponse
     {
-        return response()->json(['data' => $vehicle->only(self::FIELDS)], 200, self::HEADERS);
+        $profile = $vehicle->only(self::FIELDS) + ['has_photo' => $vehicle->photo()->exists()];
+
+        return response()->json(['data' => $profile], 200, self::HEADERS);
     }
 
     public function update(VehicleRequest $request, Vehicle $vehicle, VehicleService $vehicles): JsonResponse
     {
         $updated = $vehicles->update($vehicle, $request->validated());
 
-        return response()->json(['data' => $updated->only(self::FIELDS)], 200, self::HEADERS);
+        return $this->show($updated);
     }
 
     public function destroy(Vehicle $vehicle, VehicleService $vehicles): Response

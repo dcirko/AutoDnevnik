@@ -13,6 +13,7 @@ export const energyLabels = {
 
 export interface Vehicle {
   id: number;
+  has_photo: boolean;
   name: string;
   make: string;
   model: string;
@@ -40,7 +41,7 @@ export interface Vehicle {
 
 export type VehicleInput = Omit<
   Vehicle,
-  'id' | 'production_country' | 'initial_odometer_km' | 'energy_type'
+  'id' | 'has_photo' | 'production_country' | 'initial_odometer_km' | 'energy_type'
 > & {
   energy_type: Vehicle['energy_type'] | '';
   initial_odometer_km: number | null;
@@ -80,7 +81,9 @@ export class VehicleService {
   private readonly url = '/api/v1/vehicles';
 
   list() {
-    return this.http.get<{ data: Vehicle[] }>(this.url).pipe(map(({ data }) => data));
+    return this.http
+      .get<{ data: (Vehicle & { current_odometer_km: number })[] }>(this.url)
+      .pipe(map(({ data }) => data));
   }
 
   detail(id: string) {
@@ -97,6 +100,18 @@ export class VehicleService {
     return this.auth
       .withCsrf(() => this.http.patch<{ data: Vehicle }>(this.vehicleUrl(id), changes))
       .pipe(map(({ data }) => data));
+  }
+
+  photoUrl(id: number) {
+    return this.vehicleUrl(id) + '/photo';
+  }
+
+  savePhoto(id: number, photo: File | null) {
+    const url = this.photoUrl(id);
+    if (!photo) return this.auth.withCsrf(() => this.http.delete<void>(url));
+    const body = new FormData();
+    body.append('file', photo);
+    return this.auth.withCsrf(() => this.http.post<void>(url, body));
   }
 
   delete(id: number) {

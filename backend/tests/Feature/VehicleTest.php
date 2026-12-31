@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -49,10 +50,10 @@ final class VehicleTest extends TestCase
         ]))->assertCreated()->assertHeader('Cache-Control', 'no-store, private');
         $id = $response->json('data.id');
         $url = self::ROUTE . '/' . $id;
-        $response->assertExactJson(['data' => ['id' => $id] + self::VEHICLE]);
+        $response->assertExactJson(['data' => ['id' => $id, 'has_photo' => false] + self::VEHICLE]);
         $this->assertDatabaseHas('vehicles', ['id' => $id, 'owner_id' => $owner->id, 'vin_fetched_at' => null]);
         $this->getJson(self::ROUTE)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
-        $this->getJson($url)->assertOk()->assertExactJson(['data' => ['id' => $id] + self::VEHICLE]);
+        $this->getJson($url)->assertOk()->assertExactJson(['data' => ['id' => $id, 'has_photo' => false] + self::VEHICLE]);
         $this->patchJson($url . '?name=Iz%20upita', [])->assertOk()
             ->assertJsonPath('data.name', self::VEHICLE['name']);
         $this->patchJson($url, ['name' => 'Novi naziv', 'vin' => null])
@@ -62,6 +63,40 @@ final class VehicleTest extends TestCase
         $this->deleteJson($url)->assertNoContent();
         $this->assertDatabaseMissing('vehicles', ['id' => $id]);
         $this->getJson($url)->assertNotFound()->assertJsonPath('error.code', 'not_found');
+    }
+
+    public function testVehiclePhotoIsPrivateReplaceableAndDeletedWithVehicle(): void
+    {
+        $owner = $this->account();
+        $id = DB::table('vehicles')->insertGetId(self::VEHICLE + ['owner_id' => $owner->id]);
+        $url = self::ROUTE . '/' . $id . '/photo';
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9eQAAAAASUVORK5CYII=', true);
+        $file = fn (string $content) => ['file' => UploadedFile::fake()->createWithContent('auto.png', $content)];
+        $this->getJson($url)->assertUnauthorized();
+        $this->postJson($url, $file($png))->assertUnauthorized();
+        $this->deleteJson($url)->assertUnauthorized();
+        $this->actingAs($owner)->getJson($url)->assertNotFound();
+        $this->postJson($url, $file($png))->assertNoContent();
+        $this->addEntries($id);
+        $this->getJson(self::ROUTE)->assertJsonPath('data.0.has_photo', true)
+            ->assertJsonPath('data.0.current_odometer_km', 20)->assertJsonMissingPath('data.0.content');
+        $this->getJson(self::ROUTE . '/' . $id)->assertJsonPath('data.has_photo', true);
+        foreach (['tekst', $png . str_repeat('a', 2097152), substr_replace($png, pack('N', 1601), 16, 4)] as $invalid) {
+            $this->postJson($url, $file($invalid))->assertUnprocessable()->assertJsonValidationErrors(['file'], 'error.fields');
+        }
+        $this->actingAs($this->account('admin'))->getJson($url)->assertNotFound();
+        $this->postJson($url, $file($png))->assertNotFound();
+        $this->deleteJson($url)->assertNotFound();
+        $this->actingAs($owner)->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'no-store, private')->assertContent($png);
+        $webp = base64_decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', true);
+        $this->postJson($url, ['file' => UploadedFile::fake()->createWithContent('auto.webp', $webp)])->assertNoContent();
+        $this->get($url)->assertHeader('Content-Type', 'image/webp')->assertContent($webp);
+        $this->deleteJson($url)->assertNoContent();
+        $this->getJson($url)->assertNotFound();
+        $this->postJson($url, $file($png))->assertNoContent();
+        $this->deleteJson(self::ROUTE . '/' . $id)->assertNoContent();
+        $this->assertDatabaseMissing('vehicle_photos', ['vehicle_id' => $id]);
     }
 
     public function testOtherAccountsCannotReadOrAlterVehicleEvenWithAnElevatedRole(): void

@@ -60,6 +60,39 @@
     margin: 0.25rem 0 0;
   }
 
+  ul.vehicle-grid > li {
+    position: relative;
+    min-width: 0;
+  }
+
+  ul.vehicle-grid a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  ul.vehicle-grid > li:is(:hover, :focus-within) {
+    border-color: var(--color-primary);
+  }
+
+  .vehicle-grid app-vehicle-photo {
+    margin-bottom: 1rem;
+  }
+
+  .profile-heading app-vehicle-photo {
+    width: min(100%, 12rem);
+  }
+
+  .profile-heading > div {
+    flex: 1 1 13rem;
+  }
+
+  @media (max-width: 40rem) {
+    .profile-heading app-vehicle-photo {
+      width: 100%;
+    }
+  }
+
   .vehicle-muted,
   dt {
     color: var(--color-text-muted);

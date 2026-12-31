@@ -1,0 +1,40 @@
+@let url = source();
+@if (url && failed() !== url) {
+  @if (zoom()) {
+    <button
+      type="button"
+      class="zoom"
+      aria-label="Povećaj fotografiju"
+      (click)="viewer.showModal()"
+    >
+      <img [src]="url" [alt]="vehicle()?.name" (error)="failed.set(url)" />
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10" cy="10" r="7" />
+        <path d="M15 15l6 6M7 10h6M10 7v6" />
+      </svg>
+    </button>
+    <dialog #viewer [attr.aria-label]="vehicle()?.name">
+      <button type="button" class="vehicle-action" autofocus (click)="viewer.close()">
+        Zatvori
+      </button>
+      <img [src]="url" [alt]="vehicle()?.name" loading="lazy" />
+    </dialog>
+  } @else {
+    <img [src]="url" alt="" (error)="failed.set(url)" loading="lazy" />
+  }
+} @else {
+  <svg class="silhouette" [attr.data-body]="type()" viewBox="0 0 256 106" aria-hidden="true">
+    <ellipse cx="128" cy="90" rx="112" ry="3" fill="var(--color-border)" />
+    <path [attr.d]="shape()[0] + ' H23 Z'" />
+    <path [attr.d]="shape()[1]" fill="var(--color-page)" />
+    <path d="M28 52h14l-5 5h-9zM207 54h10l6 6h-9zM87 69h79v2H87z" fill="var(--color-accent)" />
+    @for (x of [62, 192]; track x) {
+      <circle [attr.cx]="x" cy="74" r="16" stroke="var(--color-page)" stroke-width="3" />
+      <circle [attr.cx]="x" cy="74" r="7" fill="var(--color-surface-hover)" />
+      <circle [attr.cx]="x" cy="74" r="3" fill="var(--color-control-border)" />
+    }
+  </svg>
+  @if (url) {
+    <small>Fotografija nije dostupna.</small>
+  }
+}

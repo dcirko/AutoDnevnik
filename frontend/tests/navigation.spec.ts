@@ -5,6 +5,63 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({ status: 204 }));
 });
 
+test('kartice vozila razlikuju karoserije i otvaraju profil', async ({ page }) => {
+  const bodies = [
+    'sedan',
+    'wagon',
+    'suv',
+    'hatchback',
+    'coupe',
+    'convertible',
+    'mpv',
+    'pickup',
+    'van',
+    'liftback',
+    null,
+    'other',
+  ];
+  const cars = bodies.map((body_type, i) => ({
+    id: i + 1,
+    body_type,
+    make: 'Auto',
+    model: 'Model',
+    name: 'Vozilo ' + (i + 1),
+    production_year: 2020,
+    energy_type: 'petrol',
+    current_odometer_km: 12345,
+    has_photo: false,
+  }));
+  await page.route('**/api/v1/auth/me', (r) =>
+    r.fulfill({ json: { data: { id: 1, role: 'user', name: 'Ana' } } }),
+  );
+  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: cars } }));
+  await page.route('**/api/v1/vehicles/1', (r) => r.fulfill({ json: { data: cars[0] } }));
+  await page.route('**/api/v1/vehicles/1/dashboard', (r) => r.fulfill({ status: 503 }));
+  await page.route('**/api/v1/vehicles/1/records/services?*', (r) =>
+    r.fulfill({ json: { data: [] } }),
+  );
+  await page.goto('/vozila');
+  const icons = page.locator('main svg[data-body]');
+  await expect(icons).toHaveCount(bodies.length);
+  expect(
+    await icons.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-body'))),
+  ).toEqual(bodies.map((body) => body ?? 'other'));
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({
+      path: test.info().outputPath('cards-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await page
+    .getByRole('main')
+    .getByRole('listitem')
+    .first()
+    .click({ position: { x: 50, y: 50 } });
+  await expect(page.getByRole('heading', { name: 'Vozilo 1', exact: true })).toBeVisible();
+});
+
 test('posjetitelj dolazi do registracije preko prijave', async ({ page }) => {
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 401 }));
 

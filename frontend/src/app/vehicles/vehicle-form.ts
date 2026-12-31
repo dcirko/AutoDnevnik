@@ -11,7 +11,19 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { combineLatest, finalize, map, Observable, startWith, Subject, switchMap, tap } from 'rxjs';
+import {
+  combineLatest,
+  finalize,
+  map,
+  Observable,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { VehiclePhoto } from './vehicle-photo';
+import { preparePhoto } from './prepare-photo';
 import { AuthService } from '../auth/auth.service';
 import {
   energyLabels,
@@ -44,8 +56,9 @@ type Field = {
 };
 
 @Component({
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, VehiclePhoto],
   templateUrl: './vehicle-form.html',
+  styleUrl: './vehicle-form.css',
 })
 export class VehicleForm {
   private readonly auth = inject(AuthService);
@@ -55,6 +68,11 @@ export class VehicleForm {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly refresh = new Subject<void>();
   protected readonly pending = signal(false);
+  protected readonly preparing = signal(false);
+  protected readonly photoError = signal('');
+  protected readonly preview = signal<string | null>(null);
+  protected readonly savedProfile = signal<Vehicle | null>(null);
+  protected readonly photo = signal<File | null | undefined>(undefined);
   protected readonly error = signal<ReturnType<typeof vehicleError> | null>(null);
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -171,6 +189,8 @@ export class VehicleForm {
       }),
       tap((state) => {
         if (state.status === 'ready') {
+          this.setPhoto(undefined);
+          this.savedProfile.set(null);
           this.error.set(null);
           const vehicle = state.value;
           this.form.reset(
@@ -192,6 +212,7 @@ export class VehicleForm {
   protected readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.setPhoto(undefined));
     const { power_kw, power_ks } = this.form.controls;
     power_kw.valueChanges
       .pipe(takeUntilDestroyed())
@@ -212,15 +233,40 @@ export class VehicleForm {
         const invalid =
           this.element.nativeElement.querySelectorAll<HTMLElement>('[aria-invalid="true"]');
         invalid.forEach((control) => control.closest('details')?.setAttribute('open', ''));
-        invalid[0]?.focus();
+        (
+          invalid[0] ?? this.element.nativeElement.querySelector<HTMLElement>('[role="alert"]')
+        )?.focus();
       },
       { injector: this.injector },
     );
   }
 
+  protected setPhoto(file: File | null | undefined) {
+    const old = this.preview();
+    if (old) URL.revokeObjectURL(old);
+    this.photoError.set('');
+    this.preview.set(file ? URL.createObjectURL(file) : null);
+    this.photo.set(file);
+  }
+
+  protected async choosePhoto(files: FileList | null) {
+    if (!files?.length || this.pending() || this.preparing()) return;
+    this.preparing.set(true);
+    const state = this.vehicle();
+    try {
+      if (files.length !== 1) throw new Error('count');
+      const file = await preparePhoto(files[0]);
+      if (!this.destroyRef.destroyed && state === this.vehicle()) this.setPhoto(file);
+    } catch {
+      this.photoError.set('Odaberi jednu ispravnu JPG, PNG ili WebP fotografiju.');
+    } finally {
+      this.preparing.set(false);
+    }
+  }
+
   protected save(): void {
     const state = this.vehicle();
-    if (state.status !== 'ready' || this.pending()) return;
+    if (state.status !== 'ready' || this.pending() || this.preparing()) return;
 
     const { power_ks, ...input } = this.form.getRawValue();
     if (input.energy_type === 'electricity') {
@@ -230,7 +276,7 @@ export class VehicleForm {
     if (input.body_type !== 'other') input.body_type_other = null;
     if (input.transmission !== 'other') input.transmission_other = null;
     if (input.emission_standard !== 'other') input.emission_standard_other = null;
-    const existing = state.value;
+    const existing = this.savedProfile() ?? state.value;
     const changes: Partial<VehicleInput> = existing
       ? Object.fromEntries(
           this.groups
@@ -241,20 +287,40 @@ export class VehicleForm {
         )
       : input;
     const request: Observable<Vehicle> = existing
-      ? this.vehicles.update(existing.id, changes)
+      ? Object.keys(changes).length
+        ? this.vehicles.update(existing.id, changes)
+        : of(existing)
       : this.vehicles.create(input);
+    const photo = this.photo();
+    let savingPhoto = false;
     this.error.set(null);
     this.pending.set(true);
     request
       .pipe(
+        switchMap((vehicle) => {
+          if (photo === undefined) return of(vehicle);
+          this.savedProfile.set(vehicle);
+          savingPhoto = true;
+          return this.vehicles.savePhoto(vehicle.id, photo).pipe(map(() => vehicle));
+        }),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.pending.set(false)),
       )
       .subscribe({
         next: (vehicle) =>
           void this.router.navigate(['/vozila', vehicle.id], { state: { vehicleSaved: true } }),
-        error: (error: unknown) =>
-          this.showError(vehicleError(error, Object.keys(this.form.controls))),
+        error: (error: unknown) => {
+          const failure = vehicleError(
+            error,
+            savingPhoto ? ['file'] : Object.keys(this.form.controls),
+          );
+          if (savingPhoto) {
+            failure.message =
+              'Vozilo je spremljeno, ali promjena fotografije nije uspjela. ' +
+              (failure.fields['file'] ?? failure.message);
+          }
+          this.showError(failure);
+        },
       });
   }
 }

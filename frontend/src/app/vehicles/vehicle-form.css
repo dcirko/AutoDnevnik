@@ -1,0 +1,40 @@
+.photo-field {
+  padding-block: 1rem;
+}
+.photo-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: center;
+  gap: 1rem;
+  border: 1px dashed var(--color-control-border);
+  border-radius: 0.6rem;
+  padding: 1rem;
+}
+.photo-picker img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: var(--color-page);
+  border-radius: 0.6rem;
+}
+.photo-picker label {
+  position: relative;
+}
+.photo-picker label:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.photo-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.photo-picker p {
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+.photo-picker button {
+  margin-top: 0.4rem;
+}

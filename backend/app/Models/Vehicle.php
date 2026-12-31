@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class Vehicle extends Model
 {
@@ -19,6 +20,11 @@ final class Vehicle extends Model
     ];
 
     protected $fillable = ['owner_id', ...self::PROFILE_FIELDS];
+
+    public function photo(): HasOne
+    {
+        return $this->hasOne(VehiclePhoto::class);
+    }
 
     protected function casts(): array
     {

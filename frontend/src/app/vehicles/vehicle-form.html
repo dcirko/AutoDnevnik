@@ -1,6 +1,6 @@
 <section class="vehicles-page vehicle-reading">
   <a routerLink="/vozila">Sva moja vozila</a>
-  <h1>{{ editing ? 'Uredi vozilo' : 'Dodaj vozilo' }}</h1>
+  <h1>{{ editing || savedProfile() ? 'Uredi vozilo' : 'Dodaj vozilo' }}</h1>
   @let state = vehicle();
   @switch (state.status) {
     @case ('loading') {
@@ -20,7 +20,7 @@
       <form class="vehicle-panel" [formGroup]="form" (ngSubmit)="save()">
         @let failure = error();
         @if (failure) {
-          <p class="vehicle-notice error" role="alert">{{ failure.message }}</p>
+          <p class="vehicle-notice error" role="alert" tabindex="-1">{{ failure.message }}</p>
           @if (failure.signIn) {
             <a routerLink="/prijava">Prijavi se</a>
           }
@@ -123,6 +123,65 @@
           @if (basic) {
             <h2>{{ group.title }}</h2>
             <ng-container [ngTemplateOutlet]="fields" />
+            <section
+              class="photo-field vehicle-section"
+              (dragover)="$event.preventDefault()"
+              (drop)="$event.preventDefault(); choosePhoto($event.dataTransfer?.files ?? null)"
+            >
+              <h2>Fotografija vozila</h2>
+              <div class="photo-picker">
+                @if (preview(); as image) {
+                  <img [src]="image" alt="Pretpregled fotografije" />
+                } @else {
+                  <app-vehicle-photo
+                    [vehicle]="photo() === null ? null : state.value"
+                    [body]="values().body_type ?? 'other'"
+                  />
+                }
+                <div>
+                  <label class="vehicle-action">
+                    Odaberi fotografiju
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      #picker
+                      [disabled]="pending() || preparing()"
+                      (change)="choosePhoto(picker.files); picker.value = ''"
+                    />
+                  </label>
+                  <p class="vehicle-muted">
+                    Neobavezno. Odaberi ili dovuci JPG, PNG ili WebP. Fotografija će se automatski
+                    smanjiti do 1600 px i 2 MB.
+                  </p>
+                  @if (preparing()) {
+                    <p role="status">Priprema fotografije…</p>
+                  }
+                  @if (photoError()) {
+                    <p class="vehicle-field-error" role="alert">{{ photoError() }}</p>
+                  }
+                  @if (preview() || (state.value?.has_photo && photo() !== null)) {
+                    <button
+                      class="vehicle-action"
+                      type="button"
+                      [disabled]="pending() || preparing()"
+                      (click)="setPhoto(state.value?.has_photo ? null : undefined)"
+                    >
+                      Ukloni fotografiju
+                    </button>
+                  }
+                  @if (state.value?.has_photo && photo() !== undefined) {
+                    <button
+                      class="vehicle-action"
+                      type="button"
+                      [disabled]="pending() || preparing()"
+                      (click)="setPhoto(undefined)"
+                    >
+                      Vrati izvornu fotografiju
+                    </button>
+                  }
+                </div>
+              </div>
+            </section>
           } @else {
             <details class="vehicle-section" [open]="populated(group.fields, state.value)">
               <summary>{{ group.title }}</summary>
@@ -131,10 +190,14 @@
           }
         }
         <div class="vehicle-actions">
-          <button class="vehicle-action primary" type="submit" [disabled]="pending()">
+          <button
+            class="vehicle-action primary"
+            type="submit"
+            [disabled]="pending() || preparing()"
+          >
             {{ pending() ? 'Spremanje…' : 'Spremi vozilo' }}
           </button>
-          @if (state.value; as existing) {
+          @if (savedProfile() ?? state.value; as existing) {
             <a [routerLink]="['/vozila', existing.id]">Odustani</a>
           } @else {
             <a routerLink="/vozila">Odustani</a>

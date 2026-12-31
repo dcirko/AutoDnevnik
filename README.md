@@ -97,6 +97,8 @@ For current Croatian fuel prices, choose a fuel grade under **Točenja goriva**,
 
 For an existing installation, run `php artisan migrate` from `backend/` before opening the vehicle pages. The [profile migration](backend/database/migrations/2026_12_14_000000_expand_vehicle_profiles.php) preserves VINs and model years. Production year is required for new vehicles and stays unknown on older vehicles until the owner adds it. First registration and model year are optional. Power can be entered in kW or metric horsepower (KS). The API stores kW. See the [vehicle operations](backend/resources/api-docs/openapi.yaml) for all fields.
 
+Use **Fotografija vozila** when adding or editing a vehicle to select or drop a JPEG, PNG or WebP image. The browser removes the original metadata and prepares a preview up to 1600 pixels on the longest side and 2 MiB. The [photo migration](backend/database/migrations/2026_12_31_000000_create_vehicle_photos.php) stores one private image per vehicle and deletes it with the vehicle. Without a photo, the app displays a silhouette based on the body type.
+
 See the [SQL schema](backend/database/schema.sql), [migrations](backend/database/migrations/), and [ER diagram](docs/er-diagram.svg).
 
 ## Trip planner

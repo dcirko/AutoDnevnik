@@ -13,6 +13,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\TripController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\VehiclePhotoController;
 use App\Http\Controllers\VehicleRecordsController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +54,9 @@ Route::prefix('vehicles')->middleware(['web', 'account:user,editor,admin'])->gro
         Route::get('/{vehicle}', [VehicleController::class, 'show'])->can('access', 'vehicle');
         Route::patch('/{vehicle}', [VehicleController::class, 'update'])->can('access', 'vehicle');
         Route::delete('/{vehicle}', [VehicleController::class, 'destroy'])->can('access', 'vehicle');
+        Route::get('/{vehicle}/photo', [VehiclePhotoController::class, 'show'])->can('access', 'vehicle');
+        Route::post('/{vehicle}/photo', [VehiclePhotoController::class, 'store'])->can('access', 'vehicle');
+        Route::delete('/{vehicle}/photo', [VehiclePhotoController::class, 'destroy'])->can('access', 'vehicle');
         Route::get('/{vehicle}/dashboard', [VehicleRecordsController::class, 'dashboard'])->can('access', 'vehicle');
         Route::get('/{vehicle}/fuel-prices', [VehicleRecordsController::class, 'fuelPrices'])->can('access', 'vehicle');
         Route::get('/{vehicle}/tolls', [TripController::class, 'tolls'])->can('access', 'vehicle');

@@ -19,9 +19,10 @@ import {
   vehicleState,
 } from './vehicle.service';
 import { VehicleRecordsService } from './vehicle-records.service';
+import { VehiclePhoto } from './vehicle-photo';
 
 @Component({
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, VehiclePhoto],
   templateUrl: './vehicle-detail.html',
 })
 export class VehicleDetail {

@@ -7,12 +7,38 @@ namespace App\Services;
 use App\Http\Requests\VehicleRequest;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehiclePhoto;
+use App\Models\VehicleRecordKind;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class VehicleService
 {
+    public function listing(User $owner): Collection
+    {
+        $readings = ['initial_odometer_km'];
+        foreach (VehicleRecordKind::cases() as $kind) {
+            $readings[] = "COALESCE((SELECT MAX(odometer_km) FROM {$kind->table()} WHERE vehicle_id = vehicles.id), 0)";
+        }
+
+        return Vehicle::query()->where('owner_id', $owner->id)->latest('id')
+            ->select(['id', ...Vehicle::PROFILE_FIELDS])->withExists('photo as has_photo')
+            ->selectRaw('GREATEST(' . implode(', ', $readings) . ') AS current_odometer_km')->get();
+    }
+
+    public function savePhoto(Vehicle $vehicle, UploadedFile $file): void
+    {
+        VehiclePhoto::upsert([[
+            'vehicle_id' => $vehicle->id,
+            'content' => $file->get(),
+            'mime_type' => $file->getMimeType(),
+            'size_bytes' => $file->getSize(),
+        ]], ['vehicle_id'], ['content', 'mime_type', 'size_bytes']);
+    }
+
     public function create(User $owner, array $attributes): Vehicle
     {
         return $this->save(new Vehicle(['owner_id' => $owner->id]), $attributes);
