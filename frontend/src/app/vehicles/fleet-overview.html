@@ -1,7 +1,9 @@
 <section class="vehicles-page">
   @let list = state();
   <div class="vehicle-heading">
-    <h1>Pregled vozila</h1>
+    <h1>
+      <span class="sr-only">Pregled vozila · </span>Bok, {{ account()?.name?.split(' ')?.[0] }}!
+    </h1>
     @if (list.status === 'ready' && list.value.length) {
       <label
         >Vozilo
@@ -37,57 +39,112 @@
           <a routerLink="/">Prikaži sva vozila</a>
         } @else {
           <div class="layout">
-            <section class="vehicle-panel current">
-              <h2>Trošak ovog mjeseca</h2>
-              <strong class="total">{{ info.total | euro }}</strong>
-              <div class="cars">
-                @for (item of info.cars; track item.vehicle.id) {
-                  <a [routerLink]="['/vozila', item.vehicle.id]">
-                    @if (id()) {
-                      <app-vehicle-photo [vehicle]="item.vehicle" />
+            <section class="vehicle-panel current" [class.vehicle-hero]="id()">
+              @if (id()) {
+                <app-vehicle-photo [vehicle]="info.cars[0].vehicle" />
+              }
+              <div class="hero-copy">
+                @if (id()) {
+                  @let selected = info.cars[0];
+                  <div class="vehicle-heading">
+                    <h2>{{ selected.vehicle.name }}</h2>
+                    <a
+                      [routerLink]="['/vozila', selected.vehicle.id]"
+                      [attr.aria-label]="'Detalji vozila ' + selected.vehicle.name"
+                      >Detalji vozila
+                      <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+                    ></a>
+                  </div>
+                }
+                <div class="metrics">
+                  @if (id()) {
+                    <div>
+                      Kilometraža<strong
+                        >{{
+                          info.cars[0].dashboard.current_odometer_km | number: '1.0-0'
+                        }}
+                        km</strong
+                      >
+                    </div>
+                  }
+                  <div>
+                    Trošak ovog mjeseca<strong>{{ info.total | euro }}</strong>
+                  </div>
+                </div>
+                @if (!id()) {
+                  <div class="cars">
+                    @for (item of info.cars; track item.vehicle.id) {
+                      <a [routerLink]="['/vozila', item.vehicle.id]"
+                        >{{ item.vehicle.name
+                        }}<span
+                          >{{ item.dashboard.current_odometer_km | number: '1.0-0' }} km</span
+                        ></a
+                      >
                     }
-                    {{ item.vehicle.name }}
-                    <span>{{ item.dashboard.current_odometer_km | number: '1.0-0' }} km</span></a
+                  </div>
+                }
+                <h3>Brzi unos</h3>
+                @if (info.cars.length === 1) {
+                  @let car = info.cars[0].vehicle;
+                  <div class="vehicle-actions">
+                    <a
+                      routerLink="/vozila/gorivo"
+                      [queryParams]="{ vozilo: car.id, unos: 1 }"
+                      class="vehicle-action primary"
+                      ><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        @if (car.energy_type === 'electricity') {
+                          <path d="M14 2 4 14h7l-1 8 10-12h-7z" />
+                        } @else {
+                          <path
+                            d="M4 21V3h10v18M2 21h14M4 10h10m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4"
+                          />
+                        }</svg
+                      >{{ car.energy_type === 'electricity' ? 'Punjenje' : 'Točenje' }}</a
+                    >
+                    <a
+                      routerLink="/vozila/servisi"
+                      [queryParams]="{ vozilo: car.id, unos: 1 }"
+                      class="vehicle-action"
+                      ><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M15 3a6 6 0 0 0-5 8L3 18a2 2 0 0 0 3 3l7-7a6 6 0 0 0 8-6l-4 3-5-5z"
+                        /></svg
+                      >Servis</a
+                    >
+                    <a
+                      routerLink="/vozila/troskovi"
+                      [queryParams]="{ vozilo: car.id, unos: 1 }"
+                      class="vehicle-action"
+                      ><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h4" /></svg
+                      >Trošak</a
+                    >
+                  </div>
+                } @else {
+                  <select #quick aria-label="Odaberi vozilo za unos" (change)="select(quick.value)">
+                    <option value="">Odaberi vozilo za unos</option>
+                    @for (item of info.cars; track item.vehicle.id) {
+                      <option [value]="item.vehicle.id">{{ item.vehicle.name }}</option>
+                    }
+                  </select>
+                }
+              </div>
+            </section>
+            @if (!id()) {
+              <div class="vehicle-panel">
+                <app-cost-charts [months]="info.monthly" [compact]="true" />
+              </div>
+            }
+            <section class="vehicle-panel">
+              <div class="vehicle-heading">
+                <h2>Najbliže obveze</h2>
+                @if (id()) {
+                  <a routerLink="/vozila/podsjetnici" [queryParams]="{ vozilo: id() }"
+                    >Sve obveze</a
                   >
                 }
               </div>
-              <h3>Brzi unos</h3>
-              @if (info.cars.length === 1) {
-                @let car = info.cars[0].vehicle;
-                <div class="vehicle-actions">
-                  <a
-                    routerLink="/vozila/gorivo"
-                    [queryParams]="{ vozilo: car.id, unos: 1 }"
-                    class="vehicle-action primary"
-                    >{{ car.energy_type === 'electricity' ? 'Punjenje' : 'Točenje' }}</a
-                  >
-                  <a
-                    routerLink="/vozila/servisi"
-                    [queryParams]="{ vozilo: car.id, unos: 1 }"
-                    class="vehicle-action"
-                    >Servis</a
-                  >
-                  <a
-                    routerLink="/vozila/troskovi"
-                    [queryParams]="{ vozilo: car.id, unos: 1 }"
-                    class="vehicle-action"
-                    >Trošak</a
-                  >
-                </div>
-              } @else {
-                <select #quick aria-label="Odaberi vozilo za unos" (change)="select(quick.value)">
-                  <option value="">Odaberi vozilo za unos</option>
-                  @for (item of info.cars; track item.vehicle.id) {
-                    <option [value]="item.vehicle.id">{{ item.vehicle.name }}</option>
-                  }
-                </select>
-              }
-            </section>
-            <div class="vehicle-panel">
-              <app-cost-charts [months]="info.monthly" [compact]="true" />
-            </div>
-            <section class="vehicle-panel">
-              <h2>Najbliže obveze</h2>
               @for (r of info.reminders; track r.id) {
                 <a
                   class="row"
@@ -98,7 +155,7 @@
                     >{{ r.title }}<small>{{ r.vehicle.name }}</small></span
                   >
                   <span
-                    ><strong [class.due]="r.status === 'due'">{{
+                    ><strong [class.due]="r.status === 'due'" [class.soon]="r.status === 'soon'">{{
                       r.status === 'due' ? 'Dospjelo' : r.status === 'soon' ? 'Uskoro' : 'Otvoreno'
                     }}</strong>
                     @if (r.due_on) {
@@ -134,6 +191,12 @@
                 <p class="vehicle-muted">Još nema zapisa.</p>
               }
             </section>
+            @if (id()) {
+              <details class="vehicle-panel history">
+                <summary>Mjesečni troškovi</summary>
+                <app-cost-charts [months]="info.monthly" [compact]="true" />
+              </details>
+            }
           </div>
         }
       }

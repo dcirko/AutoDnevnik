@@ -146,7 +146,10 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await expect(page.getByText('04.04.2026.')).toBeVisible();
   await expect(page.getByText('250 km', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Otvori izbornik' }).click();
-  await page.getByRole('link', { name: 'Statistika' }).click();
+  await page
+    .getByRole('navigation', { name: 'Glavna navigacija' })
+    .getByRole('link', { name: 'Statistika' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Pregled troškova' })).toBeVisible();
   await expect(page.getByText(/14[,.]125 kWh/)).toBeVisible();
   await page.getByLabel('Od datuma').fill('2026-04-05');
@@ -184,10 +187,12 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.getByRole('button', { name: 'Označi dovršenim' }).click();
   await expect(page.getByText('Dovršeno', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Ponovno otvori' }).click();
+  await page.getByRole('button', { name: 'Registracija', exact: true }).click();
   await page.getByRole('button', { name: 'Uredi podsjetnik' }).click();
   await page.getByLabel('Rok (km)').fill('2250');
   await page.getByRole('button', { name: 'Spremi podsjetnik' }).click();
   await expect(page.getByText('Uskoro', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Registracija', exact: true }).click();
   await page.getByRole('button', { name: 'Obriši podsjetnik' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi brisanje' }).click();
   await expect(page.getByText('Nema podsjetnika za ovo vozilo.')).toBeVisible();

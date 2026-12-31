@@ -2,6 +2,22 @@
 
 ## Trenutačno stanje
 
+### Evidencije, podsjetnici i statistika vozila
+
+Servisi, gorivo i punjenja te dodatni troškovi prikazuju sažetak za odabrano vozilo neovisno o stranici popisa. Na širokom zaslonu zapisi su u tablici, a na užem u karticama. Odabirom retka ili kartice otvara se bočni panel s detaljima, prilozima i radnjama za uređivanje i brisanje. Na mobitelu panel zauzima cijeli zaslon.
+
+Podsjetnici prikazuju dospjele obveze prve, a dovršene u zasebnoj skupini. Korisnik može označiti obvezu dovršenom ili je ponovno otvoriti izravno s popisa. Statistika za odabrano razdoblje prikazuje mjesečne troškove i udjele kategorija. Za vozila na gorivo prikazuje i kretanje potrošnje između punih spremnika kad ima dovoljno mjerenja.
+
+### Redizajn početne stranice, vijesti, vozila i planera
+
+Na javnoj početnoj stranici prikazuje se [fotografija planinske ceste autora Kiwihug](https://unsplash.com/photos/car-on-winding-mountain-road-gTRkLLQMvOg) pod [licencom Unsplasha](https://unsplash.com/license). Obje veličine fotografije poslužuju se lokalno. Na prvoj stranici vijesti izdvojen je prvi rezultat pretrage. Cijela kartica otvara članak i zadržava filtre.
+
+Prijavljeni korisnik na početnoj vidi zbirni pregled, a odabirom vozila dobiva fotografiju i brzi unos za to vozilo. Kartice na stranici „Moja vozila” vode na detalje s prečacima za servise, gorivo i punjenja, troškove i statistiku. Planer tijekom unosa prikazuje rutu, udaljenosti i broj dodatnih stavki. Iznosi se prikazuju nakon odabira „Izračunaj”.
+
+Provjereno 31. prosinca 2026. Prošli su provjera formata, produkcijski build i svih 45 pregledničkih testova, uključujući vizualnu usporedbu dodatnih troškova. Za sesije i uredništvo korištena je izolirana MySQL baza. Na devet širina od 320 do 1920 px provjereni su javna početna, vijesti, planer, popis i detalji vozila te oba prikaza prijavljene početne. S probnim podacima nije bilo vodoravnog prelijevanja stranice.
+
+### Dosadašnje faze
+
 - Dovršena je [provjera izmjena pregleda vozila](#pregled-vozila-planer-i-prilozi). Očitavanje dokumenata planirano je nakon obrane.
 
 - Dovršena je faza 3. Javni dio, sesijski računi i vlastita vozila rade kroz Angular i Laravel. Rezultati provjera zapisani su u [pregledu faze 3](#pregled-faze-3).
@@ -36,6 +52,10 @@ Prošli su `composer lint`, PHP CS Fixer, `composer test` (70 testova i 1.139 tv
 **Nakon obrane**
 
 - [ ] Razraditi učitavanje prometne dozvole i prijedlog podataka vozila uz pregled i ispravak prije spremanja. Dogovoriti formate i način očitavanja prije implementacije.
+
+**Buduće nadogradnje sučelja**
+
+- [ ] Razmotriti tamni način rada za cijelu aplikaciju nakon redizajna svijetlog sučelja.
 
 ## Evidencija razvoja — 2026-11-25
 

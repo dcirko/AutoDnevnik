@@ -2,7 +2,11 @@
   <div class="vehicle-heading">
     <h1>Moja vozila</h1>
     @if (list().status === 'ready') {
-      <a class="vehicle-action primary" routerLink="/vozila/novo">Dodaj vozilo</a>
+      <a class="vehicle-action primary" routerLink="/vozila/novo"
+        ><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v16M4 12h16" /></svg
+        >Dodaj vozilo</a
+      >
     }
   </div>
   @let state = list();
@@ -31,17 +35,24 @@
           @for (vehicle of state.value; track vehicle.id) {
             <li class="vehicle-panel">
               <app-vehicle-photo [vehicle]="vehicle" />
-              <h2>
-                <a [routerLink]="['/vozila', vehicle.id]">{{ vehicle.name }}</a>
-              </h2>
-              <p>
-                {{ vehicle.make }} {{ vehicle.model }} ·
-                {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }}
-              </p>
-              <p class="vehicle-muted">
-                {{ energyLabels[vehicle.energy_type] }} ·
-                {{ vehicle.current_odometer_km | number: '1.0-0' }} km
-              </p>
+              <div class="vehicle-copy">
+                <h2>
+                  <a [routerLink]="['/vozila', vehicle.id]">{{ vehicle.name }}</a>
+                </h2>
+                <p>
+                  {{ vehicle.make }} {{ vehicle.model }} ·
+                  {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }}
+                  · {{ energyLabels[vehicle.energy_type] }}
+                </p>
+                <div class="vehicle-heading">
+                  <strong> {{ vehicle.current_odometer_km | number: '1.0-0' }} km</strong
+                  ><span aria-hidden="true"
+                    >Detalji vozila
+                    <svg class="inline-icon" viewBox="0 0 24 24">
+                      <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+                  ></span>
+                </div>
+              </div>
             </li>
           }
         </ul>

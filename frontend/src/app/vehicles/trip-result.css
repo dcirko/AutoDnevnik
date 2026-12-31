@@ -1,3 +1,22 @@
+.breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.summary {
+  background: var(--color-page);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.summary h3 {
+  margin: 0;
+}
+@media (min-width: 74rem) {
+  .breakdown {
+    grid-template-columns: minmax(0, 1.9fr) minmax(19rem, 1fr);
+  }
+}
 .dashboard {
   margin-bottom: 1rem;
 }

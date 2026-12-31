@@ -150,3 +150,61 @@ svg {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.track span {
+  width: var(--size);
+}
+.charts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.charts > div:not(:empty),
+.trend {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+}
+.trend {
+  margin-top: 1rem;
+}
+@media (min-width: 72rem) {
+  .charts {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .charts .bars {
+    display: flex;
+    gap: 0.5rem;
+    overflow: auto;
+    align-items: start;
+  }
+  .charts details {
+    flex: 1;
+    min-width: 5rem;
+  }
+  .charts summary {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8rem;
+  }
+  .charts summary > span:first-child {
+    order: 2;
+  }
+  .charts .track {
+    height: 9rem;
+    width: 2.25rem;
+    flex-direction: column-reverse;
+  }
+  .charts .track span {
+    width: 100%;
+    height: var(--size);
+  }
+  .charts details[open] {
+    min-width: 11rem;
+  }
+  .charts .amount {
+    font-size: 0.8rem;
+  }
+  .charts .breakdown {
+    margin-top: 2rem;
+  }
+}

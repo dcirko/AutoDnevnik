@@ -103,7 +103,7 @@ test('fotografija vozila od pretpregleda do brisanja i siluete', async ({ page }
   await expect(page.locator('main app-vehicle-photo svg[data-body="van"]')).toBeVisible();
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({
       path: test.info().outputPath('van-' + width + '.png'),
       fullPage: true,
@@ -316,8 +316,11 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(page.getByText('Limuzina')).toBeVisible();
   await expect(page.getByText('81 kW / 110 KS')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Gorivo i punjenja' }).click();
-  await page.getByRole('button', { name: 'Dodaj zapis' }).click();
+  await page
+    .getByRole('navigation', { name: 'Prečaci vozila' })
+    .getByRole('link', { name: 'Gorivo i punjenja' })
+    .click();
+  await page.getByRole('button', { name: 'Dodaj točenje' }).click();
   const livePrices = process.env['TEST_FUEL'] === '1';
   if (!livePrices) await page.getByLabel('Datum').fill('2025-01-02');
   await page.getByLabel('Kilometraža (km)').fill('2500');
@@ -350,6 +353,7 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByRole('heading', { name: /Eurosuper 95 · 20 l/ })).toBeVisible();
   await expect(page.locator('.record-amount')).toHaveText(paid + ' €');
+  await page.getByRole('button', { name: /Eurosuper 95 · 20 l/ }).click();
   await page.getByRole('button', { name: 'Uredi zapis' }).click();
   await expect(page.getByLabel('Vrsta goriva')).toHaveValue('eurosuper_95');
   await page.getByRole('button', { name: 'Odustani' }).click();

@@ -3,29 +3,37 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
-.layout .current {
-  background: var(--color-primary);
-  color: var(--color-on-dark);
-  border: 0;
+.vehicle-heading label {
+  width: min(100%, 17rem);
+}
+.current {
+  padding: 0;
+}
+.current.vehicle-hero,
+.history {
+  grid-column: 1/-1;
+}
+.history summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.metrics {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  color: var(--color-text-muted);
 }
-.current h2 {
-  font-weight: 500;
-  font-size: 1rem;
-}
-.total {
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+.metrics strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
 }
 .current h3 {
-  margin: auto 0 0.6rem;
+  margin: 1rem 0 0.65rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
   font-size: 1rem;
-}
-.current :focus-visible {
-  outline-color: var(--color-focus-on-dark);
 }
 .cars {
   width: 100%;
@@ -50,9 +58,7 @@
   flex-wrap: wrap;
   border-top: 1px solid var(--color-control-border);
 }
-.cars app-vehicle-photo {
-  width: 4rem;
-}
+
 .cars span,
 .row > :last-child {
   font-variant-numeric: tabular-nums;
@@ -74,6 +80,13 @@ small {
 }
 .due {
   color: var(--color-error);
+}
+.soon {
+  color: var(--color-warning);
+  background: var(--color-warning-surface);
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.875rem;
 }
 @media (max-width: 62rem) {
   .layout {

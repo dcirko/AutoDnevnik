@@ -10,4 +10,5 @@ import { ArticleSummary } from './news.service';
 })
 export class ArticleCard {
   readonly article = input.required<ArticleSummary>();
+  readonly featured = input(false);
 }

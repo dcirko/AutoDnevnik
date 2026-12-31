@@ -1,17 +1,30 @@
 @let item = article();
-<article class="news-card">
+<article class="news-card" [class.featured]="featured()">
   @if (item.image; as image) {
     <img [src]="image.url" [alt]="image.alt" loading="lazy" />
   }
   <div class="card-copy">
-    <p class="category">{{ item.category.name }}</p>
+    <p class="category">
+      @if (featured()) {
+        Izdvojeno ·
+      }
+      {{ item.category.name }}
+    </p>
     <h3>
       <a [routerLink]="['/vijesti', item.id]" queryParamsHandling="preserve">{{ item.title }}</a>
     </h3>
-    <p>{{ item.summary }}</p>
+    @if (featured() || !item.image) {
+      <p>{{ item.summary }}</p>
+    }
     <p class="meta">
       <time [attr.datetime]="item.published_at">{{ item.published_at | date: 'd. MMMM y.' }}</time>
       · {{ item.author }}
     </p>
+    @if (featured()) {
+      <strong aria-hidden="true"
+        >Pročitaj više
+        <svg class="inline-icon" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6" /></svg
+      ></strong>
+    }
   </div>
 </article>

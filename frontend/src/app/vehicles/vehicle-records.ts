@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   computed,
   ElementRef,
@@ -16,6 +17,8 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 import {
+  Dashboard,
+  RecordSummary,
   FuelGrade,
   FuelOffer,
   fuelGrades,
@@ -100,10 +103,19 @@ export class VehicleRecords implements OnInit {
   );
   protected readonly summary = toSignal(
     combineLatest([this.vehicleId, this.refresh]).pipe(
-      switchMap(([id]) => vehicleState(this.records.summary(id))),
+      switchMap(([id]) =>
+        vehicleState<Dashboard | RecordSummary>(
+          this.section()
+            ? this.records.dashboard(Number(id), { from: '', to: '' })
+            : this.records.summary(id),
+        ),
+      ),
     ),
     { initialValue: { status: 'loading' } as const },
   );
+  protected isDashboard(value: RecordSummary): value is Dashboard {
+    return 'services_eur' in value;
+  }
   protected readonly showCharts = signal(false);
   protected readonly history = toSignal(
     combineLatest([this.vehicleId, this.refresh, toObservable(this.showCharts)]).pipe(
@@ -120,13 +132,16 @@ export class VehicleRecords implements OnInit {
     ),
     { initialValue: { status: 'loading' } as const },
   );
+  protected readonly detail = signal<VehicleRecord | null>(null);
+  private readonly panel = viewChild<ElementRef<HTMLDialogElement>>('panel');
   protected readonly editor = signal<{ vehicleId: number; record: number | null } | null>(null);
   protected readonly saving = signal(false);
   protected readonly message = signal('');
   protected readonly formError = signal<ReturnType<typeof vehicleError> | null>(null);
   protected readonly deletionError = signal<ReturnType<typeof vehicleError> | null>(null);
   protected readonly deleteTarget = signal<VehicleRecord | null>(null);
-  protected readonly gradeLabels = gradeLabels;
+  protected readonly gradeLabel = (grade: FuelGrade) => gradeLabels[grade];
+  protected readonly categoryLabel = (category: ExpenseCategory) => expenseCategories[category];
   protected readonly gradeOptions = {
     petrol: Object.entries(fuelGrades.petrol),
     diesel: Object.entries(fuelGrades.diesel),
@@ -138,7 +153,7 @@ export class VehicleRecords implements OnInit {
   protected readonly invalidPrice = signal(false);
   private fixedPrice = false;
   private lastInput: 'quantity' | 'amount_eur' = 'quantity';
-  protected readonly categoryLabels = expenseCategories;
+
   protected readonly categories = Object.entries(expenseCategories);
   protected readonly form = new FormGroup({
     occurred_on: new FormControl('', { nonNullable: true }),
@@ -155,6 +170,12 @@ export class VehicleRecords implements OnInit {
   });
 
   constructor() {
+    afterRenderEffect(() => {
+      if (this.editor() && this.dateField()) {
+        this.panel()?.nativeElement.showModal();
+        this.dateField()?.nativeElement.focus();
+      }
+    });
     const fields = this.form.controls;
     for (const key of ['quantity', 'amount_eur'] as const) {
       fields[key].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -247,11 +268,15 @@ export class VehicleRecords implements OnInit {
       { emitEvent: false },
     );
     this.editor.set({ vehicleId: vehicle.id, record: record?.id ?? null });
-    afterNextRender(() => this.dateField()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected closeEditor(): void {
+    this.panel()?.nativeElement.close();
     this.editor.set(null);
+    if (this.detail()) {
+      this.detail.set(null);
+      return;
+    }
     afterNextRender(() => this.addButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
@@ -310,6 +335,7 @@ export class VehicleRecords implements OnInit {
       .subscribe({
         next: () => {
           dialog.close();
+          if (this.detail()) this.closeEditor();
           this.message.set('Zapis je obrisan.');
           const entries = this.entries();
           if (entries.status === 'ready' && entries.value.data.length === 1) {

@@ -4,6 +4,8 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
+  viewChild,
   inject,
   Injector,
   input,
@@ -53,6 +55,22 @@ export class VehicleDashboard {
     ),
     { initialValue: { status: 'loading' } as const },
   );
+  protected readonly groups = computed(() => {
+    const state = this.overview();
+    const items = state.status === 'ready' ? state.value.reminders : [];
+    const due = items.filter((item) => item.status === 'due');
+    const soon = items.filter((item) => item.status === 'soon');
+    const open = items.filter((item) => item.status === 'open');
+    return {
+      due: due.length,
+      soon: soon.length,
+      open: open.length,
+      active: [...due, ...soon, ...open],
+      completed: items.filter((item) => item.completed),
+    };
+  });
+  protected readonly detail = signal<Reminder | null>(null);
+  private readonly panel = viewChild<ElementRef<HTMLDialogElement>>('panel');
   protected readonly form = this.builder.group({
     title: this.builder.nonNullable.control(''),
     due_on: this.builder.control<string | null>(null),
@@ -101,10 +119,18 @@ export class VehicleDashboard {
     this.message.set('');
     this.form.reset(reminder);
     this.editing.set({ id: reminder?.id ?? null });
-    afterNextRender(() => input.focus(), { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.panel()?.nativeElement.showModal();
+        input.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected cancel(): void {
+    this.panel()?.nativeElement.close();
+    this.detail.set(null);
     this.failure.set(null);
     this.editing.set(null);
   }
@@ -165,7 +191,7 @@ export class VehicleDashboard {
       .subscribe({
         next: () => {
           dialog?.close();
-          this.editing.set(null);
+          this.cancel();
           this.message.set(message);
           this.retry();
         },

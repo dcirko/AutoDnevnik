@@ -17,70 +17,74 @@
       · Skupina {{ plan.category }} ({{ tollExamples[plan.category] }})
     }
   </p>
-  <div class="vehicle-grid">
-    @for (direction of directions; track direction) {
-      @let cost = result[direction];
-      @let leg = plan[direction];
-      @if (cost && leg) {
-        <section>
-          <h3>
-            {{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }} ·
-            {{ leg.km | number: '1.0-3' }} km
-          </h3>
-          <dl class="dashboard-costs">
-            <div>
-              <dt>{{ cost.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
-              <dd>{{ cost.energy_eur | euro }}</dd>
-            </div>
-            @for (toll of leg.tolls; track $index) {
+  <div class="breakdown">
+    <div class="vehicle-grid">
+      @for (direction of directions; track direction) {
+        @let cost = result[direction];
+        @let leg = plan[direction];
+        @if (cost && leg) {
+          <section>
+            <h3>
+              {{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }} ·
+              {{ leg.km | number: '1.0-3' }} km
+            </h3>
+            <dl class="dashboard-costs">
               <div>
-                <dt>
-                  @if ('entry' in toll) {
-                    {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }})
-                  } @else {
-                    {{ toll.description }} (ručno)
-                  }
-                </dt>
-                <dd>{{ cost.toll_prices_eur[$index] | euro }}</dd>
+                <dt>{{ cost.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
+                <dd>{{ cost.energy_eur | euro }}</dd>
               </div>
-            } @empty {
-              <div>
-                <dt>Bez cestarine</dt>
-                <dd>{{ cost.tolls_eur | euro }}</dd>
+              @for (toll of leg.tolls; track $index) {
+                <div>
+                  <dt>
+                    @if ('entry' in toll) {
+                      {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }})
+                    } @else {
+                      {{ toll.description }} (ručno)
+                    }
+                  </dt>
+                  <dd>{{ cost.toll_prices_eur[$index] | euro }}</dd>
+                </div>
+              } @empty {
+                <div>
+                  <dt>Bez cestarine</dt>
+                  <dd>{{ cost.tolls_eur | euro }}</dd>
+                </div>
+              }
+              @if (leg.tolls.length > 1) {
+                <div>
+                  <dt>Cestarine</dt>
+                  <dd>{{ cost.tolls_eur | euro }}</dd>
+                </div>
+              }
+              <div class="dashboard-total">
+                <dt>{{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }}</dt>
+                <dd>{{ cost.total_eur | euro }}</dd>
               </div>
-            }
-            @if (leg.tolls.length > 1) {
-              <div>
-                <dt>Cestarine</dt>
-                <dd>{{ cost.tolls_eur | euro }}</dd>
-              </div>
-            }
-            <div class="dashboard-total">
-              <dt>{{ direction === 'outbound' ? 'Odlazak' : 'Povratak' }}</dt>
-              <dd>{{ cost.total_eur | euro }}</dd>
-            </div>
-          </dl>
-        </section>
+            </dl>
+          </section>
+        }
       }
-    }
+    </div>
+    <div class="summary">
+      <h3>Cijelo putovanje</h3>
+      <dl class="dashboard-costs">
+        <div>
+          <dt>Energija · {{ result.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
+          <dd>{{ result.energy_eur | euro }}</dd>
+        </div>
+        <div>
+          <dt>Cestarine</dt>
+          <dd>{{ result.tolls_eur | euro }}</dd>
+        </div>
+        @for (item of plan.extras; track $index) {
+          <div>
+            <dt>{{ item.description }}</dt>
+            <dd>{{ item.amount_eur | euro }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
   </div>
-  <h3>Cijelo putovanje</h3>
-  <dl class="dashboard-costs">
-    <div>
-      <dt>Energija · {{ result.quantity | number: '1.2-2' }} {{ plan.unit }}</dt>
-      <dd>{{ result.energy_eur | euro }}</dd>
-    </div>
-    <div>
-      <dt>Cestarine</dt>
-      <dd>{{ result.tolls_eur | euro }}</dd>
-    </div>
-    @for (item of plan.extras; track $index) {
-      <div>
-        <dt>{{ item.description }}</dt>
-        <dd>{{ item.amount_eur | euro }}</dd>
-      </div>
-    }
-  </dl>
   @if (result.source) {
     <p class="vehicle-muted">
       <a

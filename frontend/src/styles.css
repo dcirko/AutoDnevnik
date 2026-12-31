@@ -3,6 +3,8 @@
 @import './app/cms/cms.css';
 
 :root {
+  --color-hero-start: rgb(9 24 48 / 96%);
+  --color-hero-end: rgb(9 24 48 / 8%);
   color-scheme: light;
   --color-accent: #efc07b;
   --color-primary: #0f3460;
@@ -60,4 +62,25 @@ main {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+.inline-icon {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.75;
+}
+.vehicle-action .inline-icon:first-child {
+  margin-right: 0.45rem;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

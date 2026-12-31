@@ -1,4 +1,4 @@
-<section class="vehicles-page vehicle-reading">
+<section class="vehicles-page vehicle-profile">
   <a routerLink="/vozila">Sva moja vozila</a>
   @let state = detail();
   @switch (state.status) {
@@ -24,129 +24,148 @@
       @if (saved) {
         <p class="vehicle-notice success" role="status">Vozilo je spremljeno.</p>
       }
-      <div class="vehicle-panel vehicle-profile">
-        <div class="vehicle-heading profile-heading">
-          <app-vehicle-photo [vehicle]="vehicle" [zoom]="true" />
-          <div>
-            <h1>{{ vehicle.name }}</h1>
-            <p class="vehicle-muted">
-              {{ vehicle.make }} {{ vehicle.model }} ·
-              {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }} ·
-              {{ energyLabels[vehicle.energy_type] }}
-            </p>
-            @if (vehicle.license_plate) {
-              <p>{{ vehicle.license_plate }}</p>
+      <div class="vehicle-heading profile-heading">
+        <h1>{{ vehicle.name }}</h1>
+        <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'uredi']"
+          >Uredi vozilo</a
+        >
+      </div>
+      @let overview = summary();
+      <div class="vehicle-panel vehicle-hero">
+        <app-vehicle-photo [vehicle]="vehicle" [zoom]="true" />
+        <div class="hero-copy">
+          <h2>{{ vehicle.make }} {{ vehicle.model }}</h2>
+          <p class="vehicle-muted">
+            {{ vehicle.production_year ?? 'Godina proizvodnje nije unesena' }} ·
+            {{ energyLabels[vehicle.energy_type] }}
+          </p>
+          @if (vehicle.license_plate) {
+            <p>{{ vehicle.license_plate }}</p>
+          }
+
+          @switch (overview.status) {
+            @case ('loading') {
+              <p role="status">Učitavanje pregleda…</p>
             }
-          </div>
-          <a class="vehicle-action primary" [routerLink]="['/vozila', vehicle.id, 'uredi']"
-            >Uredi vozilo</a
-          >
+            @case ('error') {
+              <p role="alert" class="vehicle-notice error">{{ overview.error.message }}</p>
+              @if (overview.error.signIn) {
+                <a routerLink="/prijava">Prijavi se</a>
+              } @else {
+                <button class="vehicle-action" type="button" (click)="retrySummary.next()">
+                  Pokušaj ponovno
+                </button>
+              }
+            }
+            @case ('ready') {
+              <dl class="vehicle-specs profile-summary">
+                <div>
+                  <dt>Trenutačna kilometraža</dt>
+                  <dd>{{ overview.value.odometer | number: '1.0-0' }} km</dd>
+                </div>
+                <div>
+                  <dt>Prijeđeno od dodavanja</dt>
+                  <dd>
+                    {{ overview.value.odometer - vehicle.initial_odometer_km | number: '1.0-0' }} km
+                  </dd>
+                </div>
+                <div>
+                  <dt>Posljednji servis</dt>
+                  <dd>{{ (overview.value.lastService | date: 'dd.MM.yyyy.') ?? 'Nema zapisa' }}</dd>
+                </div>
+              </dl>
+            }
+          }
         </div>
-        @let overview = summary();
-        @switch (overview.status) {
-          @case ('loading') {
-            <p role="status">Učitavanje pregleda…</p>
-          }
-          @case ('error') {
-            <p role="alert" class="vehicle-notice error">{{ overview.error.message }}</p>
-            @if (overview.error.signIn) {
-              <a routerLink="/prijava">Prijavi se</a>
-            } @else {
-              <button class="vehicle-action" type="button" (click)="retrySummary.next()">
-                Pokušaj ponovno
-              </button>
-            }
-          }
-          @case ('ready') {
-            <dl class="vehicle-specs profile-summary">
+      </div>
+      <nav class="shortcuts" aria-label="Prečaci vozila">
+        @for (section of shortcuts; track section.path) {
+          <a
+            class="vehicle-action"
+            [routerLink]="['/vozila', section.path]"
+            [queryParams]="{ vozilo: vehicle.id }"
+            >{{ section.title }}
+            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+          ></a>
+        }
+      </nav>
+      <div class="profile-columns">
+        <section class="vehicle-panel">
+          <h2>Podaci o vozilu</h2>
+          <dl class="vehicle-specs">
+            <div>
+              <dt>Početna kilometraža</dt>
+              <dd>{{ vehicle.initial_odometer_km | number: '1.0-0' }} km</dd>
+            </div>
+            @if (vehicle.power_kw) {
               <div>
-                <dt>Trenutačna kilometraža</dt>
-                <dd>{{ overview.value.odometer | number: '1.0-0' }} km</dd>
-              </div>
-              <div>
-                <dt>Prijeđeno od dodavanja</dt>
+                <dt>Snaga</dt>
                 <dd>
-                  {{ overview.value.odometer - vehicle.initial_odometer_km | number: '1.0-0' }} km
+                  {{ vehicle.power_kw | number: '1.0-2' }} kW /
+                  {{ horsepower(vehicle.power_kw) }} KS
                 </dd>
               </div>
+            }
+            @if (vehicle.transmission; as transmission) {
               <div>
-                <dt>Posljednji servis</dt>
-                <dd>{{ (overview.value.lastService | date: 'dd.MM.yyyy.') ?? 'Nema zapisa' }}</dd>
+                <dt>Mjenjač</dt>
+                <dd>
+                  {{
+                    transmission === 'other'
+                      ? vehicle.transmission_other
+                      : transmissions[transmission]
+                  }}
+                </dd>
               </div>
-            </dl>
+            }
+          </dl>
+          @let specs = technicalDetails(vehicle);
+          @if (specs.length) {
+            <details class="vehicle-section" open>
+              <summary>Tehnički podaci</summary>
+              <dl class="vehicle-specs">
+                @for (spec of specs; track spec[0]) {
+                  <div>
+                    <dt>{{ spec[0] }}</dt>
+                    <dd>{{ spec[1] }}</dd>
+                  </div>
+                }
+              </dl>
+            </details>
           }
-        }
-        <dl class="vehicle-specs">
-          <div>
-            <dt>Početna kilometraža</dt>
-            <dd>{{ vehicle.initial_odometer_km | number: '1.0-0' }} km</dd>
-          </div>
-          @if (vehicle.power_kw) {
-            <div>
-              <dt>Snaga</dt>
-              <dd>
-                {{ vehicle.power_kw | number: '1.0-2' }} kW / {{ horsepower(vehicle.power_kw) }} KS
-              </dd>
-            </div>
+          @if (vehicle.vin || vehicle.first_registration_date || vehicle.model_year) {
+            <details class="vehicle-section">
+              <summary>Identifikacija i datumi</summary>
+              <dl class="vehicle-specs">
+                @if (vehicle.vin) {
+                  <div>
+                    <dt>VIN</dt>
+                    <dd>{{ vehicle.vin }}</dd>
+                  </div>
+                  <div>
+                    <dt>Država proizvođača</dt>
+                    <dd>{{ vinManufacturer(vehicle.vin)?.country ?? 'Nepoznata' }}</dd>
+                  </div>
+                }
+                @if (vehicle.first_registration_date) {
+                  <div>
+                    <dt>Datum prve registracije</dt>
+                    <dd>{{ vehicle.first_registration_date | date: 'dd.MM.yyyy.' }}</dd>
+                  </div>
+                }
+                @if (vehicle.model_year) {
+                  <div>
+                    <dt>Modelna godina</dt>
+                    <dd>{{ vehicle.model_year }}</dd>
+                  </div>
+                }
+              </dl>
+            </details>
           }
-          @if (vehicle.transmission; as transmission) {
-            <div>
-              <dt>Mjenjač</dt>
-              <dd>
-                {{
-                  transmission === 'other'
-                    ? vehicle.transmission_other
-                    : transmissions[transmission]
-                }}
-              </dd>
-            </div>
-          }
-        </dl>
-        @let specs = technicalDetails(vehicle);
-        @if (specs.length) {
-          <details class="vehicle-section" open>
-            <summary>Tehnički podaci</summary>
-            <dl class="vehicle-specs">
-              @for (spec of specs; track spec[0]) {
-                <div>
-                  <dt>{{ spec[0] }}</dt>
-                  <dd>{{ spec[1] }}</dd>
-                </div>
-              }
-            </dl>
-          </details>
-        }
-        @if (vehicle.vin || vehicle.first_registration_date || vehicle.model_year) {
-          <details class="vehicle-section">
-            <summary>Identifikacija i datumi</summary>
-            <dl class="vehicle-specs">
-              @if (vehicle.vin) {
-                <div>
-                  <dt>VIN</dt>
-                  <dd>{{ vehicle.vin }}</dd>
-                </div>
-                <div>
-                  <dt>Država proizvođača</dt>
-                  <dd>{{ vinManufacturer(vehicle.vin)?.country ?? 'Nepoznata' }}</dd>
-                </div>
-              }
-              @if (vehicle.first_registration_date) {
-                <div>
-                  <dt>Datum prve registracije</dt>
-                  <dd>{{ vehicle.first_registration_date | date: 'dd.MM.yyyy.' }}</dd>
-                </div>
-              }
-              @if (vehicle.model_year) {
-                <div>
-                  <dt>Modelna godina</dt>
-                  <dd>{{ vehicle.model_year }}</dd>
-                </div>
-              }
-            </dl>
-          </details>
-        }
+        </section>
         @if (overview.status === 'ready') {
-          <section class="vehicle-section profile-reminders" aria-labelledby="profile-reminders">
+          <section class="vehicle-panel profile-reminders" aria-labelledby="profile-reminders">
             <h2 id="profile-reminders">Dospjele i nadolazeće obveze</h2>
             @if (overview.value.reminders.length) {
               <ul>
@@ -177,11 +196,11 @@
             >
           </section>
         }
-        <div class="vehicle-actions">
-          <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
-            Obriši vozilo
-          </button>
-        </div>
+      </div>
+      <div class="vehicle-actions">
+        <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
+          Obriši vozilo
+        </button>
       </div>
       <dialog
         class="vehicle-panel"

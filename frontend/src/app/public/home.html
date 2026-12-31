@@ -3,18 +3,42 @@
     <app-fleet-overview />
   } @else {
     <section class="welcome">
-      <h1>AutoDnevnik</h1>
-      <p>Osobni dnevnik za vaša vozila, održavanje, kilometražu i troškove.</p>
+      <h1><span class="sr-only">AutoDnevnik · </span>Tvoj auto.<br />Sve na jednom mjestu.</h1>
+      <p>Prati troškove, servise i putovanja uz AutoDnevnik.</p>
       @if (account() === null) {
-        <a class="button button-accent" routerLink="/registracija">Otvori račun</a>
+        <div class="welcome-actions">
+          <a class="button button-accent" routerLink="/registracija">Otvori račun</a>
+          <a class="button sign-in" routerLink="/prijava">Prijavi se</a>
+        </div>
       }
     </section>
+    <div class="features">
+      <span
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 21V3h10v18M2 21h14M4 10h10m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4" /></svg
+        >Troškovi i gorivo</span
+      >
+      <span
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 3a6 6 0 0 0-5 8L3 18a2 2 0 0 0 3 3l7-7a6 6 0 0 0 8-6l-4 3-5-5z" /></svg
+        >Servisi i podsjetnici</span
+      >
+      <span
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15" /></svg
+        >Planer putovanja</span
+      >
+    </div>
   }
 
   <section class="news-section" aria-labelledby="latest-title">
     <div class="section-heading">
       <h2 id="latest-title">Najnovije vijesti i savjeti</h2>
-      <a routerLink="/vijesti">Sve vijesti</a>
+      <a routerLink="/vijesti"
+        >Sve vijesti
+        <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12h17m-6-6 6 6-6 6" /></svg
+      ></a>
     </div>
     @let state = latest();
     @switch (state.status) {

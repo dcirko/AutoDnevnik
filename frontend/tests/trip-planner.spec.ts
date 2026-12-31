@@ -55,10 +55,15 @@ for (const width of [320, 1280]) {
       'IV (tegljač s poluprikolicom)',
     ]);
     await page.getByLabel('Druga ruta').check();
+    const summary = page.getByRole('complementary', { name: 'Sažetak putovanja' });
+    await page.getByLabel('Polazište').fill('Zagreb');
+    await page.getByLabel('Odredište').fill('Zadar');
+    await expect(summary).toContainText('Zagreb – Zadar');
     for (const name of ['Odlazak', 'Povratak']) {
       const section = page.getByRole('region', { name, exact: true });
       const distance = section.getByRole('textbox').first();
       await distance.fill('165600');
+      await expect(summary).toContainText('165600 km');
       const confirm = section.getByRole('checkbox');
       await expect(confirm).toBeVisible();
       await expect(confirm).toHaveJSProperty('required', true);

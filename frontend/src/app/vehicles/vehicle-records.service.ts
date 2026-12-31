@@ -78,7 +78,7 @@ interface RecordPage {
   meta: { page: number; last_page: number; per_page: number; total: number };
 }
 
-interface RecordSummary {
+export interface RecordSummary {
   current_odometer_km: number;
   total_cost_eur: string;
 }

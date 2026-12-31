@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { CostCharts, cents, euros } from './cost-charts';
 import { EuroPipe } from './euro.pipe';
 import { zagrebDate } from './fuel-price';
@@ -18,6 +19,7 @@ import { sections } from './vehicle-sections';
   styleUrl: './fleet-overview.css',
 })
 export class FleetOverview {
+  protected readonly account = inject(AuthService).account;
   private readonly service = inject(VehicleRecordsService);
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });

@@ -62,7 +62,7 @@ test('kartice vozila razlikuju karoserije i otvaraju profil', async ({ page }) =
   await expect(icons).toHaveCount(bodies.length);
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({
       path: test.info().outputPath('cards-' + width + '.png'),
       fullPage: true,
@@ -74,7 +74,121 @@ test('kartice vozila razlikuju karoserije i otvaraju profil', async ({ page }) =
     .first()
     .click({ position: { x: 50, y: 50 } });
   await expect(page.getByRole('heading', { name: 'Vozilo 1', exact: true })).toBeVisible();
+  const shortcuts = page.getByRole('navigation', { name: 'Prečaci vozila' });
+  for (const [title, path] of [
+    ['Servisi', 'servisi'],
+    ['Gorivo i punjenja', 'gorivo'],
+    ['Troškovi', 'troskovi'],
+    ['Statistika', 'statistika'],
+  ]) {
+    await expect(shortcuts.getByRole('link', { name: title })).toHaveAttribute(
+      'href',
+      '/vozila/' + path + '?vozilo=1',
+    );
+  }
 });
+
+for (const width of [320, 1440]) {
+  test(`Detalji servisa i bočni obrazac na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/v1/auth/me', (r) =>
+      r.fulfill({ json: { data: { id: 1, name: 'Ana', role: 'user' } } }),
+    );
+    await page.route('**/api/v1/vehicles', (r) =>
+      r.fulfill({
+        json: { data: [{ id: 7, name: 'Golf', make: 'VW', model: 'Golf', energy_type: 'petrol' }] },
+      }),
+    );
+    await page.route('**/vehicles/7/dashboard*', (r) =>
+      r.fulfill({
+        json: {
+          data: {
+            current_odometer_km: 12500,
+            total_cost_eur: '145.00',
+            services_eur: '120.00',
+            reminders: [],
+          },
+        },
+      }),
+    );
+    await page.route('**/vehicles/7/records/services?*', (r) =>
+      r.fulfill({
+        json: {
+          data: [
+            {
+              id: 5,
+              description: 'Mali servis',
+              workshop: 'Radionica',
+              occurred_on: '2026-03-01',
+              odometer_km: 12200,
+              amount_eur: '120.00',
+            },
+          ],
+          meta: { page: 1, last_page: 1, total: 1 },
+        },
+      }),
+    );
+    await page.goto('/vozila/servisi?vozilo=7');
+    const row = page.getByRole('button', { name: 'Mali servis' });
+    await row.press('Enter');
+    const panel = page.getByRole('dialog');
+    await expect(panel).toContainText('Radionica');
+    await expect(panel.getByText('Prilozi')).toBeVisible();
+    await panel.getByRole('button', { name: 'Uredi zapis' }).click();
+    await expect(panel.getByLabel('Opis')).toHaveValue('Mali servis');
+    await expect(panel.getByLabel('Datum')).toBeFocused();
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(row).toBeFocused();
+    const date = page.locator('tbody td').filter({ hasText: '01.03.2026.' });
+    await page.mouse.click(
+      ...(await date.evaluate((cell): [number, number] => {
+        cell.scrollIntoView({ block: 'center' });
+        const rect = cell.getBoundingClientRect();
+        return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+      })),
+    );
+    await expect(panel).toContainText('Radionica');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+  test(`Cijela kartica vijesti otvara članak i čuva filtre na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/v1/auth/me', (r) => r.fulfill({ status: 401 }));
+    await page.route('**/api/v1/categories', (r) => r.fulfill({ json: { data: [] } }));
+    const article = {
+      id: 9,
+      title: 'Zimske gume',
+      summary: 'Priprema za zimu',
+      category: { name: 'Savjeti' },
+      author: 'Ana',
+      published_at: '2026-12-01',
+      image: { url: '/favicon.ico', alt: 'Guma' },
+    };
+    await page.route('**/api/v1/articles?*', (r) =>
+      r.fulfill({ json: { data: [article], meta: { page: 1, last_page: 1 } } }),
+    );
+    await page.route('**/api/v1/articles/9', (r) =>
+      r.fulfill({ json: { data: { ...article, content_html: '<p>Tekst</p>' } } }),
+    );
+    await page.route('**/api/v1/articles', (r) => r.fulfill({ json: { data: [article] } }));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /Tvoj auto/ })).toBeVisible();
+    await page.getByRole('article').click({ position: { x: 24, y: 24 } });
+    await expect(page).toHaveURL(/vijesti\/9$/);
+    await page.goto('/vijesti?q=gume');
+    const card = page.getByRole('article');
+    await expect(card).toHaveCount(1);
+    expect(await card.locator('img').evaluate((img) => img.clientHeight)).toBeLessThan(350);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await card.click({ position: { x: 24, y: 24 } });
+    await expect(page).toHaveURL(/vijesti\/9\?q=gume$/);
+    await page.getByRole('link', { name: 'Sve vijesti i savjeti' }).press('Enter');
+    await card.getByRole('link', { name: article.title }).press('Enter');
+    await expect(page).toHaveURL(/vijesti\/9\?q=gume$/);
+  });
+}
 
 test('posjetitelj dolazi do registracije preko prijave', async ({ page }) => {
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 401 }));
@@ -319,6 +433,10 @@ for (const width of [320, 1280]) {
     await expect(main.getByRole('heading', { name: 'Pregled vozila' })).toBeVisible();
     await expect(main).toContainText('30,00');
     await main.getByRole('combobox', { name: 'Vozilo', exact: true }).selectOption('2');
+    await expect(main.getByRole('link', { name: /Detalji vozila/ })).toHaveAttribute(
+      'href',
+      '/vozila/2',
+    );
     await expect(main).not.toContainText('30,00');
     await expect(main).toContainText('20,00');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

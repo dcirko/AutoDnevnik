@@ -17,255 +17,296 @@
   </div>
 } @else {
   <form ngNoForm (submit)="$event.preventDefault(); calculate()">
-    <fieldset [disabled]="busy()">
-      <section class="vehicle-panel">
-        <h2>{{ original() ? 'Uredi plan' : 'Novi plan' }}</h2>
-        <div class="vehicle-fields">
-          <label>Naziv plana<input required maxlength="150" [(ngModel)]="draft.name" /></label>
-          <label>Polazište<input required maxlength="150" [(ngModel)]="draft.origin" /></label>
-          <label>Odredište<input required maxlength="150" [(ngModel)]="draft.destination" /></label>
-        </div>
-        <div class="vehicle-fields">
-          <label
-            >Potrošnja ({{ draft.unit }}/100 km)<input
-              required
-              inputmode="decimal"
-              [(ngModel)]="draft.consumption"
-          /></label>
-          <label
-            >Cijena (€/{{ draft.unit }})<input
-              required
-              inputmode="decimal"
-              [(ngModel)]="draft.unit_price_eur"
-          /></label>
-          <label
-            >Skupina vozila
-            <select [(ngModel)]="category" (change)="error.set('')">
-              <option value="">Odaberi za HAC</option>
-              @for (group of categories; track group[0]) {
-                <option [value]="group[0]">{{ group[0] }} ({{ group[1] }})</option>
-              }
-            </select>
-          </label>
-        </div>
-        @if (suggestion()) {
-          <p class="vehicle-muted">{{ suggestion() }}</p>
-        }
-        <fieldset class="modes" (change)="error.set('')">
-          <legend>Vrsta putovanja</legend>
-          <label class="check-option"
-            ><input type="radio" name="mode" value="one" [(ngModel)]="mode" />Jedan smjer</label
-          >
-          <label class="check-option"
-            ><input type="radio" name="mode" value="same" [(ngModel)]="mode" />Povratak istim
-            putem</label
-          >
-          <label class="check-option"
-            ><input type="radio" name="mode" value="different" [(ngModel)]="mode" />Druga
-            ruta</label
-          >
-        </fieldset>
-      </section>
-      @if (loading() && usesHac()) {
-        <p role="status">Učitavanje cjenika…</p>
-      }
-      @if (catalogError() && usesHac()) {
-        <div role="alert" class="vehicle-notice error">
-          {{ catalogError() }}
-          <button type="button" class="vehicle-action" (click)="loadCatalog()">
-            Ponovi dohvat
-          </button>
-        </div>
-      }
-      @if (catalog(); as rates) {
-        <p class="vehicle-muted">
-          HAC · Cjenik dohvaćen {{ rates.fetched_at | date: 'dd.MM.yyyy. HH:mm' }}. Prikazane su
-          samo dionice s dostupnom cijenom.
-        </p>
-      }
-      @for (key of directions; track key) {
-        @if (key === 'outbound' || mode === 'different') {
-          @let leg = draft[key];
-          <section class="vehicle-panel" [attr.aria-label]="labels[key]">
-            <div class="vehicle-heading">
-              <h2>{{ labels[key] }}</h2>
-              <label>
-                {{ key === 'outbound' ? 'Udaljenost do odredišta' : 'Udaljenost u povratku' }} (km)
-                <input
-                  required
-                  inputmode="decimal"
-                  [attr.aria-describedby]="key + '-hint'"
-                  [(ngModel)]="leg.km"
-                />
-              </label>
-            </div>
-            <p class="vehicle-muted" [id]="key + '-hint'">
-              Upiši duljinu puta u ovom smjeru, primjerice 90 km. Stanje brojila nije potrebno.
-            </p>
-            @for (distance of needsDistanceCheck(leg.km) ? [leg.km] : []; track distance) {
-              <div class="vehicle-notice warning">
-                <p role="alert">
-                  {{ labels[key] }} iznosi {{ distance }} km. Ako si upisao stanje brojila, zamijeni
-                  ga duljinom puta.
-                </p>
-                <label class="check-option">
-                  <input type="checkbox" required />
-                  Potvrđujem da je to udaljenost u jednom smjeru.
-                </label>
-              </div>
-            }
-            @for (toll of leg.tolls; track toll; let i = $index) {
-              <div class="toll">
-                @if ('entry' in toll) {
-                  @if (!category()) {
-                    <p>Odaberi skupinu vozila za prikaz postaja.</p>
-                  }
-                  <div class="vehicle-fields">
-                    <label
-                      >Ulazna postaja
-                      <select
-                        [disabled]="!catalog() || !category()"
-                        [ngModel]="toll.entry"
-                        (ngModelChange)="toll.entry = $event; selectExit(toll, null)"
-                      >
-                        <option value="">Odaberi ulaz</option>
-                        @for (entry of entries(); track entry) {
-                          <option [value]="entry">{{ entry }}</option>
-                        }
-                      </select>
-                    </label>
-                    <label
-                      >Izlazna postaja
-                      <select
-                        [disabled]="!toll.entry || !catalog() || !category()"
-                        [compareWith]="sameSection"
-                        [ngModel]="toll.exit ? toll : null"
-                        (ngModelChange)="selectExit(toll, $event)"
-                      >
-                        <option [ngValue]="null">Odaberi izlaz</option>
-                        @for (exit of exits(toll.entry); track exit) {
-                          <option [ngValue]="exit">{{ exit.exit }} ({{ exit.highway }})</option>
-                        }
-                      </select>
-                    </label>
-                  </div>
-                  @if (price(toll); as amount) {
-                    <strong>HAC · {{ amount | euro }}</strong>
-                  } @else if (toll.exit) {
-                    <p class="vehicle-field-error">
-                      {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) · Cijena nije
-                      dostupna. Odaberi drugu dionicu ili unesi ručnu cestarinu.
-                    </p>
-                  }
-                } @else {
-                  <div class="vehicle-fields">
-                    <label
-                      >Opis cestarine<input required maxlength="150" [(ngModel)]="toll.description"
-                    /></label>
-                    <label
-                      >Cestarina (€)<input
-                        required
-                        inputmode="decimal"
-                        [(ngModel)]="toll.amount_eur"
-                    /></label>
-                  </div>
-                }
-                <button class="vehicle-action" type="button" (click)="leg.tolls.splice(i, 1)">
-                  Ukloni dionicu
-                </button>
-              </div>
-            }
-            <div class="vehicle-actions">
-              @if (!leg.tolls.length) {
-                <button
-                  type="button"
-                  class="vehicle-action"
-                  [attr.aria-pressed]="leg.free"
-                  (click)="leg.free = true"
-                >
-                  Bez cestarine
-                </button>
-              }
-              <button type="button" class="vehicle-action" (click)="addToll(leg, true)">
-                Dodaj HAC dionicu
-              </button>
-              <button type="button" class="vehicle-action" (click)="addToll(leg, false)">
-                Dodaj ručnu cestarinu
-              </button>
-            </div>
-          </section>
-        }
-      }
-      @if (mode === 'same') {
-        @let back = reversed();
-        <section class="vehicle-panel" aria-label="Povratak">
-          <div class="vehicle-heading">
-            <h2>Povratak</h2>
-            @if (back.km) {
-              <strong>{{ back.km }} km</strong>
-            }
+    <fieldset class="trip-layout" [disabled]="busy()">
+      <div>
+        <section class="vehicle-panel">
+          <h2>{{ original() ? 'Uredi plan' : 'Novi plan' }}</h2>
+          <div class="vehicle-fields route-fields">
+            <label>Naziv plana<input required maxlength="150" [(ngModel)]="draft.name" /></label>
+            <label>Polazište<input required maxlength="150" [(ngModel)]="draft.origin" /></label>
+            <label
+              >Odredište<input required maxlength="150" [(ngModel)]="draft.destination"
+            /></label>
           </div>
-          <p class="vehicle-muted">
-            Udaljenost i ručne cestarine preuzimaju se iz odlaska. HAC cijene provjeravaju se za
-            povratni smjer.
-          </p>
-          @for (toll of back.tolls; track $index) {
-            @if ('entry' in toll) {
-              @if (toll.entry) {
-                <p>
-                  {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) ·
-                  @if (price(toll); as amount) {
-                    <strong>{{ amount | euro }}</strong>
-                  } @else {
-                    <span class="vehicle-field-error">Cijena nije dostupna.</span>
-                  }
-                </p>
-              }
-            } @else {
-              <p>{{ toll.description }} · {{ toll.amount_eur }} €</p>
-            }
-          } @empty {
-            @if (back.free) {
-              <p>Bez cestarine</p>
-            }
+          <div class="vehicle-fields cost-fields">
+            <label
+              >Potrošnja ({{ draft.unit }}/100 km)<input
+                required
+                inputmode="decimal"
+                [(ngModel)]="draft.consumption"
+            /></label>
+            <label
+              >Cijena (€/{{ draft.unit }})<input
+                required
+                inputmode="decimal"
+                [(ngModel)]="draft.unit_price_eur"
+            /></label>
+            <label
+              >Skupina vozila
+              <select [(ngModel)]="category" (change)="error.set('')">
+                <option value="">Odaberi za HAC</option>
+                @for (group of categories; track group[0]) {
+                  <option [value]="group[0]">{{ group[0] }} ({{ group[1] }})</option>
+                }
+              </select>
+            </label>
+          </div>
+          @if (suggestion()) {
+            <p class="vehicle-muted">{{ suggestion() }}</p>
           }
+          <fieldset class="modes" (change)="error.set('')">
+            <legend>Vrsta putovanja</legend>
+            <label class="check-option"
+              ><input type="radio" name="mode" value="one" [(ngModel)]="mode" />Jedan smjer</label
+            >
+            <label class="check-option"
+              ><input type="radio" name="mode" value="same" [(ngModel)]="mode" />Povratak istim
+              putem</label
+            >
+            <label class="check-option"
+              ><input type="radio" name="mode" value="different" [(ngModel)]="mode" />Druga
+              ruta</label
+            >
+          </fieldset>
         </section>
-      }
-      <section class="vehicle-panel">
-        <h2>Dodatne stavke za cijeli put</h2>
-        <p class="vehicle-muted">Vinjeta ili parking pribrajaju se jednom, čak i uz povratak.</p>
-        @for (item of draft.extras; track item; let i = $index) {
-          <div class="toll">
-            <div class="vehicle-fields">
-              <label
-                >Opis stavke<input required maxlength="150" [(ngModel)]="item.description"
-              /></label>
-              <label
-                >Iznos (€)<input required inputmode="decimal" [(ngModel)]="item.amount_eur"
-              /></label>
-            </div>
-            <button type="button" class="vehicle-action" (click)="draft.extras.splice(i, 1)">
-              Ukloni stavku
+        @if (loading() && usesHac()) {
+          <p role="status">Učitavanje cjenika…</p>
+        }
+        @if (catalogError() && usesHac()) {
+          <div role="alert" class="vehicle-notice error">
+            {{ catalogError() }}
+            <button type="button" class="vehicle-action" (click)="loadCatalog()">
+              Ponovi dohvat
             </button>
           </div>
         }
-        <button
-          type="button"
-          class="vehicle-action"
-          (click)="draft.extras.push({ description: '', amount_eur: '' })"
-        >
-          Dodaj stavku
-        </button>
-      </section>
-      @if (error()) {
-        <p role="alert" class="vehicle-notice error">{{ error() }}</p>
-      }
-      <div class="vehicle-actions">
-        <button type="submit" class="vehicle-action primary" [disabled]="loading() && usesHac()">
-          {{ busy() ? 'Računanje…' : 'Izračunaj' }}
-        </button>
-        <button type="button" class="vehicle-action" (click)="cancelled.emit()">Odustani</button>
+        @if (catalog(); as rates) {
+          <p class="vehicle-muted">
+            HAC · Cjenik dohvaćen {{ rates.fetched_at | date: 'dd.MM.yyyy. HH:mm' }}. Prikazane su
+            samo dionice s dostupnom cijenom.
+          </p>
+        }
+        @for (key of directions; track key) {
+          @if (key === 'outbound' || mode === 'different') {
+            @let leg = draft[key];
+            <section class="vehicle-panel" [attr.aria-label]="labels[key]">
+              <div class="vehicle-heading">
+                <h2>{{ labels[key] }}</h2>
+                <label>
+                  {{ key === 'outbound' ? 'Udaljenost do odredišta' : 'Udaljenost u povratku' }}
+                  (km)
+                  <input
+                    required
+                    inputmode="decimal"
+                    [attr.aria-describedby]="key + '-hint'"
+                    [(ngModel)]="leg.km"
+                  />
+                </label>
+              </div>
+              <p class="vehicle-muted" [id]="key + '-hint'">
+                Upiši duljinu puta u ovom smjeru, primjerice 90 km. Stanje brojila nije potrebno.
+              </p>
+              @for (distance of needsDistanceCheck(leg.km) ? [leg.km] : []; track distance) {
+                <div class="vehicle-notice warning">
+                  <p role="alert">
+                    {{ labels[key] }} iznosi {{ distance }} km. Ako si upisao stanje brojila,
+                    zamijeni ga duljinom puta.
+                  </p>
+                  <label class="check-option">
+                    <input type="checkbox" required />
+                    Potvrđujem da je to udaljenost u jednom smjeru.
+                  </label>
+                </div>
+              }
+              @for (toll of leg.tolls; track toll; let i = $index) {
+                <div class="toll">
+                  @if ('entry' in toll) {
+                    @if (!category()) {
+                      <p>Odaberi skupinu vozila za prikaz postaja.</p>
+                    }
+                    <div class="vehicle-fields">
+                      <label
+                        >Ulazna postaja
+                        <select
+                          [disabled]="!catalog() || !category()"
+                          [ngModel]="toll.entry"
+                          (ngModelChange)="toll.entry = $event; selectExit(toll, null)"
+                        >
+                          <option value="">Odaberi ulaz</option>
+                          @for (entry of entries(); track entry) {
+                            <option [value]="entry">{{ entry }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label
+                        >Izlazna postaja
+                        <select
+                          [disabled]="!toll.entry || !catalog() || !category()"
+                          [compareWith]="sameSection"
+                          [ngModel]="toll.exit ? toll : null"
+                          (ngModelChange)="selectExit(toll, $event)"
+                        >
+                          <option [ngValue]="null">Odaberi izlaz</option>
+                          @for (exit of exits(toll.entry); track exit) {
+                            <option [ngValue]="exit">{{ exit.exit }} ({{ exit.highway }})</option>
+                          }
+                        </select>
+                      </label>
+                    </div>
+                    @if (price(toll); as amount) {
+                      <strong>HAC · {{ amount | euro }}</strong>
+                    } @else if (toll.exit) {
+                      <p class="vehicle-field-error">
+                        {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) · Cijena nije
+                        dostupna. Odaberi drugu dionicu ili unesi ručnu cestarinu.
+                      </p>
+                    }
+                  } @else {
+                    <div class="vehicle-fields">
+                      <label
+                        >Opis cestarine<input
+                          required
+                          maxlength="150"
+                          [(ngModel)]="toll.description"
+                      /></label>
+                      <label
+                        >Cestarina (€)<input
+                          required
+                          inputmode="decimal"
+                          [(ngModel)]="toll.amount_eur"
+                      /></label>
+                    </div>
+                  }
+                  <button class="vehicle-action" type="button" (click)="leg.tolls.splice(i, 1)">
+                    Ukloni dionicu
+                  </button>
+                </div>
+              }
+              <div class="vehicle-actions">
+                @if (!leg.tolls.length) {
+                  <button
+                    type="button"
+                    class="vehicle-action"
+                    [attr.aria-pressed]="leg.free"
+                    (click)="leg.free = true"
+                  >
+                    Bez cestarine
+                  </button>
+                }
+                <button type="button" class="vehicle-action" (click)="addToll(leg, true)">
+                  Dodaj HAC dionicu
+                </button>
+                <button type="button" class="vehicle-action" (click)="addToll(leg, false)">
+                  Dodaj ručnu cestarinu
+                </button>
+              </div>
+            </section>
+          }
+        }
+        @if (mode === 'same') {
+          @let back = reversed();
+          <section class="vehicle-panel" aria-label="Povratak">
+            <div class="vehicle-heading">
+              <h2>Povratak</h2>
+              @if (back.km) {
+                <strong>{{ back.km }} km</strong>
+              }
+            </div>
+            <p class="vehicle-muted">
+              Udaljenost i ručne cestarine preuzimaju se iz odlaska. HAC cijene provjeravaju se za
+              povratni smjer.
+            </p>
+            @for (toll of back.tolls; track $index) {
+              @if ('entry' in toll) {
+                @if (toll.entry) {
+                  <p>
+                    {{ toll.entry }} – {{ toll.exit }} ({{ toll.highway }}) ·
+                    @if (price(toll); as amount) {
+                      <strong>{{ amount | euro }}</strong>
+                    } @else {
+                      <span class="vehicle-field-error">Cijena nije dostupna.</span>
+                    }
+                  </p>
+                }
+              } @else {
+                <p>{{ toll.description }} · {{ toll.amount_eur }} €</p>
+              }
+            } @empty {
+              @if (back.free) {
+                <p>Bez cestarine</p>
+              }
+            }
+          </section>
+        }
+        <section class="vehicle-panel">
+          <h2>Dodatne stavke za cijeli put</h2>
+          <p class="vehicle-muted">Vinjeta ili parking pribrajaju se jednom, čak i uz povratak.</p>
+          @for (item of draft.extras; track item; let i = $index) {
+            <div class="toll">
+              <div class="vehicle-fields">
+                <label
+                  >Opis stavke<input required maxlength="150" [(ngModel)]="item.description"
+                /></label>
+                <label
+                  >Iznos (€)<input required inputmode="decimal" [(ngModel)]="item.amount_eur"
+                /></label>
+              </div>
+              <button type="button" class="vehicle-action" (click)="draft.extras.splice(i, 1)">
+                Ukloni stavku
+              </button>
+            </div>
+          }
+          <button
+            type="button"
+            class="vehicle-action"
+            (click)="draft.extras.push({ description: '', amount_eur: '' })"
+          >
+            Dodaj stavku
+          </button>
+        </section>
       </div>
+      <aside class="vehicle-panel" aria-labelledby="trip-summary">
+        <h2 id="trip-summary">Sažetak putovanja</h2>
+        <svg viewBox="0 0 360 110" aria-hidden="true">
+          <path
+            d="M1 76 41 47 63 58 112 18 153 53 200 11 251 54 273 39 359 77M96 32l14-4 9 10 5-9m56 0 17-6 10 12 4-15M139 66l14-13m82 14 16-13"
+          />
+          <path
+            d="M5 80Q100 56 203 71T355 80M136 108C300 74 105 85 191 69M230 108C295 82 145 83 202 69"
+          />
+          <path
+            d="M36 74V48m-10 21 10-21 10 21zm267 8V44m-13 25 13-25 13 25zm-37 5V54m-8 16 8-16 8 16z"
+          />
+        </svg>
+        <h3>{{ draft.origin || 'Polazište' }} – {{ draft.destination || 'Odredište' }}</h3>
+        <dl>
+          <div>
+            <dt>Odlazak</dt>
+            <dd>{{ draft.outbound.km ? draft.outbound.km + ' km' : '—' }}</dd>
+          </div>
+          @if (mode !== 'one') {
+            @let distance = mode === 'same' ? draft.outbound.km : draft.return.km;
+            <div>
+              <dt>Povratak</dt>
+              <dd>{{ distance ? distance + ' km' : '—' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Dodatne stavke</dt>
+            <dd>{{ draft.extras.length }}</dd>
+          </div>
+        </dl>
+        <p class="vehicle-muted">Prije spremanja provjeri procjenu troškova puta.</p>
+        @if (error()) {
+          <p role="alert" class="vehicle-notice error">{{ error() }}</p>
+        }
+        <div class="vehicle-actions">
+          <button type="submit" class="vehicle-action primary" [disabled]="loading() && usesHac()">
+            {{ busy() ? 'Računanje…' : 'Izračunaj' }}
+          </button>
+          <button type="button" class="vehicle-action" (click)="cancelled.emit()">Odustani</button>
+        </div>
+      </aside>
     </fieldset>
   </form>
 }

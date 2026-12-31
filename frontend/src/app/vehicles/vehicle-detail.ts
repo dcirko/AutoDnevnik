@@ -19,6 +19,7 @@ import {
   vehicleState,
 } from './vehicle.service';
 import { VehicleRecordsService } from './vehicle-records.service';
+import { sections } from './vehicle-sections';
 import { VehiclePhoto } from './vehicle-photo';
 
 @Component({
@@ -32,6 +33,7 @@ export class VehicleDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly untilDestroyed = takeUntilDestroyed();
   protected readonly refresh = new Subject<void>();
+  protected readonly shortcuts = sections.filter((section) => section.path !== 'podsjetnici');
   protected readonly energyLabels = energyLabels;
   protected readonly saving = signal(false);
   protected readonly deletionError = signal<ReturnType<typeof vehicleError> | null>(null);

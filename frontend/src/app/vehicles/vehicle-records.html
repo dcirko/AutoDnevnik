@@ -24,6 +24,16 @@
       @let selectedVehicle = context.value;
       @let electric = selectedVehicle.energy_type === 'electricity';
       @let kind = selection().kind;
+      @let addLabel =
+        kind === 'expenses'
+          ? 'Dodaj trošak'
+          : !section()
+            ? 'Dodaj zapis'
+            : kind === 'services'
+              ? 'Dodaj servis'
+              : electric
+                ? 'Dodaj punjenje'
+                : 'Dodaj točenje';
       @let editing = editor();
       @let activeEditor = editing?.vehicleId === selectedVehicle.id ? editing : null;
       @if (!section()) {
@@ -49,47 +59,97 @@
             }
           }
           @case ('ready') {
-            <dl class="vehicle-specs">
+            <dl class="vehicle-specs" [class.metrics]="section()">
+              @if (isDashboard(totals.value)) {
+                @let stats = totals.value;
+                @if (kind === 'services') {
+                  <div>
+                    <dt>
+                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                        <path
+                          d="M14 5a5 5 0 0 0-1 6L4 19l2 2 9-9a5 5 0 0 0 6-6l-3 3-3-3 3-3a5 5 0 0 0-4 2z"
+                        />
+                      </svg>
+                      Ukupno za servise
+                    </dt>
+                    <dd>{{ stats.services_eur | euro }}</dd>
+                  </div>
+                  @let list = entries();
+                  @if (list.status === 'ready') {
+                    <div>
+                      <dt>Broj servisa</dt>
+                      <dd>{{ list.value.meta.total | number }}</dd>
+                    </div>
+                  }
+                } @else if (kind === 'energy') {
+                  <div>
+                    <dt>
+                      @if (electric) {
+                        <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                          <path d="M14 2 4 14h7l-1 8 10-12h-7z" />
+                        </svg>
+                      } @else {
+                        <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                          <path
+                            d="M4 21V3h10v18M2 21h14M4 10h10m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4"
+                          />
+                        </svg>
+                      }
+                      {{ electric ? 'Ukupno za punjenja' : 'Ukupno za gorivo' }}
+                    </dt>
+                    <dd>{{ stats.energy_eur | euro }}</dd>
+                  </div>
+                  @if (electric) {
+                    <div>
+                      <dt>Ukupno napunjeno</dt>
+                      <dd>{{ stats.charged_kwh | number: '1.0-3' }} kWh</dd>
+                    </div>
+                  } @else {
+                    <div>
+                      <dt>Prosječna potrošnja</dt>
+                      <dd>
+                        {{
+                          stats.litres_per_100_km === null
+                            ? 'Nema mjerenja'
+                            : (stats.litres_per_100_km | number: '1.2-2') + ' l/100 km'
+                        }}
+                      </dd>
+                    </div>
+                  }
+                } @else {
+                  <div>
+                    <dt>
+                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h4" />
+                      </svg>
+                      Dodatni troškovi
+                    </dt>
+                    <dd>{{ stats.expenses_eur | euro }}</dd>
+                  </div>
+                }
+              }
               <div>
-                <dt>Trenutačna kilometraža</dt>
+                <dt>
+                  @if (section()) {
+                    <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M3 18a10 10 0 1 1 18 0H3z M12 14l5-6 M6 12h1m5-7v1" />
+                    </svg>
+                  }
+                  Trenutačna kilometraža
+                </dt>
                 <dd>{{ totals.value.current_odometer_km | number: '1.0-0' }} km</dd>
               </div>
-              <div>
-                <dt>Ukupni evidentirani troškovi</dt>
-                <dd>{{ totals.value.total_cost_eur | euro }}</dd>
-              </div>
+              @if (!section() || kind === 'expenses') {
+                <div>
+                  <dt>Ukupni evidentirani troškovi</dt>
+                  <dd>{{ totals.value.total_cost_eur | euro }}</dd>
+                </div>
+              }
             </dl>
           }
         }
       </div>
 
-      @if (section() === 'expenses' && !activeEditor) {
-        <details
-          class="vehicle-panel vehicle-section vehicle-records-summary"
-          #charts
-          (toggle)="showCharts.set(charts.open)"
-        >
-          <summary>Grafovi svih troškova</summary>
-          @if (history(); as stats) {
-            @switch (stats.status) {
-              @case ('loading') {
-                <p role="status">Učitavanje grafova…</p>
-              }
-              @case ('error') {
-                <p role="alert" class="vehicle-notice error">{{ stats.error.message }}</p>
-                <button class="vehicle-action" (click)="reload()">Pokušaj ponovno</button>
-              }
-              @case ('ready') {
-                <app-cost-charts
-                  [months]="stats.value.monthly ?? []"
-                  [electric]="electric"
-                  [costsOnly]="true"
-                />
-              }
-            }
-          }
-        </details>
-      }
       @if (!section()) {
         <div
           class="vehicle-actions vehicle-records-kinds"
@@ -129,364 +189,497 @@
         <p class="vehicle-notice success" role="status">{{ message() }}</p>
       }
 
-      @if (activeEditor) {
-        @let error = formError();
-        @let fields = error?.fields;
-        <form
-          class="vehicle-panel vehicle-records-form"
-          [formGroup]="form"
-          (ngSubmit)="save(selectedVehicle)"
-          aria-labelledby="record-form-title"
-        >
-          <h2 id="record-form-title">
-            {{ activeEditor.record === null ? 'Dodaj zapis' : 'Uredi zapis' }}
-          </h2>
-          @if (error) {
-            <p class="vehicle-notice error" role="alert" appFocusFormError>{{ error.message }}</p>
-            @if (error.signIn) {
-              <a routerLink="/prijava">Prijavi se</a>
+      <dialog
+        class="drawer"
+        #panel
+        aria-labelledby="record-form-title"
+        (cancel)="$event.preventDefault(); !saving() && closeEditor()"
+      >
+        @if (activeEditor) {
+          @let error = formError();
+          @let fields = error?.fields;
+          <form
+            class="vehicle-records-form"
+            [formGroup]="form"
+            (ngSubmit)="save(selectedVehicle)"
+            aria-labelledby="record-form-title"
+          >
+            <h2 id="record-form-title">
+              {{ activeEditor.record === null ? addLabel : 'Uredi zapis' }}
+            </h2>
+            @if (error) {
+              <p class="vehicle-notice error" role="alert" appFocusFormError>{{ error.message }}</p>
+              @if (error.signIn) {
+                <a routerLink="/prijava">Prijavi se</a>
+              }
             }
-          }
-          <fieldset class="vehicle-fields" [disabled]="saving()">
-            <div>
-              <label for="record-date">Datum</label>
-              <input
-                id="record-date"
-                #dateField
-                type="date"
-                formControlName="occurred_on"
-                min="1000-01-01"
-                required
-                [attr.aria-invalid]="fields?.['occurred_on'] ? 'true' : null"
-                [attr.aria-describedby]="fields?.['occurred_on'] ? 'occurred_on-error' : null"
-              />
-              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'occurred_on' }" />
-            </div>
-            <div>
-              <label for="record-odometer">Kilometraža (km)</label>
-              <input
-                id="record-odometer"
-                type="number"
-                formControlName="odometer_km"
-                min="0"
-                max="4294967295"
-                step="1"
-                [required]="kind !== 'expenses'"
-                [attr.aria-invalid]="fields?.['odometer_km'] ? 'true' : null"
-                [attr.aria-describedby]="fields?.['odometer_km'] ? 'odometer_km-error' : null"
-              />
-              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'odometer_km' }" />
-            </div>
-            @if (kind === 'energy') {
-              @if (!electric) {
-                <div>
-                  <label for="record-grade">Vrsta goriva</label>
-                  <select
-                    id="record-grade"
-                    formControlName="fuel_grade"
-                    [attr.aria-invalid]="fields?.['fuel_grade'] ? 'true' : null"
-                    [attr.aria-describedby]="fields?.['fuel_grade'] ? 'fuel_grade-error' : null"
-                  >
-                    <option [ngValue]="null">Nije navedeno</option>
-                    @for (grade of gradeOptions[selectedVehicle.energy_type]; track grade[0]) {
-                      <option [value]="grade[0]">{{ grade[1] }}</option>
-                    }
-                  </select>
-                  <ng-container
-                    *ngTemplateOutlet="fieldError; context: { $implicit: 'fuel_grade' }"
-                  />
-                </div>
-                @if (form.controls.fuel_grade.value; as grade) {
-                  @if (form.controls.occurred_on.value === today()) {
-                    <app-fuel-stations
-                      class="vehicle-records-wide"
-                      [vehicleId]="selectedVehicle.id"
-                      [grade]="grade"
-                      [selected]="offer()"
-                      (choose)="selectOffer($event)"
-                    />
-                  } @else {
-                    <small class="vehicle-records-wide vehicle-muted"
-                      >Cjenik vrijedi samo za današnja točenja. Upiši cijenu s računa.</small
+            <fieldset class="vehicle-fields" [disabled]="saving()">
+              <div>
+                <label for="record-date">Datum</label>
+                <input
+                  id="record-date"
+                  #dateField
+                  type="date"
+                  formControlName="occurred_on"
+                  min="1000-01-01"
+                  required
+                  [attr.aria-invalid]="fields?.['occurred_on'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['occurred_on'] ? 'occurred_on-error' : null"
+                />
+                <ng-container
+                  *ngTemplateOutlet="fieldError; context: { $implicit: 'occurred_on' }"
+                />
+              </div>
+              <div>
+                <label for="record-odometer">Kilometraža (km)</label>
+                <input
+                  id="record-odometer"
+                  type="number"
+                  formControlName="odometer_km"
+                  min="0"
+                  max="4294967295"
+                  step="1"
+                  [required]="kind !== 'expenses'"
+                  [attr.aria-invalid]="fields?.['odometer_km'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['odometer_km'] ? 'odometer_km-error' : null"
+                />
+                <ng-container
+                  *ngTemplateOutlet="fieldError; context: { $implicit: 'odometer_km' }"
+                />
+              </div>
+              @if (kind === 'energy') {
+                @if (!electric) {
+                  <div>
+                    <label for="record-grade">Vrsta goriva</label>
+                    <select
+                      id="record-grade"
+                      formControlName="fuel_grade"
+                      [attr.aria-invalid]="fields?.['fuel_grade'] ? 'true' : null"
+                      [attr.aria-describedby]="fields?.['fuel_grade'] ? 'fuel_grade-error' : null"
                     >
+                      <option [ngValue]="null">Nije navedeno</option>
+                      @for (grade of gradeOptions[selectedVehicle.energy_type]; track grade[0]) {
+                        <option [value]="grade[0]">{{ grade[1] }}</option>
+                      }
+                    </select>
+                    <ng-container
+                      *ngTemplateOutlet="fieldError; context: { $implicit: 'fuel_grade' }"
+                    />
+                  </div>
+                  @if (form.controls.fuel_grade.value; as grade) {
+                    @if (form.controls.occurred_on.value === today()) {
+                      <app-fuel-stations
+                        class="vehicle-records-wide"
+                        [vehicleId]="selectedVehicle.id"
+                        [grade]="grade"
+                        [selected]="offer()"
+                        (choose)="selectOffer($event)"
+                      />
+                    } @else {
+                      <small class="vehicle-records-wide vehicle-muted"
+                        >Cjenik vrijedi samo za današnja točenja. Upiši cijenu s računa.</small
+                      >
+                    }
                   }
                 }
-              }
-              <small id="calculation-hint" class="vehicle-muted vehicle-records-wide"
-                >Upiši cijenu i iznos ili količinu. Ako znaš iznos i količinu, ostavi cijenu praznom
-                za izračun.</small
-              >
-              <div>
-                <label for="record-price">Cijena (€/{{ electric ? 'kWh' : 'l' }})</label>
-                <input
-                  id="record-price"
-                  formControlName="price"
-                  inputmode="decimal"
-                  [attr.aria-invalid]="invalidPrice() ? 'true' : null"
-                  [attr.aria-describedby]="invalidPrice() ? 'price-error' : 'calculation-hint'"
-                />
-                @if (invalidPrice()) {
-                  <p class="vehicle-field-error" id="price-error" role="alert">
-                    Unesi pozitivnu cijenu s najviše tri decimale ili ostavi polje prazno.
-                  </p>
-                }
-              </div>
-            }
-            <div>
-              <label for="record-amount">Iznos (EUR)</label>
-              <input
-                id="record-amount"
-                inputmode="decimal"
-                formControlName="amount_eur"
-                required
-                [attr.aria-invalid]="fields?.['amount_eur'] ? 'true' : null"
-                [attr.aria-describedby]="fields?.['amount_eur'] ? 'amount_eur-error' : null"
-              />
-              <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'amount_eur' }" />
-            </div>
-            @if (kind === 'energy') {
-              <div>
-                <label for="record-quantity">Količina ({{ electric ? 'kWh' : 'l' }})</label>
-                <input
-                  id="record-quantity"
-                  inputmode="decimal"
-                  formControlName="quantity"
-                  required
-                  [attr.aria-invalid]="fields?.['quantity'] ? 'true' : null"
-                  [attr.aria-describedby]="fields?.['quantity'] ? 'quantity-error' : null"
-                />
-                <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'quantity' }" />
-              </div>
-              @if (!electric) {
+                <small id="calculation-hint" class="vehicle-muted vehicle-records-wide"
+                  >Upiši cijenu i iznos ili količinu. Ako znaš iznos i količinu, ostavi cijenu
+                  praznom za izračun.</small
+                >
                 <div>
-                  <label class="vehicle-records-check">
-                    <input
-                      type="checkbox"
-                      formControlName="is_full_tank"
-                      [attr.aria-invalid]="fields?.['is_full_tank'] ? 'true' : null"
-                      [attr.aria-describedby]="
-                        fields?.['is_full_tank'] ? 'is_full_tank-error' : null
-                      "
-                    />
-                    Pun spremnik
-                  </label>
-                  <ng-container
-                    *ngTemplateOutlet="fieldError; context: { $implicit: 'is_full_tank' }"
+                  <label for="record-price">Cijena (€/{{ electric ? 'kWh' : 'l' }})</label>
+                  <input
+                    id="record-price"
+                    formControlName="price"
+                    inputmode="decimal"
+                    [attr.aria-invalid]="invalidPrice() ? 'true' : null"
+                    [attr.aria-describedby]="invalidPrice() ? 'price-error' : 'calculation-hint'"
                   />
+                  @if (invalidPrice()) {
+                    <p class="vehicle-field-error" id="price-error" role="alert">
+                      Unesi pozitivnu cijenu s najviše tri decimale ili ostavi polje prazno.
+                    </p>
+                  }
                 </div>
               }
-              <div class="vehicle-records-wide">
-                <label for="record-note">Napomena (neobavezno)</label>
-                <textarea
-                  id="record-note"
-                  formControlName="note"
-                  rows="3"
-                  maxlength="500"
-                  [attr.aria-invalid]="fields?.['note'] ? 'true' : null"
-                  [attr.aria-describedby]="fields?.['note'] ? 'note-error' : null"
-                ></textarea>
-                <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'note' }" />
+              <div>
+                <label for="record-amount">Iznos (EUR)</label>
+                <input
+                  id="record-amount"
+                  inputmode="decimal"
+                  formControlName="amount_eur"
+                  required
+                  [attr.aria-invalid]="fields?.['amount_eur'] ? 'true' : null"
+                  [attr.aria-describedby]="fields?.['amount_eur'] ? 'amount_eur-error' : null"
+                />
+                <ng-container
+                  *ngTemplateOutlet="fieldError; context: { $implicit: 'amount_eur' }"
+                />
               </div>
-            } @else {
-              @if (kind === 'services') {
+              @if (kind === 'energy') {
                 <div>
-                  <label for="record-workshop">Radionica (neobavezno)</label>
+                  <label for="record-quantity">Količina ({{ electric ? 'kWh' : 'l' }})</label>
                   <input
-                    id="record-workshop"
-                    formControlName="workshop"
-                    maxlength="150"
-                    [attr.aria-invalid]="fields?.['workshop'] ? 'true' : null"
-                    [attr.aria-describedby]="fields?.['workshop'] ? 'workshop-error' : null"
+                    id="record-quantity"
+                    inputmode="decimal"
+                    formControlName="quantity"
+                    required
+                    [attr.aria-invalid]="fields?.['quantity'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['quantity'] ? 'quantity-error' : null"
                   />
                   <ng-container
-                    *ngTemplateOutlet="fieldError; context: { $implicit: 'workshop' }"
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'quantity' }"
                   />
+                </div>
+                @if (!electric) {
+                  <div>
+                    <label class="vehicle-records-check">
+                      <input
+                        type="checkbox"
+                        formControlName="is_full_tank"
+                        [attr.aria-invalid]="fields?.['is_full_tank'] ? 'true' : null"
+                        [attr.aria-describedby]="
+                          fields?.['is_full_tank'] ? 'is_full_tank-error' : null
+                        "
+                      />
+                      Pun spremnik
+                    </label>
+                    <ng-container
+                      *ngTemplateOutlet="fieldError; context: { $implicit: 'is_full_tank' }"
+                    />
+                  </div>
+                }
+                <div class="vehicle-records-wide">
+                  <label for="record-note">Napomena (neobavezno)</label>
+                  <textarea
+                    id="record-note"
+                    formControlName="note"
+                    rows="3"
+                    maxlength="500"
+                    [attr.aria-invalid]="fields?.['note'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['note'] ? 'note-error' : null"
+                  ></textarea>
+                  <ng-container *ngTemplateOutlet="fieldError; context: { $implicit: 'note' }" />
                 </div>
               } @else {
-                <div>
-                  <label for="record-category">Kategorija</label>
-                  <select
-                    id="record-category"
-                    formControlName="category"
+                @if (kind === 'services') {
+                  <div>
+                    <label for="record-workshop">Radionica (neobavezno)</label>
+                    <input
+                      id="record-workshop"
+                      formControlName="workshop"
+                      maxlength="150"
+                      [attr.aria-invalid]="fields?.['workshop'] ? 'true' : null"
+                      [attr.aria-describedby]="fields?.['workshop'] ? 'workshop-error' : null"
+                    />
+                    <ng-container
+                      *ngTemplateOutlet="fieldError; context: { $implicit: 'workshop' }"
+                    />
+                  </div>
+                } @else {
+                  <div>
+                    <label for="record-category">Kategorija</label>
+                    <select
+                      id="record-category"
+                      formControlName="category"
+                      required
+                      [attr.aria-invalid]="fields?.['category'] ? 'true' : null"
+                      [attr.aria-describedby]="fields?.['category'] ? 'category-error' : null"
+                    >
+                      <option value="">Odaberi kategoriju</option>
+                      @for (category of categories; track category[0]) {
+                        <option [value]="category[0]">{{ category[1] }}</option>
+                      }
+                    </select>
+                    <ng-container
+                      *ngTemplateOutlet="fieldError; context: { $implicit: 'category' }"
+                    />
+                  </div>
+                }
+                <div class="vehicle-records-wide">
+                  <label for="record-description">Opis</label>
+                  <textarea
+                    id="record-description"
+                    formControlName="description"
+                    rows="3"
+                    [attr.maxlength]="kind === 'services' ? 16000 : 500"
                     required
-                    [attr.aria-invalid]="fields?.['category'] ? 'true' : null"
-                    [attr.aria-describedby]="fields?.['category'] ? 'category-error' : null"
-                  >
-                    <option value="">Odaberi kategoriju</option>
-                    @for (category of categories; track category[0]) {
-                      <option [value]="category[0]">{{ category[1] }}</option>
-                    }
-                  </select>
+                    [attr.aria-invalid]="fields?.['description'] ? 'true' : null"
+                    [attr.aria-describedby]="fields?.['description'] ? 'description-error' : null"
+                  ></textarea>
                   <ng-container
-                    *ngTemplateOutlet="fieldError; context: { $implicit: 'category' }"
+                    *ngTemplateOutlet="fieldError; context: { $implicit: 'description' }"
                   />
                 </div>
               }
-              <div class="vehicle-records-wide">
-                <label for="record-description">Opis</label>
-                <textarea
-                  id="record-description"
-                  formControlName="description"
-                  rows="3"
-                  [attr.maxlength]="kind === 'services' ? 16000 : 500"
-                  required
-                  [attr.aria-invalid]="fields?.['description'] ? 'true' : null"
-                  [attr.aria-describedby]="fields?.['description'] ? 'description-error' : null"
-                ></textarea>
-                <ng-container
-                  *ngTemplateOutlet="fieldError; context: { $implicit: 'description' }"
-                />
-              </div>
-            }
-          </fieldset>
-          <div class="vehicle-actions">
-            <button
-              type="submit"
-              class="vehicle-action primary"
-              [disabled]="saving() || invalidPrice()"
-            >
-              {{ saving() ? 'Spremanje…' : 'Spremi zapis' }}
-            </button>
-            <button
-              type="button"
-              class="vehicle-action"
-              [disabled]="saving()"
-              (click)="closeEditor()"
-            >
-              Odustani
-            </button>
+            </fieldset>
+            <div class="vehicle-actions">
+              <button
+                type="submit"
+                class="vehicle-action primary"
+                [disabled]="saving() || invalidPrice()"
+              >
+                {{ saving() ? 'Spremanje…' : 'Spremi zapis' }}
+              </button>
+              <button
+                type="button"
+                class="vehicle-action"
+                [disabled]="saving()"
+                (click)="closeEditor()"
+              >
+                Odustani
+              </button>
+            </div>
+          </form>
+        } @else if (detail(); as record) {
+          <div class="vehicle-heading">
+            <h2 id="record-form-title">Detalji zapisa</h2>
+            <button class="vehicle-action" (click)="closeEditor()">Zatvori</button>
           </div>
-        </form>
-      } @else {
-        <div class="vehicle-heading vehicle-records-add">
-          <h2>
-            {{
-              kind === 'expenses'
-                ? 'Dodatni troškovi'
-                : kind === 'services'
-                  ? 'Servisi'
-                  : electric
-                    ? 'Punjenja'
-                    : 'Točenja goriva'
-            }}
-          </h2>
+          <ng-container *ngTemplateOutlet="recordDetails; context: { $implicit: record }" />
+        }
+      </dialog>
+      <ng-template #recordDetails let-record
+        ><div class="vehicle-records-item">
+          @if ('quantity' in record) {
+            <h2>
+              @if (record.fuel_grade) {
+                {{ gradeLabel(record.fuel_grade) }} ·
+              }
+              {{ record.quantity | number: '1.0-3' }} {{ record.unit }}
+            </h2>
+            <p class="vehicle-muted">
+              Prosječna cijena: {{ unitPrice(record.amount_eur, record.quantity) }} €/{{
+                record.unit
+              }}
+            </p>
+          } @else {
+            <h2>{{ record.description }}</h2>
+          }
+
+          <p class="vehicle-muted">
+            <time [attr.datetime]="record.occurred_on">{{
+              record.occurred_on | date: 'dd.MM.yyyy.'
+            }}</time>
+            @if (record.odometer_km !== null) {
+              · {{ record.odometer_km | number: '1.0-0' }} km
+            }
+            @if ('category' in record) {
+              · {{ categoryLabel(record.category) }}
+            }
+            @if ('is_full_tank' in record && record.is_full_tank !== null) {
+              · {{ record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje' }}
+            }
+          </p>
+          @if ('workshop' in record && record.workshop) {
+            <p>{{ record.workshop }}</p>
+          }
+          @if ('note' in record && record.note) {
+            <p>{{ record.note }}</p>
+          }
+        </div>
+        <strong class="record-amount">{{ record.amount_eur | euro }}</strong>
+        <div class="vehicle-actions">
+          <button class="vehicle-action" type="button" (click)="edit(selectedVehicle, record)">
+            Uredi zapis
+          </button>
           <button
-            #addButton
+            class="vehicle-action danger"
             type="button"
-            class="vehicle-action primary"
-            (click)="edit(selectedVehicle)"
+            (click)="confirm(record, confirmation)"
           >
-            {{ kind === 'expenses' ? 'Dodaj trošak' : 'Dodaj zapis' }}
+            Obriši zapis
           </button>
         </div>
-        @let collection = entries();
-        @switch (collection.status) {
-          @case ('loading') {
-            <p role="status">Učitavanje evidencije…</p>
+        <app-record-attachments [vehicle]="selectedVehicle.id" [kind]="kind" [record]="record.id" />
+      </ng-template>
+      <div class="vehicle-heading vehicle-records-add">
+        <h2>
+          {{
+            kind === 'expenses'
+              ? 'Dodatni troškovi'
+              : kind === 'services'
+                ? section()
+                  ? 'Povijest servisa'
+                  : 'Servisi'
+                : electric
+                  ? 'Punjenja'
+                  : 'Točenja goriva'
+          }}
+        </h2>
+        <button
+          #addButton
+          type="button"
+          class="vehicle-action primary"
+          (click)="edit(selectedVehicle)"
+        >
+          @if (section()) {
+            <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 4v16M4 12h16" />
+            </svg>
           }
-          @case ('error') {
-            <p class="vehicle-notice error" role="alert">{{ collection.error.message }}</p>
-            @if (collection.error.signIn) {
-              <a routerLink="/prijava">Prijavi se</a>
-            } @else {
-              <button class="vehicle-action" type="button" (click)="addButton.focus(); reload()">
-                Pokušaj ponovno
-              </button>
-            }
+          {{ addLabel }}
+        </button>
+      </div>
+      @let collection = entries();
+      @switch (collection.status) {
+        @case ('loading') {
+          <p role="status">Učitavanje evidencije…</p>
+        }
+        @case ('error') {
+          <p class="vehicle-notice error" role="alert">{{ collection.error.message }}</p>
+          @if (collection.error.signIn) {
+            <a routerLink="/prijava">Prijavi se</a>
+          } @else {
+            <button class="vehicle-action" type="button" (click)="addButton.focus(); reload()">
+              Pokušaj ponovno
+            </button>
           }
-          @case ('ready') {
+        }
+        @case ('ready') {
+          @if (section() && collection.value.data.length) {
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>
+                    {{
+                      kind === 'services'
+                        ? 'Servis i radionica'
+                        : kind === 'expenses'
+                          ? 'Opis'
+                          : electric
+                            ? 'Punjenje'
+                            : 'Gorivo'
+                    }}
+                  </th>
+                  @if (kind === 'expenses') {
+                    <th>Kategorija</th>
+                  }
+                  <th>Datum</th>
+                  <th>Kilometraža</th>
+                  @if (kind === 'energy') {
+                    <th>Jedinična cijena</th>
+                  }
+                  <th>Iznos</th>
+                  <th><span class="sr-only">Detalji</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (record of collection.value.data; track record.id) {
+                  <tr>
+                    <th scope="row">
+                      <h3>
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          (click)="detail.set(record); panel.showModal()"
+                        >
+                          @if ('quantity' in record) {
+                            @if (record.fuel_grade) {
+                              {{ gradeLabel(record.fuel_grade) }} ·
+                            }
+                            {{ record.quantity | number: '1.0-3' }} {{ record.unit }}
+                          } @else {
+                            {{ record.description }}
+                          }
+                        </button>
+                      </h3>
+                      @if ('workshop' in record && record.workshop) {
+                        <small>{{ record.workshop }}</small>
+                      }
+                      @if ('is_full_tank' in record && record.is_full_tank !== null) {
+                        <small>{{
+                          record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje'
+                        }}</small>
+                      }
+                    </th>
+                    @if ('category' in record) {
+                      <td>
+                        <span class="category-pill">{{ categoryLabel(record.category) }}</span>
+                      </td>
+                    }
+                    <td>{{ record.occurred_on | date: 'dd.MM.yyyy.' }}</td>
+                    <td>
+                      {{
+                        record.odometer_km === null
+                          ? '—'
+                          : (record.odometer_km | number: '1.0-0') + ' km'
+                      }}
+                    </td>
+                    @if ('quantity' in record) {
+                      <td>
+                        {{ unitPrice(record.amount_eur, record.quantity) }} €/{{ record.unit }}
+                      </td>
+                    }
+                    <td class="record-amount">{{ record.amount_eur | euro }}</td>
+                    <td aria-hidden="true">
+                      <svg class="inline-icon" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
             <ul class="vehicle-records-list">
               @for (record of collection.value.data; track record.id) {
                 <li class="vehicle-panel record-row">
-                  <div class="vehicle-records-item">
-                    @if ('quantity' in record) {
-                      <h2>
-                        @if (record.fuel_grade) {
-                          {{ gradeLabels[record.fuel_grade] }} ·
-                        }
-                        {{ record.quantity | number: '1.0-3' }} {{ record.unit }}
-                      </h2>
-                      <p class="vehicle-muted">
-                        Prosječna cijena: {{ unitPrice(record.amount_eur, record.quantity) }} €/{{
-                          record.unit
-                        }}
-                      </p>
-                    } @else {
-                      <h2>{{ record.description }}</h2>
-                    }
-
-                    <p class="vehicle-muted">
-                      <time [attr.datetime]="record.occurred_on">{{
-                        record.occurred_on | date: 'dd.MM.yyyy.'
-                      }}</time>
-                      @if (record.odometer_km !== null) {
-                        · {{ record.odometer_km | number: '1.0-0' }} km
-                      }
-                      @if ('category' in record) {
-                        · {{ categoryLabels[record.category] }}
-                      }
-                      @if ('is_full_tank' in record && record.is_full_tank !== null) {
-                        · {{ record.is_full_tank ? 'Pun spremnik' : 'Djelomično točenje' }}
-                      }
-                    </p>
-                    @if ('workshop' in record && record.workshop) {
-                      <p>{{ record.workshop }}</p>
-                    }
-                    @if ('note' in record && record.note) {
-                      <p>{{ record.note }}</p>
-                    }
-                  </div>
-                  <strong class="record-amount">{{ record.amount_eur | euro }}</strong>
-                  <div class="vehicle-actions">
-                    <button
-                      class="vehicle-action"
-                      type="button"
-                      (click)="edit(selectedVehicle, record)"
-                    >
-                      Uredi zapis
-                    </button>
-                    <button
-                      class="vehicle-action danger"
-                      type="button"
-                      (click)="confirm(record, confirmation)"
-                    >
-                      Obriši zapis
-                    </button>
-                  </div>
-                  <app-record-attachments
-                    [vehicle]="selectedVehicle.id"
-                    [kind]="kind"
-                    [record]="record.id"
-                  />
+                  <ng-container *ngTemplateOutlet="recordDetails; context: { $implicit: record }" />
                 </li>
               } @empty {
                 <li class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</li>
               }
             </ul>
-            @let meta = collection.value.meta;
-            @if (meta.last_page > 1 || meta.page > 1) {
-              <nav class="vehicle-actions vehicle-records-pages" aria-label="Stranice evidencije">
-                <button
-                  class="vehicle-action"
-                  type="button"
-                  [disabled]="meta.page <= 1"
-                  (click)="addButton.focus(); goToPage(meta.page - 1)"
-                >
-                  Prethodna
-                </button>
-                <span>Stranica {{ meta.page }} od {{ meta.last_page }}</span>
-                <button
-                  class="vehicle-action"
-                  type="button"
-                  [disabled]="meta.page >= meta.last_page"
-                  (click)="addButton.focus(); goToPage(meta.page + 1)"
-                >
-                  Sljedeća
-                </button>
-              </nav>
-            }
+          }
+          @let meta = collection.value.meta;
+          @if (meta.last_page > 1 || meta.page > 1) {
+            <nav class="vehicle-actions vehicle-records-pages" aria-label="Stranice evidencije">
+              <button
+                class="vehicle-action"
+                type="button"
+                [disabled]="meta.page <= 1"
+                (click)="addButton.focus(); goToPage(meta.page - 1)"
+              >
+                Prethodna
+              </button>
+              <span>Stranica {{ meta.page }} od {{ meta.last_page }}</span>
+              <button
+                class="vehicle-action"
+                type="button"
+                [disabled]="meta.page >= meta.last_page"
+                (click)="addButton.focus(); goToPage(meta.page + 1)"
+              >
+                Sljedeća
+              </button>
+            </nav>
           }
         }
+      }
+      @if (section() === 'expenses') {
+        <details
+          class="vehicle-panel vehicle-section vehicle-records-summary graphs"
+          #charts
+          (toggle)="showCharts.set(charts.open)"
+        >
+          <summary>Grafovi svih troškova</summary>
+          @if (history(); as stats) {
+            @switch (stats.status) {
+              @case ('loading') {
+                <p role="status">Učitavanje grafova…</p>
+              }
+              @case ('error') {
+                <p role="alert" class="vehicle-notice error">{{ stats.error.message }}</p>
+                <button class="vehicle-action" (click)="reload()">Pokušaj ponovno</button>
+              }
+              @case ('ready') {
+                <app-cost-charts
+                  [months]="stats.value.monthly ?? []"
+                  [electric]="electric"
+                  [costsOnly]="true"
+                />
+              }
+            }
+          }
+        </details>
       }
 
       <dialog
