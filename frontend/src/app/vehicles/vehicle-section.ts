@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
@@ -31,6 +31,21 @@ export class VehicleSection {
     return id ? list.value.filter((vehicle) => String(vehicle.id) === id) : list.value.slice(0, 1);
   });
   protected readonly quick = computed(() => this.params().get('unos') === '1');
+
+  constructor() {
+    effect(() => {
+      const vehicle = this.selected()[0];
+      if (vehicle && !this.params().get('vozilo')) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { vozilo: vehicle.id },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    });
+  }
+
   protected change(id: string) {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { vozilo: id } });
   }

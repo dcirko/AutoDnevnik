@@ -85,17 +85,11 @@
             }
           </p>
         }
-        @if (mode() === 'statistics') {
-          <app-cost-charts
-            [months]="totals.monthly ?? []"
-            [consumption]="totals.consumption ?? []"
-            [electric]="vehicle().energy_type === 'electricity'"
-          />
-        } @else {
-          <a routerLink="/vozila/statistika" [queryParams]="{ vozilo: vehicle().id }"
-            >Prikaži grafove</a
-          >
-        }
+        <app-cost-charts
+          [months]="totals.monthly ?? []"
+          [consumption]="totals.consumption ?? []"
+          [electric]="vehicle().energy_type === 'electricity'"
+        />
       }
     }
   }
@@ -103,7 +97,7 @@
 @if (state.status === 'ready' && mode() !== 'statistics') {
   <section class="vehicle-panel dashboard" aria-labelledby="reminders-title">
     <div class="vehicle-heading">
-      <h2 id="reminders-title">{{ mode() === 'reminders' ? 'Obveze vozila' : 'Podsjetnici' }}</h2>
+      <h2 id="reminders-title">Obveze vozila</h2>
       @if (!editing()) {
         <button
           class="vehicle-action primary"

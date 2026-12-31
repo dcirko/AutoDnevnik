@@ -155,6 +155,21 @@ export class VehicleRecordsService {
       .pipe(map(({ data }) => data));
   }
 
+  profileSummary(id: number) {
+    return forkJoin({
+      dashboard: this.dashboard(id, { from: '', to: '' }),
+      services: this.list(String(id), 'services', 1),
+    }).pipe(
+      map(({ dashboard, services }) => ({
+        odometer: dashboard.current_odometer_km,
+        lastService: services.data[0]?.occurred_on,
+        reminders: dashboard.reminders
+          .filter((r) => r.status === 'due' || r.status === 'soon')
+          .slice(0, 3),
+      })),
+    );
+  }
+
   attachments(url: string) {
     return this.http.get<{ data: Attachment[] }>(url).pipe(map(({ data }) => data));
   }

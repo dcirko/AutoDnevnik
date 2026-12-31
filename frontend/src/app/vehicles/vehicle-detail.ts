@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { combineLatest, finalize, startWith, Subject, switchMap } from 'rxjs';
+import { combineLatest, finalize, of, startWith, Subject, switchMap } from 'rxjs';
 import {
   bodyTypes,
   vinManufacturer,
@@ -18,14 +18,15 @@ import {
   VehicleService,
   vehicleState,
 } from './vehicle.service';
-import { VehicleDashboard } from './vehicle-dashboard';
+import { VehicleRecordsService } from './vehicle-records.service';
 
 @Component({
-  imports: [VehicleDashboard, DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   templateUrl: './vehicle-detail.html',
 })
 export class VehicleDetail {
   private readonly vehicles = inject(VehicleService);
+  private readonly records = inject(VehicleRecordsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly untilDestroyed = takeUntilDestroyed();
@@ -42,6 +43,17 @@ export class VehicleDetail {
     { requireSync: true },
   );
 
+  protected readonly retrySummary = new Subject<void>();
+  protected readonly summary = toSignal(
+    combineLatest([toObservable(this.detail), this.retrySummary.pipe(startWith(undefined))]).pipe(
+      switchMap(([detail]) =>
+        detail.status === 'ready'
+          ? vehicleState(this.records.profileSummary(detail.value.id))
+          : of({ status: 'loading' } as const),
+      ),
+    ),
+    { initialValue: { status: 'loading' } as const },
+  );
   protected readonly vinManufacturer = vinManufacturer;
   protected readonly horsepower = horsepower;
 

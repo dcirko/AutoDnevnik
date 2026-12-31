@@ -33,7 +33,7 @@ import { Vehicle, vehicleError, vehicleState } from './vehicle.service';
   templateUrl: './vehicle-dashboard.html',
 })
 export class VehicleDashboard {
-  readonly mode = input<'overview' | 'statistics' | 'reminders'>('overview');
+  readonly mode = input.required<'statistics' | 'reminders'>();
   readonly vehicle = input.required<Vehicle>();
   private readonly injector = inject(Injector);
   private readonly records = inject(VehicleRecordsService);

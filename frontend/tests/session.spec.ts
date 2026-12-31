@@ -221,8 +221,7 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await expect(page.getByText('Limuzina')).toBeVisible();
   await expect(page.getByText('81 kW / 110 KS')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Evidencije vozila' }).click();
-  await page.getByRole('button', { name: 'Točenja goriva' }).click();
+  await page.getByRole('link', { name: 'Gorivo i punjenja' }).click();
   await page.getByRole('button', { name: 'Dodaj zapis' }).click();
   const livePrices = process.env['TEST_FUEL'] === '1';
   if (!livePrices) await page.getByLabel('Datum').fill('2025-01-02');
@@ -259,7 +258,7 @@ test('sesija štiti vozila od prijave do odjave', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Uredi zapis' }).click();
   await expect(page.getByLabel('Vrsta goriva')).toHaveValue('eurosuper_95');
   await page.getByRole('button', { name: 'Odustani' }).click();
-  await page.getByRole('link', { name: 'Natrag na vozilo' }).click();
+  await page.getByRole('link', { name: /Podaci o vozilu/ }).click();
   await page.getByRole('link', { name: 'Sva moja vozila' }).click();
   await expect(page.getByText('Toyota Yaris · 2020')).toBeVisible();
   await page.getByRole('link', { name: 'Preimenovano vozilo' }).click();

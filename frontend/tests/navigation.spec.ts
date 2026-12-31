@@ -290,3 +290,103 @@ for (const width of [320, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+for (const width of [320, 1280]) {
+  test(`profil vozila i promjena vozila u planeru na ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const cars = [
+      {
+        id: 7,
+        name: 'Clio',
+        make: 'Renault',
+        model: 'Clio',
+        initial_odometer_km: 1000,
+        energy_type: 'diesel',
+      },
+      { id: 8, name: 'Zoe', energy_type: 'electricity' },
+    ];
+    const base = '**/api/v1/vehicles';
+    await page.route('**/api/v1/auth/me', (r) =>
+      r.fulfill({ json: { data: { id: 1, name: 'Ana', role: 'user' } } }),
+    );
+    await page.route(base, (r) => r.fulfill({ json: { data: cars } }));
+    await page.route(base + '/7', (r) => r.fulfill({ json: { data: cars[0] } }));
+    await page.route(base + '/*/trips', (r) => r.fulfill({ json: { data: [] } }));
+    await page.route(base + '/7/records/services?*', (r) =>
+      r.fulfill({ json: { data: [{ occurred_on: '2026-03-20' }] } }),
+    );
+    const pending = Promise.withResolvers<void>();
+    await page.route(base + '/7/dashboard', (r) =>
+      r.fulfill({
+        json: {
+          data: {
+            current_odometer_km: 1350,
+            total_cost_eur: '4.00',
+            services_eur: '4.00',
+            energy_eur: '0.00',
+            expenses_eur: '0.00',
+            charged_kwh: null,
+            litres_per_100_km: null,
+            reminders: [
+              { id: 4, status: 'due', title: 'Registracija', due_on: '2026-01-01' },
+              { id: 1, status: 'soon', title: 'Gume', due_odometer_km: 1500 },
+              { id: 2, status: 'completed', title: 'Završeno' },
+              { id: 3, status: 'open', title: 'Kasnije' },
+            ],
+          },
+        },
+      }),
+    );
+    await page.route(
+      base + '/7/dashboard',
+      async (r) => {
+        await pending.promise;
+        await r.fulfill({ status: 503, json: { error: { message: 'Pregled nije dostupan.' } } });
+      },
+      { times: 1 },
+    );
+    await page.goto('/vozila/7');
+    const main = page.getByRole('main');
+    try {
+      await expect(main.getByText('Učitavanje pregleda…')).toBeVisible();
+    } finally {
+      pending.resolve();
+    }
+    await expect(main.getByRole('alert')).toHaveText('Pregled nije dostupan.');
+    await main.getByRole('button', { name: 'Pokušaj ponovno' }).press('Enter');
+    await expect(main.getByText('350 km', { exact: true })).toBeVisible();
+    await expect(main.getByText('20.03.2026.')).toBeVisible();
+    await expect(main.getByRole('listitem')).toHaveText([/Registracija.*Dospjelo/, /Gume.*Uskoro/]);
+    await expect(main.getByRole('link', { name: 'Svi podsjetnici' })).toHaveAttribute(
+      'href',
+      '/vozila/podsjetnici?vozilo=7',
+    );
+    await page.screenshot({
+      path: test.info().outputPath('profile-' + width + '.png'),
+      fullPage: true,
+    });
+    await expect(
+      main.getByText(
+        /Završeno|Kasnije|Pregled troškova|Dodaj podsjetnik|Evidencije vozila|Planer putovanja/,
+      ),
+    ).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).press('Enter');
+    await page.getByRole('link', { name: 'Planer putovanja' }).press('Enter');
+    const picker = main.getByLabel('Vozilo', { exact: true });
+    await expect(picker).toHaveValue('7');
+    await picker.selectOption('8');
+    await expect(page).toHaveURL(/planer\?vozilo=8$/);
+    await expect(main.getByRole('link', { name: 'Detalji vozila' })).toHaveAttribute(
+      'href',
+      '/vozila/8',
+    );
+    await page.goto('/vozila/podsjetnici');
+    await expect(main.getByRole('combobox', { name: 'Vozilo', exact: true })).toHaveValue('7');
+    if (width === 320) await page.getByRole('button', { name: 'Otvori izbornik' }).press('Enter');
+    await expect(page.getByRole('link', { name: 'Planer putovanja' })).toHaveAttribute(
+      'href',
+      '/planer?vozilo=7',
+    );
+  });
+}

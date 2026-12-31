@@ -106,6 +106,7 @@
       </div>
       <a
         routerLink="/planer"
+        [queryParams]="{ vozilo: selectedVehicle() }"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         title="Planer putovanja"

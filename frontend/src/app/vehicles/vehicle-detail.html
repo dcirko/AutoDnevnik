@@ -38,6 +38,40 @@
             >Uredi vozilo</a
           >
         </div>
+        @let overview = summary();
+        @switch (overview.status) {
+          @case ('loading') {
+            <p role="status">Učitavanje pregleda…</p>
+          }
+          @case ('error') {
+            <p role="alert" class="vehicle-notice error">{{ overview.error.message }}</p>
+            @if (overview.error.signIn) {
+              <a routerLink="/prijava">Prijavi se</a>
+            } @else {
+              <button class="vehicle-action" type="button" (click)="retrySummary.next()">
+                Pokušaj ponovno
+              </button>
+            }
+          }
+          @case ('ready') {
+            <dl class="vehicle-specs profile-summary">
+              <div>
+                <dt>Trenutačna kilometraža</dt>
+                <dd>{{ overview.value.odometer | number: '1.0-0' }} km</dd>
+              </div>
+              <div>
+                <dt>Prijeđeno od dodavanja</dt>
+                <dd>
+                  {{ overview.value.odometer - vehicle.initial_odometer_km | number: '1.0-0' }} km
+                </dd>
+              </div>
+              <div>
+                <dt>Posljednji servis</dt>
+                <dd>{{ (overview.value.lastService | date: 'dd.MM.yyyy.') ?? 'Nema zapisa' }}</dd>
+              </div>
+            </dl>
+          }
+        }
         <dl class="vehicle-specs">
           <div>
             <dt>Početna kilometraža</dt>
@@ -118,19 +152,44 @@
             </dl>
           </details>
         }
+        @if (overview.status === 'ready') {
+          <section class="vehicle-section profile-reminders" aria-labelledby="profile-reminders">
+            <h2 id="profile-reminders">Dospjele i nadolazeće obveze</h2>
+            @if (overview.value.reminders.length) {
+              <ul>
+                @for (reminder of overview.value.reminders; track reminder.id) {
+                  <li>
+                    <div>
+                      <strong>{{ reminder.title }}</strong>
+                      @if (reminder.due_on) {
+                        <time [attr.datetime]="reminder.due_on">{{
+                          reminder.due_on | date: 'dd.MM.yyyy.'
+                        }}</time>
+                      }
+                      @if (reminder.due_odometer_km != null) {
+                        <span>{{ reminder.due_odometer_km | number: '1.0-0' }} km</span>
+                      }
+                    </div>
+                    <strong [attr.data-status]="reminder.status">{{
+                      reminder.status === 'due' ? 'Dospjelo' : 'Uskoro'
+                    }}</strong>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="vehicle-muted">Nema dospjelih ni skorih obveza.</p>
+            }
+            <a routerLink="/vozila/podsjetnici" [queryParams]="{ vozilo: vehicle.id }"
+              >Svi podsjetnici</a
+            >
+          </section>
+        }
         <div class="vehicle-actions">
-          <a class="vehicle-action" [routerLink]="['/vozila', vehicle.id, 'evidencije']"
-            >Evidencije vozila</a
-          >
-          <a class="vehicle-action" routerLink="/planer" [queryParams]="{ vozilo: vehicle.id }"
-            >Planer putovanja</a
-          >
           <button class="vehicle-action danger" type="button" (click)="confirm(confirmation)">
             Obriši vozilo
           </button>
         </div>
       </div>
-      <app-vehicle-dashboard [vehicle]="vehicle" />
       <dialog
         class="vehicle-panel"
         #confirmation

@@ -117,7 +117,9 @@ for (const width of [320, 1280]) {
     await field('Vrsta energije').selectOption('diesel');
     await field('Početna kilometraža (km)').fill('1000');
     await button('Spremi vozilo').click();
-    await page.getByRole('main').getByRole('link', { name: 'Planer putovanja' }).click();
+    await expect(page.getByRole('heading', { name: 'Obiteljski auto' })).toBeVisible();
+    if (width === 320) await button('Otvori izbornik').click();
+    await page.getByRole('link', { name: 'Planer putovanja' }).click();
     await expect(page.getByText('Još nema spremljenih planova.')).toBeVisible();
     await fits();
     await button('Novi plan').click();
