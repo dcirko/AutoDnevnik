@@ -60,6 +60,10 @@
     margin: 0.25rem 0 0;
   }
 
+  ul.vehicle-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  }
+
   ul.vehicle-grid > li {
     position: relative;
     min-width: 0;

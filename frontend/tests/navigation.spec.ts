@@ -34,7 +34,8 @@ test('kartice vozila razlikuju karoserije i otvaraju profil', async ({ page }) =
   await page.route('**/api/v1/auth/me', (r) =>
     r.fulfill({ json: { data: { id: 1, role: 'user', name: 'Ana' } } }),
   );
-  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: cars } }));
+  let visibleCars = cars;
+  await page.route('**/api/v1/vehicles', (r) => r.fulfill({ json: { data: visibleCars } }));
   await page.route('**/api/v1/vehicles/1', (r) => r.fulfill({ json: { data: cars[0] } }));
   await page.route('**/api/v1/vehicles/1/dashboard', (r) => r.fulfill({ status: 503 }));
   await page.route('**/api/v1/vehicles/1/records/services?*', (r) =>
@@ -46,6 +47,19 @@ test('kartice vozila razlikuju karoserije i otvaraju profil', async ({ page }) =
   expect(
     await icons.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-body'))),
   ).toEqual(bodies.map((body) => body ?? 'other'));
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const photo = page.locator('main app-vehicle-photo').first();
+  const fullRowWidth = await photo.evaluate((element) => element.clientWidth);
+  for (const count of [1, 2]) {
+    visibleCars = cars.slice(0, count);
+    await page.reload();
+    await expect(icons).toHaveCount(count);
+    await page.screenshot({ path: test.info().outputPath('vehicles-' + count + '.png') });
+    expect(await photo.evaluate((element) => element.clientWidth)).toBe(fullRowWidth);
+  }
+  visibleCars = cars;
+  await page.reload();
+  await expect(icons).toHaveCount(bodies.length);
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
