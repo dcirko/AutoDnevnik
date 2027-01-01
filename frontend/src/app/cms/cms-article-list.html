@@ -1,75 +1,155 @@
 <section class="public-page cms-page" aria-labelledby="cms-title">
   <div class="cms-heading">
     <h1 id="cms-title">Uredništvo vijesti</h1>
-    @if (articles().status === 'ready') {
-      <a routerLink="/urednistvo/novo" class="button button-accent">Nova vijest</a>
+    @if (articles().status === 'ready' && !empty()) {
+      <a routerLink="/urednistvo/novo" queryParamsHandling="preserve" class="button button-accent"
+        ><app-icon name="add" />Nova vijest</a
+      >
     }
   </div>
 
+  @if (deleted) {
+    <app-notification message="Vijest je obrisana." />
+  }
   @let state = articles();
   @if (state.status === 'loading') {
-    <p class="notice" role="status">Učitavanje vijesti…</p>
+    <div class="loading-list" role="status">
+      <span class="sr-only">Učitavanje vijesti…</span>
+      @for (line of [1, 2, 3, 4]; track line) {
+        <div></div>
+      }
+    </div>
   } @else if (state.status === 'error' && (state.error.code === 401 || state.error.code === 403)) {
-    <p class="notice error" role="alert">{{ state.error.message }}</p>
-    @if (state.error.code === 401) {
-      <a routerLink="/prijava">Prijavi se</a>
-    }
+    <app-access-notice [denied]="state.error.code === 403" [message]="state.error.message" />
   } @else {
-    <form class="cms-search" [formGroup]="filters" (ngSubmit)="search()">
-      <div>
-        <label for="cms-search">Pretraži naslov</label>
-        <input id="cms-search" type="search" formControlName="q" maxlength="200" />
-      </div>
-      <button class="button" type="submit">Pretraži</button>
-    </form>
+    @if (!empty()) {
+      <form class="cms-search" [formGroup]="filters" (ngSubmit)="search()">
+        <div>
+          <label for="cms-search">Pretraži naslov</label>
+          <div class="filter-field">
+            <app-icon name="search" /><input
+              id="cms-search"
+              type="search"
+              formControlName="q"
+              maxlength="200"
+              placeholder="Pretraži vijesti"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="filter-category">Kategorija</label
+          ><select formControlName="category_id" id="filter-category">
+            <option value="">Sve kategorije</option>
+            @let cats = topics();
+            @if (cats.status === 'ready') {
+              @for (cat of cats.value; track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            }
+          </select>
+          @if (cats.status === 'error') {
+            <span class="cms-error">Kategorije nisu dostupne.</span>
+          }
+        </div>
+        <div>
+          <label for="filter-status">Status</label
+          ><select formControlName="status" id="filter-status">
+            <option value="">Svi statusi</option>
+            <option value="draft">Nacrt</option>
+            <option value="published">Objavljeno</option>
+          </select>
+        </div>
+        <button class="button" type="submit">Pretraži</button>
+        <a routerLink="." (click)="filters.reset()">Očisti filtre</a>
+      </form>
+    }
 
     @if (state.status === 'error') {
       <p class="notice error" role="alert">{{ state.error.message }}</p>
       <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
     } @else {
-      @if (deleted) {
-        <p class="notice success" role="status">Vijest je obrisana.</p>
+      @if (state.value.data.length) {
+        <div class="cms-table">
+          <div class="table-header article-columns" aria-hidden="true">
+            <span>Vijest</span><span>Kategorija</span><span>Status</span><span>Autor</span
+            ><span>Izmijenjeno</span><span></span>
+          </div>
+          <ul class="cms-articles" aria-label="Vijesti u uredništvu">
+            @for (article of state.value.data; track article.id) {
+              <li class="article-columns">
+                <h2>
+                  <a
+                    [routerLink]="['/urednistvo', article.id, 'uredi']"
+                    queryParamsHandling="preserve"
+                    >{{ article.title }}</a
+                  >
+                </h2>
+                <span class="topic">{{ article.category.name }}</span>
+                <span
+                  class="pill"
+                  [class.active]="article.status === 'published'"
+                  [class.draft]="article.status === 'draft'"
+                >
+                  @if (article.status === 'published') {
+                    Objavljeno
+                  } @else {
+                    Nacrt<span class="sr-only"> · nije javno vidljiv</span>
+                  }
+                </span>
+                <span class="writer">{{ article.author }}</span
+                ><time [attr.datetime]="article.updated_at"
+                  >{{ article.updated_at | date: 'd. M. y.' }}
+                  <small>{{ article.updated_at | date: 'HH:mm' }}</small></time
+                ><app-icon name="arrow" />
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <app-icon [name]="empty() ? 'news' : 'search'" />
+          @if (state.value.meta.page > 1) {
+            <h2>Nema zapisa na ovoj stranici.</h2>
+            <a [routerLink]="[]" [queryParams]="{ page: null }" queryParamsHandling="merge"
+              >Prva stranica</a
+            >
+          } @else if (filtered()) {
+            <h2>Nema rezultata</h2>
+            <p>Promijeni pojam pretrage ili očisti filtre.</p>
+            <a class="button" routerLink=".">Prikaži sve</a>
+          } @else {
+            <h2>Još nema vijesti</h2>
+            <p>Izradi prvu vijest i spremi je kao nacrt ili je odmah objavi.</p>
+            <a class="button button-accent" routerLink="/urednistvo/novo"
+              ><app-icon name="add" />Nova vijest</a
+            >
+          }
+        </div>
       }
-      <ul class="cms-articles" aria-label="Vijesti u uredništvu">
-        @for (article of state.value.data; track article.id) {
-          <li>
-            <h2>
-              <a [routerLink]="['/urednistvo', article.id, 'uredi']">{{ article.title }}</a>
-            </h2>
-            <p class="meta">{{ article.category.name }} · {{ article.author }}</p>
-            <p class="meta">
-              <strong>{{
-                article.status === 'published' ? 'Objavljeno' : 'Nacrt · nije javno vidljiv'
-              }}</strong>
-              · Izmijenjeno
-              {{ article.updated_at | date: 'd. MMMM y., HH:mm' }}
-            </p>
-          </li>
-        } @empty {
-          <li>Nema vijesti za prikaz.</li>
-        }
-      </ul>
 
       @let page = state.value.meta;
       @if (page.last_page > 1 || page.page > 1) {
-        <nav class="cms-actions" aria-label="Stranice uredničkih vijesti">
+        <nav class="cms-actions paging" aria-label="Stranice uredničkih vijesti">
           @if (page.page > 1) {
             <a
               [routerLink]="[]"
               [queryParams]="{ page: page.page - 1 }"
               queryParamsHandling="merge"
             >
-              Prethodna stranica
+              <app-icon name="left" /><span class="sr-only">Prethodna stranica</span>
             </a>
           }
-          <span>Stranica {{ page.page }} / {{ page.last_page }}</span>
+          <span class="result-count"
+            >Prikazano {{ state.value.data.length }} od {{ page.total }}</span
+          ><span>Stranica {{ page.page }} od {{ page.last_page }}</span>
           @if (page.page < page.last_page) {
             <a
               [routerLink]="[]"
               [queryParams]="{ page: page.page + 1 }"
               queryParamsHandling="merge"
             >
-              Sljedeća stranica
+              <app-icon name="arrow" /><span class="sr-only">Sljedeća stranica</span>
             </a>
           }
         </nav>

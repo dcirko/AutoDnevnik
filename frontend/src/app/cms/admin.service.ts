@@ -24,7 +24,7 @@ export class AdminService {
 
   categories() {
     return this.http
-      .get<{ data: ArticleCategory[] }>(this.categoriesUrl)
+      .get<{ data: (ArticleCategory & { articles_count: number })[] }>(this.categoriesUrl)
       .pipe(map(({ data }) => data));
   }
 
@@ -46,8 +46,8 @@ export class AdminService {
     return this.auth.withCsrf(() => this.http.delete<void>(this.categoriesUrl + '/' + id));
   }
 
-  users(q: string, page: string) {
-    return this.http.get<AdminUserPage>(this.usersUrl, { params: { q, page } });
+  users(params: Record<string, string>) {
+    return this.http.get<AdminUserPage>(this.usersUrl, { params });
   }
 
   updateUser(id: number, changes: AdminUserChanges) {

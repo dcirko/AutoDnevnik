@@ -77,6 +77,7 @@ test('registracija prikazuje pogrešku uz polje i ponovno omogućuje slanje', as
   await page.getByRole('button', { name: 'Izradi račun' }).click();
   try {
     await expect(page.getByRole('button', { name: 'Spremanje…' })).toBeDisabled();
+    await expect(page.getByRole('link', { name: 'Prijavi se', exact: true })).toHaveCount(0);
   } finally {
     completeRequest();
   }

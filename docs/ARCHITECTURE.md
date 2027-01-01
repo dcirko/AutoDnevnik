@@ -39,6 +39,8 @@ Laravel 13 instalira se Composerom (MIT licenca, točna verzija u lockfileu). PH
 
 ## Vizualni identitet sučelja
 
+Glavne stranice koriste najviše 68 rem za sadržaj. Kartice za prijavu, registraciju i profil te stupac teksta vijesti uži su radi čitljivosti. Obrasci vozila i vijesti traže potvrdu pri odlasku s nespremljenim izmjenama unutar aplikacije. Potvrde uspjeha mogu se zatvoriti i nestaju nakon pet sekundi. Pogreške ostaju uz obrazac ili polje na koje se odnose.
+
 Službena paleta vrijedi za sve stranice, module i komponente AutoDnevnika. Globalne CSS varijable definirane su u [`frontend/src/styles.css`](../frontend/src/styles.css) i dostupne su Angularovim komponentama.
 
 | Boja | CSS varijabla | Uporaba |
@@ -252,9 +254,9 @@ Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Pop
 
 ### Uredništvo vijesti
 
-Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
+Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Popis kombinira pretragu naslova s filtrima `category_id` i `status` (`draft` ili `published`). Povratak s obrasca čuva pretragu, filtre i stranicu u URL-u. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
 
-Na obrascu nove vijesti „Spremi nacrt” ostavlja tekst u uredništvu. „Spremi i objavi” prvo stvara nacrt, a zatim za njegov ID šalje zaseban zahtjev za objavu. Obrazac nakon toga provjerava stanje dohvatom uredničkog detalja. Ako objava nije uspjela, autor može odabrati „Objavi vijest” na istom nacrtu. Rubrika „Vijesti i savjeti” prikazuje objavljene vijesti, a početna stranica tri najnovije.
+Na obrascu nove vijesti „Spremi nacrt” ostavlja tekst u uredništvu. Urednik može otvoriti pretpregled bez slanja obrasca. Ako je odabrao naslovnu sliku, nakon stvaranja nacrta slijedi prijenos slike s alternativnim tekstom. „Spremi i objavi” šalje zaseban zahtjev za objavu tek nakon uspješnog spremanja teksta i eventualne slike. Ako prijenos ne uspije, obrazac otvara spremljeni nacrt i zadržava datoteku i opis za ponovni pokušaj. Obrazac nakon toga provjerava stanje dohvatom uredničkog detalja. Ako objava nije uspjela, autor može odabrati „Objavi vijest” na istom nacrtu. Rubrika „Vijesti i savjeti” prikazuje objavljene vijesti, a početna stranica tri najnovije.
 
 Laravel provjerava aktivnost i ulogu prije čitanja zapisa i provodi `ArticlePolicy` pri radu s konkretnom viješću. `CmsArticles` ograničava urednički popis na autora iz sesije i sanitizira HTML pri upisu i prvoj objavi nacrta. Dopušteni su odlomci, prijelomi reda, podebljanje, kurziv, podnaslovi, popisi i citati, bez HTML atributa. Sadržaj bez teksta nakon sanitizacije vraća pogrešku uz polje. Izvorni autor ostaje evidentiran i kada vijest uredi administrator.
 
@@ -268,9 +270,9 @@ Promjene slike i brisanje vijesti zaključavaju pripadajuću vijest u MySQL tran
 
 Administrator iz izbornika „Admin” otvara `/administracija/kategorije` i `/administracija/korisnici`. Angularovi obrasci šalju upite kroz `AdminService`, koji za promjene koristi isti CSRF tok kao profil i uredništvo. Laravel primjenjuje `account:admin` na sve rute te provjerava CSRF na zahtjevima koji mijenjaju stanje.
 
-`AdminCategoryController` koristi `Categories` za popis, spremanje i brisanje. Isti se popis čita i javnom rutom kategorija. Naziv ima najviše 100 znakova i jedinstven je prema postojećoj MySQL kolaciji. Strani ključ odbija brisanje kategorije s povezanom viješću, uključujući nacrt, a API vraća `409`. Sučelje traži potvrdu prije brisanja.
+`AdminCategoryController` koristi `Categories` za popis, spremanje i brisanje. Administratorski popis uz svaku kategoriju vraća `articles_count`, uključujući nacrte. Javna ruta izostavlja taj podatak. Naziv ima najviše 100 znakova i jedinstven je prema postojećoj MySQL kolaciji. Strani ključ odbija brisanje kategorije s povezanom viješću, uključujući nacrt, a API vraća `409`. Sučelje traži potvrdu prije brisanja.
 
-`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu. `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun, čak ni kad postoje drugi aktivni administratori. Vlastiti je račun označen s „Tvoj račun” i nema radnju za uređivanje pristupa.
+`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu te filtre `role` i `is_active` (`0` ili `1`). `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun, čak ni kad postoje drugi aktivni administratori. Vlastiti je račun označen s „Tvoj račun” i nema radnju za uređivanje pristupa.
 
 Prijava sprema `session_version` u sesiju. `EnsureAccountAccess` na svakom zaštićenom zahtjevu provjerava aktivnost, verziju sesije i trenutačnu ulogu. Deaktivacija povećava verziju u bazi, pa ranije sesije ostaju poništene nakon ponovne aktivacije. Sesije stvorene prije migracije vrijede kao verzija `0`. Korisnik s promijenjenom ulogom dobiva aktualne ovlasti pri sljedećem zahtjevu. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Odluka D-029](DECISIONS.md#d-029--administracija-kategorija-i-računa)
 

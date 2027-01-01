@@ -13,7 +13,10 @@ export default defineConfig({
     reuseExistingServer: !process.env['CI'],
   },
   projects: [
-    { name: 'registration', testMatch: ['registration.spec.ts', 'navigation.spec.ts'] },
+    {
+      name: 'registration',
+      testMatch: ['registration.spec.ts', 'navigation.spec.ts', 'redesign.spec.ts'],
+    },
     {
       name: 'session',
       testMatch: ['session.spec.ts', 'vehicle-records.spec.ts', 'trip-planner.spec.ts'],

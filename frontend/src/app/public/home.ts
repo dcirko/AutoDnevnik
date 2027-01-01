@@ -1,3 +1,5 @@
+import { Icon } from '../icon';
+import { Subject, startWith, switchMap } from 'rxjs';
 import { FleetOverview } from '../vehicles/fleet-overview';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,10 +9,18 @@ import { ArticleCard } from './article-card';
 import { NewsService } from './news.service';
 
 @Component({
-  imports: [FleetOverview, ArticleCard, RouterLink],
+  imports: [Icon, FleetOverview, ArticleCard, RouterLink],
   templateUrl: './home.html',
 })
 export class Home {
   protected readonly account = inject(AuthService).account;
-  protected readonly latest = toSignal(inject(NewsService).list(), { requireSync: true });
+  private readonly news = inject(NewsService);
+  protected readonly refresh = new Subject<void>();
+  protected readonly latest = toSignal(
+    this.refresh.pipe(
+      startWith(undefined),
+      switchMap(() => this.news.list()),
+    ),
+    { requireSync: true },
+  );
 }

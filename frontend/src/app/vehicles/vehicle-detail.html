@@ -1,5 +1,5 @@
 <section class="vehicles-page vehicle-profile">
-  <a routerLink="/vozila">Sva moja vozila</a>
+  <a class="back-link" routerLink="/vozila"><app-icon name="back" /> Sva moja vozila</a>
   @let state = detail();
   @switch (state.status) {
     @case ('loading') {
@@ -9,10 +9,10 @@
     @case ('error') {
       <h1>{{ state.error.missing ? 'Vozilo nije pronađeno' : 'Vozilo' }}</h1>
       @if (!state.error.missing) {
-        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
         @if (state.error.signIn) {
-          <a routerLink="/prijava">Prijavi se</a>
+          <app-access-notice [message]="state.error.message" />
         } @else {
+          <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
           <button class="vehicle-action" type="button" (click)="refresh.next()">
             Pokušaj ponovno
           </button>
@@ -22,7 +22,7 @@
     @case ('ready') {
       @let vehicle = state.value;
       @if (saved) {
-        <p class="vehicle-notice success" role="status">Vozilo je spremljeno.</p>
+        <app-notification message="Vozilo je spremljeno." />
       }
       <div class="vehicle-heading profile-heading">
         <h1>{{ vehicle.name }}</h1>

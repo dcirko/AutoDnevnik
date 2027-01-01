@@ -1,3 +1,4 @@
+import { AccessNotice } from '../access-notice';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -17,8 +18,6 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 import {
-  Dashboard,
-  RecordSummary,
   FuelGrade,
   FuelOffer,
   fuelGrades,
@@ -38,9 +37,14 @@ import { EuroPipe } from './euro.pipe';
 import { Vehicle, vehicleError, VehicleService, vehicleState } from './vehicle.service';
 import { FocusFormError } from '../focus-form-error';
 
+import { Notification } from '../notification';
+import { Icon } from '../icon';
 @Component({
   selector: 'app-vehicle-records',
   imports: [
+    AccessNotice,
+    Icon,
+    Notification,
     RecordAttachments,
     CostCharts,
     EuroPipe,
@@ -103,19 +107,11 @@ export class VehicleRecords implements OnInit {
   );
   protected readonly summary = toSignal(
     combineLatest([this.vehicleId, this.refresh]).pipe(
-      switchMap(([id]) =>
-        vehicleState<Dashboard | RecordSummary>(
-          this.section()
-            ? this.records.dashboard(Number(id), { from: '', to: '' })
-            : this.records.summary(id),
-        ),
-      ),
+      switchMap(([id]) => vehicleState(this.records.dashboard(Number(id), { from: '', to: '' }))),
     ),
     { initialValue: { status: 'loading' } as const },
   );
-  protected isDashboard(value: RecordSummary): value is Dashboard {
-    return 'services_eur' in value;
-  }
+
   protected readonly showCharts = signal(false);
   protected readonly history = toSignal(
     combineLatest([this.vehicleId, this.refresh, toObservable(this.showCharts)]).pipe(

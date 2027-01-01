@@ -2,6 +2,19 @@
 
 ## Trenutačno stanje
 
+### Sučelje računa, vozila, vijesti i administracije
+
+Prijava i registracija dijele raspored, prikaz lozinke i povratnu informaciju o unosu. Profil odvaja podatke računa od promjene lozinke. Obrazac vozila grupira dodatne podatke, a izravna poveznica na evidencije vozila koristi sažetak i prikaz zapisa kao stranice pojedinačnih evidencija.
+
+Javna početna stranica u podnožju vodi na „O projektu”. Detalj vijesti čuva povratak na filtrirani popis. Uredništvo ima filtre, pretpregled i odabir slike prije prvog spremanja. Administrator vidi broj vijesti po kategoriji, mijenja naziv u retku i uređuje pristup računu u bočnom panelu. Nepoznate adrese nude povratak na početnu.
+
+Za prijavu i registraciju koristi se [fotografija šumske ceste autora Uran Wang](https://unsplash.com/photos/7mwyeUtdmSw), a na stranici „O projektu” [fotografija automobila autora Alberto Frías](https://unsplash.com/photos/J1_WY2QF7vI). Obje su spremljene lokalno pod [licencom Unsplasha](https://unsplash.com/license).
+
+Provjereno 1. siječnja 2027. Prošli su produkcijska izgradnja, provjere formata, provjera API ugovora, 71 test backenda, 20 provjera baze i 68 HTTP provjera. U pregledniku su prošla 54 testa, od čega 31 za registraciju, navigaciju i sučelje, 15 za sesije, vozila i planer, sedam za uredništvo i administraciju te vizualna usporedba troškova. Nakon promjene prikaza evidencija pregledana je i obnovljena referentna snimka na 1280 px.
+
+Na 26 prikaza s oglednim podacima nije bilo vodoravnog prelijevanja na širinama 320, 390, 768, 820, 1024, 1280, 1440 i 1920 px. Na 320, 390 i 1440 px dodatno su provjereni fokus i širina obrasca za promjenu pristupa, uređivanja kategorije, pretpregleda članka i dijaloga za brisanje i odbacivanje promjena.
+
+
 ### Evidencije, podsjetnici i statistika vozila
 
 Servisi, gorivo i punjenja te dodatni troškovi prikazuju sažetak za odabrano vozilo neovisno o stranici popisa. Na širokom zaslonu zapisi su u tablici, a na užem u karticama. Odabirom retka ili kartice otvara se bočni panel s detaljima, prilozima i radnjama za uređivanje i brisanje. Na mobitelu panel zauzima cijeli zaslon.

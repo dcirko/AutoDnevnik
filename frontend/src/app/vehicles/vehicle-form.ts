@@ -1,3 +1,4 @@
+import { AccessNotice } from '../access-notice';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -7,6 +8,7 @@ import {
   inject,
   Injector,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -22,6 +24,8 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { Icon } from '../icon';
+import { DiscardDialog } from '../discard-dialog';
 import { VehiclePhoto } from './vehicle-photo';
 import { preparePhoto } from './prepare-photo';
 import { AuthService } from '../auth/auth.service';
@@ -47,6 +51,7 @@ type Field = {
   key: keyof VehicleInput | 'power_ks';
   label: string;
   type?: 'date' | 'number';
+  placeholder?: string;
   length?: number;
   min?: number;
   max?: number;
@@ -56,7 +61,15 @@ type Field = {
 };
 
 @Component({
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, VehiclePhoto],
+  imports: [
+    AccessNotice,
+    Icon,
+    DiscardDialog,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    VehiclePhoto,
+  ],
   templateUrl: './vehicle-form.html',
   styleUrl: './vehicle-form.css',
 })
@@ -66,6 +79,14 @@ export class VehicleForm {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly discard = viewChild.required(DiscardDialog);
+  canLeave() {
+    return (
+      !this.auth.account() ||
+      (!this.form.dirty && this.photo() === undefined && !this.preparing()) ||
+      this.discard().confirm()
+    );
+  }
   protected readonly refresh = new Subject<void>();
   protected readonly pending = signal(false);
   protected readonly preparing = signal(false);
@@ -81,11 +102,12 @@ export class VehicleForm {
     {
       title: 'Osnovni podaci',
       fields: [
-        { key: 'name', label: 'Naziv', length: 100 },
-        { key: 'make', label: 'Marka', length: 80 },
-        { key: 'model', label: 'Model', length: 100 },
+        { key: 'name', placeholder: 'Npr. Moj auto', label: 'Naziv', length: 100 },
+        { key: 'make', placeholder: 'Npr. Opel', label: 'Marka', length: 80 },
+        { key: 'model', placeholder: 'Npr. Corsa', label: 'Model', length: 100 },
         {
           key: 'production_year',
+          placeholder: 'GGGG',
           label: 'Godina proizvodnje',
           min: 1886,
           max: 2100,
@@ -94,6 +116,7 @@ export class VehicleForm {
         { key: 'energy_type', label: 'Vrsta energije', options: Object.entries(energyLabels) },
         {
           key: 'initial_odometer_km',
+          placeholder: 'Npr. 42000',
           label: 'Početna kilometraža (km)',
           min: 0,
           max: 4294967295,
@@ -307,8 +330,11 @@ export class VehicleForm {
         finalize(() => this.pending.set(false)),
       )
       .subscribe({
-        next: (vehicle) =>
-          void this.router.navigate(['/vozila', vehicle.id], { state: { vehicleSaved: true } }),
+        next: (vehicle) => {
+          this.form.markAsPristine();
+          this.setPhoto(undefined);
+          void this.router.navigate(['/vozila', vehicle.id], { state: { vehicleSaved: true } });
+        },
         error: (error: unknown) => {
           const failure = vehicleError(
             error,

@@ -28,7 +28,7 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/ArticleCategory' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminCategorySummary' } }
         '401': { $ref: '#/components/responses/SignInRequired' }
         '403': { $ref: '#/components/responses/AccountForbidden' }
         '500': { $ref: '#/components/responses/AccountError' }
@@ -89,6 +89,8 @@ paths:
       description: Dostupno aktivnom administratoru. Uključuje neaktivne račune. Stranica sadrži do 20 zapisa.
       security: [{ sessionCookie: [] }]
       parameters:
+        - { name: role, in: query, schema: { type: string, enum: [user, editor, admin] } }
+        - { name: is_active, in: query, schema: { type: integer, enum: [0, 1] } }
         - { name: q, in: query, schema: { type: string, maxLength: 254 }, description: Doslovan podniz imena ili e-maila. }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
@@ -161,6 +163,7 @@ paths:
       security: [{ sessionCookie: [] }]
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Doslovan podniz naslova. }
+        - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
@@ -1803,6 +1806,13 @@ components:
           properties:
             id: { type: integer, minimum: 1 }
             production_year: { type: integer, nullable: true, minimum: 1886, maximum: 2100, description: Za stare zapise može ostati nepoznata., example: 2015 }
+    AdminCategorySummary:
+      allOf:
+        - $ref: '#/components/schemas/ArticleCategory'
+        - type: object
+          required: [articles_count]
+          properties:
+            articles_count: { type: integer, minimum: 0, description: Broj povezanih vijesti uključujući nacrte. }
     ArticleCategory:
       type: object
       required: [id, name]

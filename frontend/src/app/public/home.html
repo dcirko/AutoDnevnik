@@ -47,6 +47,7 @@
       }
       @case ('error') {
         <p class="notice error" role="alert">Vijesti trenutačno nisu dostupne.</p>
+        <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
       }
       @case ('ready') {
         <div class="news-grid">
@@ -59,4 +60,9 @@
       }
     }
   </section>
+  @if (account() === null) {
+    <footer>
+      <a class="back-link" routerLink="/o-projektu">O projektu <app-icon name="right" /></a>
+    </footer>
+  }
 </div>

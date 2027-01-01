@@ -1,16 +1,30 @@
+import { AccessNotice } from '../access-notice';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+
 import { finalize } from 'rxjs';
 import { accountError } from './account-error';
 import { AccountProfile, AuthService, roleNames } from './auth.service';
+import { Notification } from '../notification';
+import { PasswordRules } from '../auth/password-rules';
+import { Icon } from '../icon';
+import { PasswordToggle } from '../auth/password-toggle';
 import { FocusFormError } from '../focus-form-error';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, RouterLink, FocusFormError],
+  imports: [
+    AccessNotice,
+    Icon,
+    PasswordToggle,
+    Notification,
+    PasswordRules,
+    ReactiveFormsModule,
+
+    FocusFormError,
+  ],
   templateUrl: './profile.html',
   styleUrl: './account-form.css',
 })

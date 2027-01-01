@@ -14,7 +14,12 @@ final class AdminUserController
 {
     public function index(AdminUserIndexRequest $request, AdminUsers $users): JsonResponse
     {
-        $accounts = $users->page($request->validated('q'), $request->integer('page', 1));
+        $accounts = $users->page(
+            $request->validated('q'),
+            $request->integer('page', 1),
+            $request->validated('role'),
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+        );
 
         return response()->json([
             'data' => $accounts->getCollection()->map($this->summary(...)),

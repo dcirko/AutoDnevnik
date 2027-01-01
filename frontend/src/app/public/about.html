@@ -1,13 +1,48 @@
-<div class="public-page page-reading">
+<section class="public-page project">
+  <a class="back-link" routerLink="/"><app-icon name="back" /> Početna</a>
   <h1>O projektu</h1>
-  <p class="lead">
-    AutoDnevnik je web aplikacija za vlasnike vozila koja se razvija za kolegij Napredne tehnike
-    projektiranja web servisa.
-  </p>
-  <p>
-    Cilj projekta je objediniti podatke o vozilima, održavanju, točenju i punjenju, kilometraži,
-    troškovima i rokovima na jednom mjestu.
-  </p>
-  <p>Javni dio aplikacije donosi automobilske vijesti i savjete.</p>
-  <a routerLink="/vijesti">Pogledaj vijesti i savjete</a>
-</div>
+  <div class="about-intro">
+    <div>
+      <h2>Jedno mjesto za sva tvoja vozila</h2>
+      <p class="lead">
+        AutoDnevnik povezuje evidenciju troškova, održavanje vozila i planiranje putovanja.
+      </p>
+      @if (account() === null) {
+        <div class="welcome-actions">
+          <a class="button button-accent" routerLink="/registracija">Otvori račun</a
+          ><a class="back-link" routerLink="/prijava">Prijavi se <app-icon name="right" /></a>
+        </div>
+      } @else if (account()) {
+        <a routerLink="/vozila" class="button button-accent">Moja vozila</a>
+      }
+    </div>
+    <img src="/automobil.jpg" alt="Bijeli automobil uz šumsku cestu" />
+  </div>
+  <div class="news-grid">
+    <div>
+      <app-icon name="fuel" />
+      <h3>Troškovi i gorivo</h3>
+      <p>Prati iznose za gorivo, punjenje, osiguranje i ostale troškove.</p>
+    </div>
+    <div>
+      <app-icon name="wrench" />
+      <h3>Servisi i podsjetnici</h3>
+      <p>Zapiši obavljene servise i postavi podsjetnik za sljedeći pregled.</p>
+    </div>
+    <div>
+      <app-icon name="map" />
+      <h3>Planer putovanja</h3>
+      <p>Procijeni trošak puta prema udaljenosti, potrošnji i cestarini.</p>
+    </div>
+  </div>
+  <footer>
+    <h2>O nastanku projekta</h2>
+    <p>
+      AutoDnevnik je studentski projekt izrađen za kolegij Napredne tehnike projektiranja web
+      servisa.
+    </p>
+    <a class="back-link" routerLink="/vijesti"
+      >Pogledaj vijesti i savjete <app-icon name="right"
+    /></a>
+  </footer>
+</section>

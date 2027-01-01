@@ -15,9 +15,14 @@ final class Categories
 {
     public const NAME_TAKEN = 'Kategorija s tim nazivom već postoji.';
 
-    public function all(): Collection
+    public function all(bool $includeCounts = false): Collection
     {
-        return Category::query()->orderBy('name')->get(['id', 'name']);
+        $query = Category::query()->select(['id', 'name'])->orderBy('name');
+        if ($includeCounts) {
+            $query->withCount('articles');
+        }
+
+        return $query->get();
     }
 
     public function save(Category $category, string $name): Category

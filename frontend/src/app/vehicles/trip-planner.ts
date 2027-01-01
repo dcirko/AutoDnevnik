@@ -1,3 +1,5 @@
+import { AccessNotice } from '../access-notice';
+import { Notification } from '../notification';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +11,7 @@ import { TripResult } from './trip-result';
 import { EuroPipe } from './euro.pipe';
 
 @Component({
-  imports: [RouterLink, TripEditor, TripResult, EuroPipe],
+  imports: [AccessNotice, Notification, RouterLink, TripEditor, TripResult, EuroPipe],
   templateUrl: './trip-planner.html',
   styleUrl: './trip-planner.css',
 })

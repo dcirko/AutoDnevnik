@@ -1,5 +1,7 @@
-<section class="vehicles-page vehicle-reading">
-  <a routerLink="/vozila">Sva moja vozila</a>
+<section class="vehicles-page vehicle-edit">
+  <app-discard-dialog /><a class="back-link" routerLink="/vozila"
+    ><app-icon name="back" /> Sva moja vozila</a
+  >
   <h1>{{ editing || savedProfile() ? 'Uredi vozilo' : 'Dodaj vozilo' }}</h1>
   @let state = vehicle();
   @switch (state.status) {
@@ -7,17 +9,19 @@
       <p role="status">Učitavanje obrasca…</p>
     }
     @case ('error') {
-      <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
       @if (state.error.signIn) {
-        <a routerLink="/prijava">Prijavi se</a>
-      } @else if (!state.error.missing) {
-        <button class="vehicle-action" type="button" (click)="refresh.next()">
-          Pokušaj ponovno
-        </button>
+        <app-access-notice [message]="state.error.message" />
+      } @else {
+        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
+        @if (!state.error.missing) {
+          <button class="vehicle-action" type="button" (click)="refresh.next()">
+            Pokušaj ponovno
+          </button>
+        }
       }
     }
     @case ('ready') {
-      <form class="vehicle-panel" [formGroup]="form" (ngSubmit)="save()">
+      <form [formGroup]="form" (ngSubmit)="save()">
         @let failure = error();
         @if (failure) {
           <p class="vehicle-notice error" role="alert" tabindex="-1">{{ failure.message }}</p>
@@ -25,9 +29,7 @@
             <a routerLink="/prijava">Prijavi se</a>
           }
         }
-        <p class="vehicle-muted">
-          Osnovni podaci su obavezni. Ostale podatke možeš dopuniti kasnije.
-        </p>
+
         @if (state.value && state.value.production_year === null) {
           <p class="vehicle-notice warning">
             Godina proizvodnje još nije poznata. Ostale podatke možeš spremiti bez nje.
@@ -41,161 +43,180 @@
             Spremanjem električnog pogona uklonit će se obujam motora i emisijski standard.
           </p>
         }
-        @for (group of groups; track group.title; let basic = $first) {
-          <ng-template #fields>
-            <fieldset class="vehicle-fields" [attr.aria-label]="group.title" [disabled]="pending()">
-              @for (field of group.fields; track field.key) {
-                @if (
-                  (!field.combustionOnly || values().energy_type !== 'electricity') &&
-                  (!field.otherFor || values()[field.otherFor] === 'other')
-                ) {
-                  @let fieldId = 'vehicle-' + field.key;
-                  @let message = failure?.fields?.[field.key];
-                  @let required =
-                    basic
-                      ? field.key !== 'production_year' || state.value?.production_year !== null
-                      : !!field.otherFor;
-                  <div>
-                    <label [for]="fieldId">{{ field.label }}</label>
-                    @if (field.options) {
-                      <select
-                        [id]="fieldId"
-                        [formControlName]="field.key"
-                        [required]="required"
-                        [attr.aria-invalid]="message ? 'true' : null"
-                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                      >
-                        @if (basic) {
-                          <option value="">Odaberi vrstu energije</option>
+        <div class="edit-grid">
+          <div class="edit-data">
+            @for (group of groups; track group.title; let basic = $first; let index = $index) {
+              <ng-template #fields>
+                <fieldset
+                  class="vehicle-fields"
+                  [attr.aria-label]="group.title"
+                  [disabled]="pending()"
+                >
+                  @for (field of group.fields; track field.key) {
+                    @if (
+                      (!field.combustionOnly || values().energy_type !== 'electricity') &&
+                      (!field.otherFor || values()[field.otherFor] === 'other')
+                    ) {
+                      @let fieldId = 'vehicle-' + field.key;
+                      @let message = failure?.fields?.[field.key];
+                      @let required =
+                        basic
+                          ? field.key !== 'production_year' || state.value?.production_year !== null
+                          : !!field.otherFor;
+                      <div>
+                        <label [for]="fieldId">{{ field.label }}</label>
+                        @if (field.options) {
+                          <select
+                            [id]="fieldId"
+                            [formControlName]="field.key"
+                            [required]="required"
+                            [attr.aria-invalid]="message ? 'true' : null"
+                            [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                          >
+                            @if (basic) {
+                              <option value="">Odaberi vrstu energije</option>
+                            } @else {
+                              <option [ngValue]="null">Nije odabrano</option>
+                            }
+                            @for (option of field.options; track option[0]) {
+                              <option [value]="option[0]">{{ option[1] }}</option>
+                            }
+                          </select>
+                        } @else if (field.type === 'number') {
+                          <input
+                            [placeholder]="field.placeholder ?? ''"
+                            type="number"
+                            [attr.min]="field.min"
+                            [attr.max]="field.max"
+                            [step]="field.key === 'power_kw' ? '0.01' : '1'"
+                            [id]="fieldId"
+                            [formControlName]="field.key"
+                            [required]="required"
+                            [attr.aria-invalid]="message ? 'true' : null"
+                            [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                          />
                         } @else {
-                          <option [ngValue]="null">Nije odabrano</option>
+                          <input
+                            [placeholder]="field.placeholder ?? ''"
+                            [type]="field.type ?? 'text'"
+                            [id]="fieldId"
+                            [formControlName]="field.key"
+                            [required]="required"
+                            [attr.maxlength]="field.length ?? null"
+                            [attr.aria-invalid]="message ? 'true' : null"
+                            [attr.aria-describedby]="message ? fieldId + '-error' : null"
+                          />
                         }
-                        @for (option of field.options; track option[0]) {
-                          <option [value]="option[0]">{{ option[1] }}</option>
+                        @if (field.key === 'vin') {
+                          <div aria-live="polite">
+                            @if (vinManufacturer(values().vin, values().make); as maker) {
+                              <span>Država proizvođača: {{ maker.country }}</span>
+                              @if (maker.mismatch) {
+                                <p class="vehicle-notice warning">
+                                  Provjeri marku. Oznaka {{ maker.code }} obično označava
+                                  {{ maker.make }}.
+                                </p>
+                              }
+                            } @else if (values().vin?.trim()?.length === 17) {
+                              <span>Država proizvođača nije prepoznata.</span>
+                            }
+                          </div>
                         }
-                      </select>
-                    } @else if (field.type === 'number') {
-                      <input
-                        type="number"
-                        [attr.min]="field.min"
-                        [attr.max]="field.max"
-                        [step]="field.key === 'power_kw' ? '0.01' : '1'"
-                        [id]="fieldId"
-                        [formControlName]="field.key"
-                        [required]="required"
-                        [attr.aria-invalid]="message ? 'true' : null"
-                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                      />
-                    } @else {
-                      <input
-                        [type]="field.type ?? 'text'"
-                        [id]="fieldId"
-                        [formControlName]="field.key"
-                        [required]="required"
-                        [attr.maxlength]="field.length ?? null"
-                        [attr.aria-invalid]="message ? 'true' : null"
-                        [attr.aria-describedby]="message ? fieldId + '-error' : null"
-                      />
-                    }
-                    @if (field.key === 'vin') {
-                      <div aria-live="polite">
-                        @if (vinManufacturer(values().vin, values().make); as maker) {
-                          <span>Država proizvođača: {{ maker.country }}</span>
-                          @if (maker.mismatch) {
-                            <p class="vehicle-notice warning">
-                              Provjeri marku. Oznaka {{ maker.code }} obično označava
-                              {{ maker.make }}.
-                            </p>
-                          }
-                        } @else if (values().vin?.trim()?.length === 17) {
-                          <span>Država proizvođača nije prepoznata.</span>
+                        @if (message) {
+                          <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>
                         }
                       </div>
                     }
-                    @if (message) {
-                      <p class="vehicle-field-error" [id]="fieldId + '-error'">{{ message }}</p>
-                    }
-                  </div>
-                }
-              }
-            </fieldset>
-          </ng-template>
-          @if (basic) {
-            <h2>{{ group.title }}</h2>
-            <ng-container [ngTemplateOutlet]="fields" />
-            <section
-              class="photo-field vehicle-section"
-              (dragover)="$event.preventDefault()"
-              (drop)="$event.preventDefault(); choosePhoto($event.dataTransfer?.files ?? null)"
-            >
-              <h2>Fotografija vozila</h2>
-              <div class="photo-picker">
-                @if (preview(); as image) {
-                  <img [src]="image" alt="Pretpregled fotografije" />
-                } @else {
-                  <app-vehicle-photo
-                    [vehicle]="photo() === null ? null : state.value"
-                    [body]="values().body_type ?? 'other'"
-                  />
-                }
-                <div>
-                  <label class="vehicle-action">
-                    Odaberi fotografiju
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      #picker
-                      [disabled]="pending() || preparing()"
-                      (change)="choosePhoto(picker.files); picker.value = ''"
-                    />
-                  </label>
+                  }
+                </fieldset>
+              </ng-template>
+              @if (basic) {
+                <section class="vehicle-panel">
+                  <h2><app-icon name="car" /> {{ group.title }}</h2>
                   <p class="vehicle-muted">
-                    Neobavezno. Odaberi ili dovuci JPG, PNG ili WebP. Fotografija će se automatski
-                    smanjiti do 1600 px i 2 MB.
+                    Osnovni podaci su obavezni. Ostale možeš dopuniti kasnije.
                   </p>
-                  @if (preparing()) {
-                    <p role="status">Priprema fotografije…</p>
-                  }
-                  @if (photoError()) {
-                    <p class="vehicle-field-error" role="alert">{{ photoError() }}</p>
-                  }
-                  @if (preview() || (state.value?.has_photo && photo() !== null)) {
-                    <button
-                      class="vehicle-action"
-                      type="button"
-                      [disabled]="pending() || preparing()"
-                      (click)="setPhoto(state.value?.has_photo ? null : undefined)"
-                    >
-                      Ukloni fotografiju
-                    </button>
-                  }
-                  @if (state.value?.has_photo && photo() !== undefined) {
-                    <button
-                      class="vehicle-action"
-                      type="button"
-                      [disabled]="pending() || preparing()"
-                      (click)="setPhoto(undefined)"
-                    >
-                      Vrati izvornu fotografiju
-                    </button>
-                  }
-                </div>
+                  <ng-container [ngTemplateOutlet]="fields" />
+                </section>
+              } @else {
+                <details class="vehicle-section" [open]="populated(group.fields, state.value)">
+                  <summary>
+                    <app-icon [name]="index === 1 ? 'id' : index === 2 ? 'car' : 'engine'" />{{
+                      group.title
+                    }}<app-icon name="down" />
+                  </summary>
+                  <ng-container [ngTemplateOutlet]="fields" />
+                </details>
+              }
+            }
+          </div>
+          <section
+            class="photo-field vehicle-panel"
+            (dragover)="$event.preventDefault()"
+            (drop)="$event.preventDefault(); choosePhoto($event.dataTransfer?.files ?? null)"
+          >
+            <h2><app-icon name="camera" /> Fotografija vozila</h2>
+            <div class="photo-picker">
+              @if (preview(); as image) {
+                <img [src]="image" alt="Pretpregled fotografije" />
+              } @else {
+                <app-vehicle-photo
+                  [vehicle]="photo() === null ? null : state.value"
+                  [body]="values().body_type ?? 'other'"
+                />
+              }
+              <div>
+                <label class="vehicle-action">
+                  <app-icon name="upload" /> Odaberi fotografiju
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    #picker
+                    [disabled]="pending() || preparing()"
+                    (change)="choosePhoto(picker.files); picker.value = ''"
+                  />
+                </label>
+                <p class="vehicle-muted">
+                  Neobavezno. Odaberi ili dovuci JPG, PNG ili WebP. Fotografija će se automatski
+                  smanjiti do 1600 px i 2 MB.
+                </p>
+                @if (preparing()) {
+                  <p role="status">Priprema fotografije…</p>
+                }
+                @if (photoError()) {
+                  <p class="vehicle-field-error" role="alert">{{ photoError() }}</p>
+                }
+                @if (preview() || (state.value?.has_photo && photo() !== null)) {
+                  <button
+                    class="vehicle-action"
+                    type="button"
+                    [disabled]="pending() || preparing()"
+                    (click)="setPhoto(state.value?.has_photo ? null : undefined)"
+                  >
+                    Ukloni fotografiju
+                  </button>
+                }
+                @if (state.value?.has_photo && photo() !== undefined) {
+                  <button
+                    class="vehicle-action"
+                    type="button"
+                    [disabled]="pending() || preparing()"
+                    (click)="setPhoto(undefined)"
+                  >
+                    Vrati izvornu fotografiju
+                  </button>
+                }
               </div>
-            </section>
-          } @else {
-            <details class="vehicle-section" [open]="populated(group.fields, state.value)">
-              <summary>{{ group.title }}</summary>
-              <ng-container [ngTemplateOutlet]="fields" />
-            </details>
-          }
-        }
-        <div class="vehicle-actions">
+            </div>
+          </section>
+        </div>
+        <div class="vehicle-actions save-bar">
           <button
             class="vehicle-action primary"
             type="submit"
             [disabled]="pending() || preparing()"
           >
-            {{ pending() ? 'Spremanje…' : 'Spremi vozilo' }}
+            <app-icon name="check" /> {{ pending() ? 'Spremanje…' : 'Spremi vozilo' }}
           </button>
           @if (savedProfile() ?? state.value; as existing) {
             <a [routerLink]="['/vozila', existing.id]">Odustani</a>

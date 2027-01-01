@@ -12,6 +12,7 @@
   --color-midnight: #1a1a2e;
   --color-nav-border: #39435c;
   --color-backdrop: rgb(26 26 46 / 55%);
+  --page-width: 68rem;
   --color-page: #f4f6fa;
   --color-surface: #fff;
   --color-text: var(--color-midnight);
@@ -83,4 +84,166 @@ main {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+app-icon {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.18em;
+  flex: none;
+}
+app-icon .inline-icon {
+  vertical-align: baseline;
+}
+main :is(button, input, select, textarea, a, summary) {
+  scroll-margin-block: 5rem;
+}
+main :is(a, button, input, textarea, select, summary) {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+main a:hover {
+  text-underline-offset: 0.28em;
+}
+main .back-link {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 550;
+  min-height: 2rem;
+}
+main .back-link:hover {
+  text-decoration: underline;
+}
+main .back-link + h1 {
+  margin-top: 1rem;
+}
+.password-toggle,
+.notification button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.password-toggle:hover,
+.notification button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+.password-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  margin-block: 0.25rem;
+}
+.password-rules .met {
+  color: var(--color-success);
+}
+.password-rules app-icon {
+  margin-right: 0.25rem;
+}
+.notification {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 10;
+  max-width: min(28rem, calc(100vw - 2rem));
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-success);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  box-shadow: var(--shadow-card);
+  border-radius: 0.7rem;
+  overflow-wrap: anywhere;
+}
+.notification > app-icon {
+  color: var(--color-success);
+}
+.notification button {
+  flex: none;
+}
+@media (max-width: 48rem) {
+  .notification {
+    right: 1rem;
+    top: 4.75rem;
+  }
+}
+main dialog:not(.drawer) {
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+main dialog.confirmation {
+  width: min(calc(100% - 2rem), 29rem);
+  margin: auto;
+}
+main dialog.confirmation > app-icon {
+  background: var(--color-error-surface);
+  color: var(--color-error);
+  border-radius: 50%;
+  padding: 0.85rem;
+  font-size: 1.4rem;
+}
+main dialog.confirmation h2 {
+  margin: 1rem 0 0.6rem;
+  font-size: 1.45rem;
+}
+main dialog.confirmation p {
+  color: var(--color-text-muted);
+}
+main dialog.confirmation form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+main dialog.confirmation button {
+  border: 1px solid var(--color-secondary);
+  color: var(--color-secondary);
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 650;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+main dialog.confirmation button:hover {
+  background: var(--color-surface-hover);
+}
+main dialog.confirmation .destructive {
+  color: var(--color-surface);
+  background: var(--color-error);
+  border-color: var(--color-error);
+}
+main dialog.confirmation .destructive:hover {
+  background: var(--color-error);
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  main * {
+    transition: none !important;
+  }
 }

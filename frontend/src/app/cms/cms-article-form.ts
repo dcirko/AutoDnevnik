@@ -1,5 +1,7 @@
+import { FocusFormError } from '../focus-form-error';
+import { AccessNotice } from '../access-notice';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,8 +11,21 @@ import { NewsService } from '../public/news.service';
 import { CmsRichText } from './cms-rich-text';
 import { CmsArticle, CmsService, CreatedArticle, cmsError, cmsState } from './cms.service';
 
+import { Icon } from '../icon';
+import { Notification } from '../notification';
+import { DiscardDialog } from '../discard-dialog';
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, CmsRichText],
+  imports: [
+    FocusFormError,
+    AccessNotice,
+    Icon,
+    Notification,
+    DiscardDialog,
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    CmsRichText,
+  ],
   templateUrl: './cms-article-form.html',
 })
 export class CmsArticleForm {
@@ -22,6 +37,42 @@ export class CmsArticleForm {
   private readonly forms = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly discard = viewChild.required(DiscardDialog);
+  private leaving = false;
+  protected readonly account = this.auth.account;
+  protected readonly file = signal<File | null>(null);
+  protected readonly previewUrl = signal('');
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearPreview());
+  }
+
+  canLeave() {
+    if (
+      this.leaving ||
+      !this.account() ||
+      (!this.form.dirty && !this.file() && !this.imageForm.dirty)
+    )
+      return true;
+    return this.discard().confirm();
+  }
+
+  protected selectFile(file: File | null) {
+    if (this.pending()) return;
+    this.clearPreview();
+    this.file.set(file);
+    this.imageWarning.set('');
+    this.imageError.set(null);
+    if (
+      file &&
+      ['image/png', 'image/jpeg', 'image/webp'].includes(file.type) &&
+      file.size <= 2097152
+    )
+      this.previewUrl.set(URL.createObjectURL(file));
+  }
+  private clearPreview() {
+    if (this.previewUrl()) URL.revokeObjectURL(this.previewUrl());
+    this.previewUrl.set('');
+  }
   private creation = this.router.currentNavigation()?.extras.info;
 
   protected readonly refresh = new Subject<void>();
@@ -29,6 +80,7 @@ export class CmsArticleForm {
   protected readonly pending = signal(false);
   protected readonly success = signal('');
   protected readonly error = signal<ReturnType<typeof cmsError> | null>(null);
+  protected readonly imageWarning = signal('');
   protected readonly imageError = signal<ReturnType<typeof cmsError> | null>(null);
   protected readonly deletionError = signal<ReturnType<typeof cmsError> | null>(null);
   protected readonly article = signal<CmsArticle | null>(null);
@@ -49,10 +101,10 @@ export class CmsArticleForm {
       }),
       tap((state) => {
         if (state.status === 'ready') {
-          this.showCreationResult(state.value);
           this.imageError.set(null);
           this.resetForm(state.value);
           this.imageForm.reset({ alt_text: state.value?.image?.alt ?? '' });
+          this.showCreationResult(state.value);
         }
       }),
     ),
@@ -77,6 +129,7 @@ export class CmsArticleForm {
 
     const article = this.article();
     const input = this.form.getRawValue();
+    const file = this.file();
     const fields = Object.keys(this.form.controls);
     if (article) {
       this.send(
@@ -92,9 +145,17 @@ export class CmsArticleForm {
     }
 
     this.send(
-      this.cms.create(input, publish),
+      this.cms.create(
+        input,
+        publish,
+        file ? { file, alt: this.imageForm.controls.alt_text.value } : undefined,
+      ),
       (created) => {
-        void this.router.navigate(['/urednistvo', created.id, 'uredi'], { info: created });
+        this.leaving = true;
+        void this.router.navigate(['/urednistvo', created.id, 'uredi'], {
+          info: created,
+          queryParamsHandling: 'preserve',
+        });
       },
       this.error,
       fields,
@@ -103,7 +164,7 @@ export class CmsArticleForm {
 
   protected publish(published: boolean): void {
     const article = this.article();
-    if (!article || this.pending() || this.form.dirty) return;
+    if (!article || this.pending() || this.form.dirty || this.file()) return;
 
     this.send(
       this.cms.changePublication(article.id, published),
@@ -121,7 +182,7 @@ export class CmsArticleForm {
 
     const request = this.cms.uploadImage(
       entry.id,
-      field.files?.item(0) ?? null,
+      this.file(),
       this.imageForm.controls.alt_text.value,
     );
     this.send(
@@ -167,7 +228,11 @@ export class CmsArticleForm {
       this.cms.delete(id),
       () => {
         dialog.close();
-        void this.router.navigate(['/urednistvo'], { state: { articleDeleted: true } });
+        this.leaving = true;
+        void this.router.navigate(['/urednistvo'], {
+          queryParamsHandling: 'preserve',
+          state: { articleDeleted: true },
+        });
       },
       this.deletionError,
     );
@@ -195,7 +260,14 @@ export class CmsArticleForm {
     this.creation = undefined;
     if (!(created instanceof CreatedArticle) || article?.id !== created.id) return;
 
-    if (article.status === 'published') {
+    if (created.failedImage) {
+      this.selectFile(created.failedImage.file);
+      this.imageForm.reset({ alt_text: created.failedImage.alt });
+      this.imageError.set(created.failedImage.error);
+      this.imageWarning.set(
+        'Nacrt je spremljen bez slike. Provjeri sliku i prenesi je prije objave.',
+      );
+    } else if (article.status === 'published') {
       this.success.set('Vijest je objavljena.');
     } else if (created.publicationError) {
       this.error.set({
@@ -222,6 +294,8 @@ export class CmsArticleForm {
     this.article.set({ ...entry, image: saved.image, updated_at: saved.updated_at });
     this.imageForm.reset({ alt_text: saved.image?.alt ?? '' });
     field.value = '';
+    this.file.set(null);
+    this.clearPreview();
   }
 
   private send<T>(

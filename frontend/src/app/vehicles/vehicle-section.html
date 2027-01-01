@@ -24,10 +24,10 @@
         <p role="status">Učitavanje vozila…</p>
       }
       @case ('error') {
-        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
         @if (state.error.signIn) {
-          <a routerLink="/prijava">Prijavi se</a>
+          <app-access-notice [message]="state.error.message" />
         } @else {
+          <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
           <button class="vehicle-action" (click)="refresh.set(refresh() + 1)">
             Pokušaj ponovno
           </button>

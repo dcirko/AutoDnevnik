@@ -17,6 +17,8 @@ final class AdminUserIndexRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:254'],
+            'role' => ['sometimes', 'required', 'string', 'in:user,editor,admin'],
+            'is_active' => ['sometimes', 'required', 'boolean'],
             'page' => ['sometimes', 'required', 'integer', 'between:1,2147483647'],
         ];
     }
@@ -26,6 +28,8 @@ final class AdminUserIndexRequest extends FormRequest
         return [
             'q.string' => 'Unesi tekst za pretragu.',
             'q.max' => 'Pretraga može sadržavati najviše 254 znaka.',
+            'role' => 'Odaberi valjanu ulogu.',
+            'is_active' => 'Odaberi valjan status računa.',
             'page' => 'Unesi valjan broj stranice.',
         ];
     }

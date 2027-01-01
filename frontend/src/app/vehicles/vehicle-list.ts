@@ -1,3 +1,5 @@
+import { AccessNotice } from '../access-notice';
+import { Notification } from '../notification';
 import { DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,7 +9,7 @@ import { energyLabels, VehicleService, vehicleState } from './vehicle.service';
 import { VehiclePhoto } from './vehicle-photo';
 
 @Component({
-  imports: [RouterLink, DecimalPipe, VehiclePhoto],
+  imports: [AccessNotice, Notification, RouterLink, DecimalPipe, VehiclePhoto],
   templateUrl: './vehicle-list.html',
 })
 export class VehicleList {

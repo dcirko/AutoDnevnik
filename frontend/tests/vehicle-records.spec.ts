@@ -92,11 +92,13 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByRole('heading', { name: 'Parking' })).toBeVisible();
   await expect(page.getByRole('definition').filter({ hasText: /40[,.]20/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Parking', exact: true }).click();
   await page.getByRole('button', { name: 'Uredi zapis' }).click();
   await page.getByLabel('Iznos (EUR)').fill('6.00');
   await page.getByRole('button', { name: 'Spremi zapis' }).click();
   await expect(page.getByRole('definition').filter({ hasText: /41[,.]00/ })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Parking', exact: true }).click();
   await page.getByText('Prilozi', { exact: true }).click();
   const upload = page.getByLabel('Odaberi datoteku');
   const attach = page.getByRole('button', { name: 'Priloži datoteku' });
@@ -203,8 +205,17 @@ test('dugi opisi, stranice i oporavak dodatnih troškova', async ({ page }) => {
   await page.route(base, (route) =>
     route.fulfill({ json: { data: { id: 7, name: 'Probno vozilo', energy_type: 'petrol' } } }),
   );
-  await page.route(base + '/records-summary', (route) =>
-    route.fulfill({ json: { data: { current_odometer_km: 900, total_cost_eur: '210.00' } } }),
+  await page.route(base + '/dashboard**', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          current_odometer_km: 900,
+          services_eur: '0.00',
+          expenses_eur: '210.00',
+          total_cost_eur: '210.00',
+        },
+      },
+    }),
   );
   await page.route(base + '/records/services?*', (route) =>
     route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }),
@@ -252,18 +263,19 @@ test('dugi opisi, stranice i oporavak dodatnih troškova', async ({ page }) => {
     await expenses.hover();
     await expect(expenses).toHaveCSS('background-color', 'rgb(15, 52, 96)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    const row = page.getByRole('listitem').first();
+    const row = page.locator('tbody tr').first();
     await expect(row.getByRole('heading')).toHaveText('A'.repeat(500));
     const amount = row.locator('.record-amount');
     await expect(amount).toHaveText('10,00 €');
     await expect(amount).toHaveCSS('font-variant-numeric', 'tabular-nums');
     await expect(amount).toHaveCSS('text-align', width === 320 ? 'left' : 'right');
     const layout = await row.evaluate((item) => {
-      const [description, price, actions] = Array.from(item.children, (child) =>
-        child.getBoundingClientRect(),
+      const [description, price, actions] = Array.from(
+        item.querySelectorAll('th,.record-amount,td:last-child'),
+        (child) => child.getBoundingClientRect(),
       );
       return {
-        stacked: description.bottom <= price.top && price.bottom <= actions.top,
+        stacked: description.bottom <= price.top && actions.right <= description.right,
         inline: description.right <= price.left && price.right <= actions.left,
       };
     });
@@ -352,8 +364,18 @@ for (const width of [320, 1280]) {
     await page.route(base, (route) =>
       route.fulfill({ json: { data: { id: 9, energy_type: 'petrol', name: 'Auto' } } }),
     );
-    await page.route(base + '/records-summary', (route) =>
-      route.fulfill({ json: { data: { current_odometer_km: 0, total_cost_eur: '0.00' } } }),
+    await page.route(base + '/dashboard**', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            current_odometer_km: 0,
+            services_eur: '0.00',
+            expenses_eur: '0.00',
+            energy_eur: '0.00',
+            total_cost_eur: '0.00',
+          },
+        },
+      }),
     );
     await page.route(base + '/records/*?*', (route) =>
       route.fulfill({ json: { data: [], meta: { page: 1, last_page: 1 } } }),

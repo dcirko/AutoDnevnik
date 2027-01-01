@@ -1,3 +1,8 @@
+import { AccessNotice } from '../access-notice';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterNextRender, Injector } from '@angular/core';
+import { Icon } from '../icon';
+import { Notification } from '../notification';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -8,12 +13,13 @@ import { AdminService } from './admin.service';
 import { cmsError, cmsState } from './cms.service';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [AccessNotice, NgTemplateOutlet, Icon, Notification, ReactiveFormsModule, RouterLink],
   templateUrl: './admin-categories.html',
 })
 export class AdminCategories {
   private readonly admin = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   protected readonly refresh = new Subject<void>();
   protected readonly categories = toSignal(
@@ -39,7 +45,7 @@ export class AdminCategories {
     this.formError.set('');
     this.error.set(null);
     this.success.set('');
-    this.nameInput()?.nativeElement.focus();
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected cancelEdit(): void {

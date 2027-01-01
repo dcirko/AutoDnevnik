@@ -41,10 +41,15 @@ export function cmsError(error: unknown, controls: readonly string[] = []) {
   };
 }
 
+interface ArticleImage {
+  file: File;
+  alt: string;
+}
 export class CreatedArticle {
   constructor(
     readonly id: number,
     readonly publicationError: ReturnType<typeof cmsError> | null = null,
+    readonly failedImage: (ArticleImage & { error: ReturnType<typeof cmsError> }) | null = null,
   ) {}
 }
 
@@ -67,8 +72,8 @@ export class CmsService {
   private readonly auth = inject(AuthService);
   private readonly url = '/api/v1/cms/articles';
 
-  list(q: string, page: string) {
-    return this.http.get<CmsArticlePage>(this.url, { params: { q, page } });
+  list(params: Record<string, string>) {
+    return this.http.get<CmsArticlePage>(this.url, { params });
   }
 
   detail(id: string) {
@@ -77,18 +82,32 @@ export class CmsService {
       .pipe(map(({ data }) => data));
   }
 
-  create(article: CmsArticleInput, publish: boolean) {
+  create(article: CmsArticleInput, publish: boolean, image?: ArticleImage) {
     return this.auth
       .withCsrf(() => this.http.post<{ data: CmsArticle }>(this.url, article))
       .pipe(
         switchMap(({ data: draft }) => {
           const saved = new CreatedArticle(draft.id);
-          if (!publish) return of(saved);
-
-          return this.changePublication(draft.id, true).pipe(
+          if (!image) return of(saved);
+          return this.uploadImage(draft.id, image.file, image.alt).pipe(
             map(() => saved),
             catchError((error: unknown) =>
-              of(new CreatedArticle(draft.id, cmsError(error, ['content_html']))),
+              of(
+                new CreatedArticle(draft.id, null, {
+                  ...image,
+                  error: cmsError(error, ['image', 'alt_text']),
+                }),
+              ),
+            ),
+          );
+        }),
+        switchMap((saved) => {
+          if (!publish || saved.failedImage) return of(saved);
+
+          return this.changePublication(saved.id, true).pipe(
+            map(() => saved),
+            catchError((error: unknown) =>
+              of(new CreatedArticle(saved.id, cmsError(error, ['content_html']))),
             ),
           );
         }),

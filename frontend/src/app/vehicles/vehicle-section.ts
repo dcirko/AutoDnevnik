@@ -1,3 +1,4 @@
+import { AccessNotice } from '../access-notice';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { VehicleDashboard } from './vehicle-dashboard';
 import { sections } from './vehicle-sections';
 
 @Component({
-  imports: [VehicleRecords, VehicleDashboard, RouterLink],
+  imports: [AccessNotice, VehicleRecords, VehicleDashboard, RouterLink],
   templateUrl: './vehicle-section.html',
 })
 export class VehicleSection {

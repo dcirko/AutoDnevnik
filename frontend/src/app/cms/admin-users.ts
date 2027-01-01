@@ -1,3 +1,6 @@
+import { AccessNotice } from '../access-notice';
+import { Icon } from '../icon';
+import { Notification } from '../notification';
 import {
   Component,
   DestroyRef,
@@ -16,7 +19,7 @@ import { AdminService, AdminUser, AdminUserChanges } from './admin.service';
 import { cmsError, cmsState } from './cms.service';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [AccessNotice, Icon, Notification, ReactiveFormsModule, RouterLink],
   templateUrl: './admin-users.html',
 })
 export class AdminUsers {
@@ -27,7 +30,12 @@ export class AdminUsers {
   private readonly roleSelect = viewChild<ElementRef<HTMLSelectElement>>('roleSelect');
   protected readonly roleNames = roleNames;
   protected readonly account = inject(AuthService).account;
-  protected readonly filters = new FormGroup({ q: new FormControl('', { nonNullable: true }) });
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('access');
+  protected readonly filters = new FormGroup({
+    role: new FormControl('', { nonNullable: true }),
+    is_active: new FormControl('', { nonNullable: true }),
+    q: new FormControl('', { nonNullable: true }),
+  });
   protected readonly form = new FormGroup({
     role: new FormControl<AdminUser['role']>('user', { nonNullable: true }),
     is_active: new FormControl(true, { nonNullable: true }),
@@ -37,11 +45,17 @@ export class AdminUsers {
   protected readonly error = signal<ReturnType<typeof cmsError> | null>(null);
   protected readonly success = signal('');
   protected readonly refresh = new Subject<void>();
+  protected readonly filtered = signal(false);
   protected readonly users = toSignal(
     combineLatest([
       this.route.queryParamMap.pipe(
         tap((params) => {
-          this.filters.controls.q.setValue(params.get('q') ?? '');
+          this.filters.reset({
+            q: params.get('q') ?? '',
+            role: params.get('role') ?? '',
+            is_active: params.get('is_active') ?? '',
+          });
+          this.filtered.set(Object.values(this.filters.getRawValue()).some(Boolean));
           this.cancelEdit();
           this.success.set('');
         }),
@@ -49,21 +63,38 @@ export class AdminUsers {
       this.refresh.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([params]) =>
-        cmsState(this.admin.users(params.get('q') ?? '', params.get('page') ?? '1')),
+        cmsState(
+          this.admin.users({
+            q: params.get('q') ?? '',
+            page: params.get('page') ?? '1',
+            ...(params.get('role') ? { role: params.get('role')! } : {}),
+            ...(params.get('is_active') ? { is_active: params.get('is_active')! } : {}),
+          }),
+        ),
       ),
     ),
     { requireSync: true },
   );
 
   constructor() {
-    effect(() => this.roleSelect()?.nativeElement.focus());
+    effect(() => {
+      const dialog = this.dialog()?.nativeElement;
+      if (dialog && this.editing()) {
+        dialog.showModal();
+        this.roleSelect()?.nativeElement.focus();
+      }
+    });
   }
 
   protected search(): void {
     if (this.pending()) return;
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: this.filters.controls.q.value.trim() || null },
+      queryParams: {
+        q: this.filters.controls.q.value.trim() || null,
+        role: this.filters.controls.role.value || null,
+        is_active: this.filters.controls.is_active.value || null,
+      },
     });
   }
 
@@ -75,6 +106,7 @@ export class AdminUsers {
   }
 
   protected cancelEdit(): void {
+    this.dialog()?.nativeElement.close();
     this.editing.set(null);
     this.error.set(null);
   }

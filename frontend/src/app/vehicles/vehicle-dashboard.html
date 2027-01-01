@@ -37,13 +37,15 @@
       <p role="status">Učitavanje pregleda…</p>
     }
     @case ('error') {
-      <p role="alert" class="vehicle-notice error">
-        {{ state.error.fields['from'] || state.error.fields['to'] || state.error.message }}
-      </p>
       @if (state.error.signIn) {
-        <a routerLink="/prijava">Prijavi se</a>
-      } @else if (!state.error.fields['from'] && !state.error.fields['to']) {
-        <button class="vehicle-action" type="button" (click)="retry()">Pokušaj ponovno</button>
+        <app-access-notice [message]="state.error.message" />
+      } @else {
+        <p role="alert" class="vehicle-notice error">
+          {{ state.error.fields['from'] || state.error.fields['to'] || state.error.message }}
+        </p>
+        @if (!state.error.fields['from'] && !state.error.fields['to']) {
+          <button class="vehicle-action" type="button" (click)="retry()">Pokušaj ponovno</button>
+        }
       }
     }
     @case ('ready') {
@@ -135,7 +137,7 @@
     </p>
     <p class="vehicle-muted">„Uskoro” znači da do roka preostaje najviše 30 dana ili 1.000 km.</p>
     @if (message()) {
-      <p role="status" class="vehicle-notice success">{{ message() }}</p>
+      <app-notification [message]="message()" />
     }
     @let error = failure();
     @if (error && !deleting() && !editing()) {

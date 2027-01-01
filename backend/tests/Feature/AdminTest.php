@@ -80,6 +80,8 @@ final class AdminTest extends TestCase
             'summary' => 'Sažetak',
             'content_html' => '<p>Sadržaj</p>',
         ]);
+        $this->getJson(self::CATEGORIES)->assertJsonFragment(['id' => $id, 'articles_count' => 1]);
+        $this->getJson('/api/v1/categories')->assertJsonMissingPath('data.0.articles_count');
         $this->deleteJson($url)->assertConflict()->assertJsonPath('error.code', 'category_in_use');
         $this->assertDatabaseHas('articles', ['id' => $article, 'category_id' => $id]);
         $this->assertDatabaseHas('categories', ['id' => $id]);
@@ -96,6 +98,12 @@ final class AdminTest extends TestCase
         $this->actingAs($admin)->getJson(self::USERS . '?q=' . rawurlencode($target->email))->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.role', 'user')
             ->assertJsonPath('data.0.is_active', true)->assertJsonMissingPath('data.0.password_hash');
+        $match = self::USERS . '?q=' . rawurlencode($target->email);
+        $this->getJson($match . '&role=editor')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($match . '&is_active=0')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($match . '&role=user&is_active=1')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($match . '&role=owner&is_active=2')->assertUnprocessable()
+            ->assertJsonValidationErrors(['role', 'is_active'], 'error.fields');
         $this->getJson(self::USERS . '?page=0')->assertUnprocessable();
         $url = self::USERS . '/' . $target->id;
         $this->patchJson($url . '?role=admin', [])->assertUnprocessable();

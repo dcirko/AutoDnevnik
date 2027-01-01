@@ -199,8 +199,8 @@ test('posjetitelj dolazi do registracije preko prijave', async ({ page }) => {
   await expect(nav.getByRole('link')).toHaveText(['Početna', 'Vijesti i savjeti', 'Prijava']);
   await expect(page.getByRole('link', { name: 'Otvori račun' })).toBeVisible();
   await nav.getByRole('link', { name: 'Prijava' }).click();
-  await expect(page.getByText('Nemate račun?', { exact: false })).toBeVisible();
-  await page.getByRole('link', { name: 'Registrirajte se' }).click();
+  await expect(page.getByText('Nemaš račun?', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Registriraj se' }).click();
   await expect(page.getByRole('heading', { name: 'Registracija' })).toBeVisible();
 });
 

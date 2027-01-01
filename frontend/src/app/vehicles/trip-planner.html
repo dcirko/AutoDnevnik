@@ -6,10 +6,10 @@
       <p role="status">Učitavanje planera…</p>
     }
     @case ('error') {
-      <p class="vehicle-notice error" role="alert">{{ view.error.message }}</p>
       @if (view.error.signIn) {
-        <a routerLink="/prijava">Prijavi se</a>
+        <app-access-notice [message]="view.error.message" />
       } @else {
+        <p class="vehicle-notice error" role="alert">{{ view.error.message }}</p>
         <button class="vehicle-action" (click)="refresh.next()">Pokušaj ponovno</button>
       }
     }
@@ -44,7 +44,7 @@
       }
       @if (vehicle) {
         @if (notice()) {
-          <p role="status" class="vehicle-notice success">{{ notice() }}</p>
+          <app-notification [message]="notice()" />
         }
         @if (editing()) {
           <app-trip-editor

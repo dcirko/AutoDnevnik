@@ -1,24 +1,36 @@
+import { confirmChanges } from './discard-dialog';
+import { NotFound } from './public/not-found';
 import { sections } from './vehicles/vehicle-sections';
 import { Routes } from '@angular/router';
 import { Login } from './auth/login';
-import { Profile } from './auth/profile';
-import { About } from './public/about';
 import { Home } from './public/home';
-import { NewsDetail } from './public/news-detail';
 import { NewsList } from './public/news-list';
-import { Registration } from './registration/registration';
-import { VehicleDetail } from './vehicles/vehicle-detail';
-import { VehicleForm } from './vehicles/vehicle-form';
 import { VehicleList } from './vehicles/vehicle-list';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: 'AutoDnevnik', component: Home },
-  { path: 'o-projektu', title: 'O projektu | AutoDnevnik', component: About },
+  {
+    path: 'o-projektu',
+    title: 'O projektu | AutoDnevnik',
+    loadComponent: () => import('./public/about').then((m) => m.About),
+  },
   { path: 'vijesti', title: 'Vijesti i savjeti | AutoDnevnik', component: NewsList },
-  { path: 'vijesti/:id', title: 'Vijest | AutoDnevnik', component: NewsDetail },
-  { path: 'registracija', title: 'Registracija | AutoDnevnik', component: Registration },
+  {
+    path: 'vijesti/:id',
+    title: 'Vijest | AutoDnevnik',
+    loadComponent: () => import('./public/news-detail').then((m) => m.NewsDetail),
+  },
+  {
+    path: 'registracija',
+    title: 'Registracija | AutoDnevnik',
+    loadComponent: () => import('./registration/registration').then((m) => m.Registration),
+  },
   { path: 'prijava', title: 'Prijava | AutoDnevnik', component: Login },
-  { path: 'profil', title: 'Moj profil | AutoDnevnik', component: Profile },
+  {
+    path: 'profil',
+    title: 'Moj profil | AutoDnevnik',
+    loadComponent: () => import('./auth/profile').then((m) => m.Profile),
+  },
   {
     path: 'administracija/kategorije',
     title: 'Administracija kategorija | AutoDnevnik',
@@ -38,12 +50,14 @@ export const routes: Routes = [
   },
   {
     path: 'urednistvo/novo',
+    canDeactivate: [confirmChanges],
     title: 'Nova vijest | AutoDnevnik',
     loadComponent: () =>
       import('./cms/cms-article-form').then(({ CmsArticleForm }) => CmsArticleForm),
   },
   {
     path: 'urednistvo/:id/uredi',
+    canDeactivate: [confirmChanges],
     title: 'Uredi vijest | AutoDnevnik',
     loadComponent: () =>
       import('./cms/cms-article-form').then(({ CmsArticleForm }) => CmsArticleForm),
@@ -59,13 +73,28 @@ export const routes: Routes = [
     title: section.title + ' | AutoDnevnik',
     loadComponent: () => import('./vehicles/vehicle-section').then((m) => m.VehicleSection),
   })),
-  { path: 'vozila/novo', title: 'Dodaj vozilo | AutoDnevnik', component: VehicleForm },
-  { path: 'vozila/:id/uredi', title: 'Uredi vozilo | AutoDnevnik', component: VehicleForm },
+  {
+    path: 'vozila/novo',
+    title: 'Dodaj vozilo | AutoDnevnik',
+    loadComponent: () => import('./vehicles/vehicle-form').then((m) => m.VehicleForm),
+    canDeactivate: [confirmChanges],
+  },
+  {
+    path: 'vozila/:id/uredi',
+    title: 'Uredi vozilo | AutoDnevnik',
+    loadComponent: () => import('./vehicles/vehicle-form').then((m) => m.VehicleForm),
+    canDeactivate: [confirmChanges],
+  },
   {
     path: 'vozila/:id/evidencije',
     title: 'Evidencije vozila | AutoDnevnik',
     loadComponent: () =>
       import('./vehicles/vehicle-records').then(({ VehicleRecords }) => VehicleRecords),
   },
-  { path: 'vozila/:id', title: 'Vozilo | AutoDnevnik', component: VehicleDetail },
+  {
+    path: 'vozila/:id',
+    title: 'Vozilo | AutoDnevnik',
+    loadComponent: () => import('./vehicles/vehicle-detail').then((m) => m.VehicleDetail),
+  },
+  { path: '**', title: 'Stranica nije pronađena | AutoDnevnik', component: NotFound },
 ];

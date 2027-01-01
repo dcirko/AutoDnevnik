@@ -1,14 +1,107 @@
-.photo-field {
-  padding-block: 1rem;
+.edit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.35rem;
 }
+.edit-data {
+  min-width: 0;
+}
+.edit-data section {
+  margin-bottom: 1.35rem;
+}
+.edit-data .vehicle-fields {
+  margin: 1rem 0 0;
+}
+.edit-data details {
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  background: var(--color-surface);
+  padding-inline: 1.35rem;
+}
+.edit-data details:first-of-type {
+  border-radius: 1rem 1rem 0 0;
+}
+.edit-data details:last-of-type {
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0 0 1rem 1rem;
+}
+.edit-data details .vehicle-fields {
+  margin: 0 0 1rem;
+}
+.edit-data summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  list-style: none;
+  color: var(--color-text);
+}
+.edit-data summary:hover {
+  color: var(--color-primary);
+}
+summary app-icon:last-child {
+  margin-left: auto;
+}
+details[open] summary app-icon:last-child {
+  transform: rotate(180deg);
+}
+.vehicle-panel h2 app-icon,
+summary app-icon {
+  color: var(--color-primary);
+  margin-right: 0.35rem;
+}
+.vehicle-panel p {
+  font-size: 0.94rem;
+  margin-block: 0.6rem 1rem;
+}
+.photo-field {
+  min-width: 0;
+}
+.photo-field h2 {
+  margin-bottom: 1.1rem;
+}
+:is(input, summary, select) {
+  scroll-margin-block: 6rem;
+}
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  gap: 1.4rem;
+  background: var(--color-page);
+  border-top: 1px solid var(--color-border);
+  padding: 1.1rem 0;
+  margin-top: 1.4rem;
+  z-index: 1;
+}
+@media (max-width: 68rem) {
+  .edit-grid {
+    grid-template-columns: 100%;
+  }
+  .photo-picker {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+}
+@media (max-width: 30rem) {
+  .edit-data details {
+    padding-inline: 0.85rem;
+  }
+  .edit-data summary {
+    font-size: 0.92rem;
+    gap: 0.4rem;
+  }
+}
+
 .photo-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  text-align: center;
   align-items: center;
   gap: 1rem;
   border: 1px dashed var(--color-control-border);
   border-radius: 0.6rem;
   padding: 1rem;
+}
+.photo-picker > div {
+  min-width: 0;
 }
 .photo-picker img {
   width: 100%;
@@ -16,6 +109,10 @@
   object-fit: contain;
   background: var(--color-page);
   border-radius: 0.6rem;
+}
+.photo-picker .vehicle-action {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .photo-picker label {
   position: relative;

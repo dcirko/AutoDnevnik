@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 final class AdminUsers
 {
-    public function page(?string $search, int $page): LengthAwarePaginator
+    public function page(?string $search, int $page, ?string $role, ?bool $active): LengthAwarePaginator
     {
         $users = User::query()->with('role')->select(['id', 'name', 'email', 'role_id', 'is_active']);
         if ($search !== null) {
@@ -21,6 +21,13 @@ final class AdminUsers
             $users->where(fn (Builder $query) => $query
                 ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("email LIKE ? ESCAPE '!'", [$pattern]));
+        }
+
+        if ($role !== null) {
+            $users->whereHas('role', fn (Builder $query) => $query->where('code', $role));
+        }
+        if ($active !== null) {
+            $users->where('is_active', $active);
         }
 
         return $users->orderBy('name')->orderBy('id')->paginate(20, page: $page);

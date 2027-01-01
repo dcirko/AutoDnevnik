@@ -43,6 +43,12 @@ final class CmsArticleTest extends TestCase
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $ownId)
             ->assertJsonMissingPath('data.0.content_html')->assertJsonPath('meta.total', 1);
 
+        $this->getJson($url . '&status=published')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($url . '&status=draft')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $ownId);
+        $this->getJson($url . '&status=deleted')->assertUnprocessable()
+            ->assertJsonValidationErrors(['status'], 'error.fields');
+
         $this->actingAs($this->user('admin'))->getJson($url)->assertOk()
             ->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $otherId);
         $this->getJson(self::CMS . '?page=0')->assertUnprocessable()

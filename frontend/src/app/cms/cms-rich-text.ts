@@ -15,7 +15,9 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 
+import { Icon } from '../icon';
 @Component({
+  imports: [Icon],
   selector: 'app-cms-rich-text',
   template: `
     <div class="cms-editor" [class.invalid]="invalid()">
@@ -23,12 +25,24 @@ import StarterKit from '@tiptap/starter-kit';
         @for (format of formats; track format.name) {
           <button
             type="button"
-            class="button"
+            class="text-action"
+            [attr.aria-label]="format.label"
+            [title]="format.label"
             [attr.aria-pressed]="active().includes(format.name)"
             [disabled]="disabled() || !editor()"
             (click)="toggle(format.name)"
           >
-            {{ format.label }}
+            @switch (format.name) {
+              @case ('bold') {
+                <strong>B</strong>
+              }
+              @case ('italic') {
+                <i>I</i>
+              }
+              @default {
+                <app-icon name="list" />
+              }
+            }
           </button>
         }
       </div>

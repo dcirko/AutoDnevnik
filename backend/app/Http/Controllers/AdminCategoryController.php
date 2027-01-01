@@ -18,7 +18,7 @@ final class AdminCategoryController
 
     public function index(): JsonResponse
     {
-        return response()->json(['data' => $this->categories->all()], 200, ['Cache-Control' => 'no-store']);
+        return response()->json(['data' => $this->categories->all(includeCounts: true)], 200, ['Cache-Control' => 'no-store']);
     }
 
     public function store(CategoryRequest $request): JsonResponse

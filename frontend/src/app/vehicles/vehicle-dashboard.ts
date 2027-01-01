@@ -1,3 +1,4 @@
+import { Notification } from '../notification';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
@@ -13,7 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { AccessNotice } from '../access-notice';
 import { finalize, Observable, switchMap } from 'rxjs';
 import { RecordAttachments } from './record-attachments';
 import { CostCharts } from './cost-charts';
@@ -24,13 +25,14 @@ import { Vehicle, vehicleError, vehicleState } from './vehicle.service';
 @Component({
   selector: 'app-vehicle-dashboard',
   imports: [
+    Notification,
     RecordAttachments,
     CostCharts,
     DatePipe,
     DecimalPipe,
     EuroPipe,
     ReactiveFormsModule,
-    RouterLink,
+    AccessNotice,
   ],
   templateUrl: './vehicle-dashboard.html',
 })

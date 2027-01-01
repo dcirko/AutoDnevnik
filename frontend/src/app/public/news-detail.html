@@ -1,5 +1,7 @@
-<div class="public-page page-reading">
-  <a routerLink="/vijesti" queryParamsHandling="preserve">Sve vijesti i savjeti</a>
+<div class="public-page news-reading">
+  <a class="back-link" routerLink="/vijesti" queryParamsHandling="preserve"
+    ><app-icon name="back" />Sve vijesti i savjeti</a
+  >
   @let state = article();
   @switch (state.status) {
     @case ('loading') {
@@ -21,10 +23,10 @@
         <p class="category">{{ item.category.name }}</p>
         <h1>{{ item.title }}</h1>
         <p class="meta">
+          <app-icon name="person" /> {{ item.author }} <app-icon name="date" />
           <time [attr.datetime]="item.published_at">{{
             item.published_at | date: 'd. MMMM y.'
           }}</time>
-          · {{ item.author }}
         </p>
         <p class="lead">{{ item.summary }}</p>
         @if (item.image; as image) {
@@ -32,6 +34,21 @@
         }
         <div class="article-content" [innerHTML]="item.content_html"></div>
       </article>
+      @if (more().length) {
+        <section class="news-section">
+          <div class="section-heading">
+            <h2>Još vijesti i savjeta</h2>
+            <a class="back-link" routerLink="/vijesti" queryParamsHandling="preserve"
+              >Sve vijesti <app-icon name="right"
+            /></a>
+          </div>
+          <div class="news-grid">
+            @for (entry of more(); track entry.id) {
+              <app-article-card [article]="entry" />
+            }
+          </div>
+        </section>
+      }
     }
   }
 </div>

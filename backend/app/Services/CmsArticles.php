@@ -18,7 +18,7 @@ final class CmsArticles
     {
     }
 
-    public function page(User $account, ?string $search, ?int $categoryId, int $page): array
+    public function page(User $account, ?string $search, ?int $categoryId, int $page, ?string $status): array
     {
         $query = $this->entries();
         if ($account->role?->code === 'editor') {
@@ -30,6 +30,10 @@ final class CmsArticles
         }
         if ($categoryId !== null) {
             $query->where('articles.category_id', $categoryId);
+        }
+
+        if ($status !== null) {
+            $query->where('articles.status', $status);
         }
 
         $articles = $query->orderByDesc('articles.id')->paginate(15, page: $page);

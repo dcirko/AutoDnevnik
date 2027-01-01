@@ -4,7 +4,7 @@ AutoDnevnik is a vehicle ownership web app developed as an individual project fo
 
 ## Project status
 
-Angular and Laravel support public articles, session-based accounts, privately owned vehicles, the newsroom, and administration of categories and accounts. Open a vehicle and choose **Evidencije vozila** to track services, fuel or charging, mileage, and additional expenses. The instructor approved AutoDnevnik and the use of Laravel. The seminar is a separate deliverable. See the [current tasks and verification history](docs/TASKS.md#trenutačno-stanje).
+Angular and Laravel support public articles, session-based accounts, privately owned vehicles, the newsroom, and administration of categories and accounts. Use **Vozila** to open services, fuel or charging, expenses, reminders and statistics. The direct vehicle records view remains available at `/vozila/:id/evidencije`. The instructor approved AutoDnevnik and the use of Laravel. The seminar is a separate deliverable. See the [current tasks and verification history](docs/TASKS.md#trenutačno-stanje).
 
 ## Requirements
 
@@ -154,7 +154,7 @@ npm run test:session -- trip-planner --workers=1
 
 Set `TRIP_SCREENSHOTS=1` for that run only to refresh the synthetic 320 px and 1280 px plan screenshots under `docs/`.
 
-`npm run test:cms` checks the newsroom workflow, image management, article deletion, category administration and account administration through the same Angular proxy and Laravel server. First run `php tests/cms-browser-fixture.php` from `backend/` with the test database configuration. The fixture accepts `APP_ENV=test` or `testing` and requires a disposable database name ending in `_test`. Run the browser tests with Laravel pointing to that database. Rerun the fixture before each suite run to reset the synthetic accounts. GitHub Actions prepares the fixture and runs both browser projects against its isolated MySQL instance.
+`npm run test:cms` checks newsroom filters, preview, draft recovery after a failed image upload, image management, article deletion, category administration and account administration through the same Angular proxy and Laravel server. First run `php tests/cms-browser-fixture.php` from `backend/` with the test database configuration. The fixture accepts `APP_ENV=test` or `testing` and requires a disposable database name ending in `_test`. Run the browser tests with Laravel pointing to that database. Rerun the fixture before each suite run to reset the synthetic accounts. GitHub Actions prepares the fixture and runs both browser projects against its isolated MySQL instance.
 
 CI checks the [OpenAPI document](backend/resources/api-docs/openapi.yaml) against the Laravel route list and validates one accepted and one rejected payload for the [article creation JSON Schema](backend/resources/api-docs/create-article.schema.json). Run the same check from the repository root with Python 3.13 and the backend Composer dependencies installed.
 

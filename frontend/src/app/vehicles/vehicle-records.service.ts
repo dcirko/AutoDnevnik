@@ -207,12 +207,6 @@ export class VehicleRecordsService {
       .pipe(map(({ data }) => data));
   }
 
-  summary(id: string) {
-    return this.http
-      .get<{ data: RecordSummary }>(`/api/v1/vehicles/${encodeURIComponent(id)}/records-summary`)
-      .pipe(map(({ data }) => data));
-  }
-
   list(id: string, kind: RecordKind, page: number) {
     return this.http.get<RecordPage>(this.url(id, kind), { params: { page } });
   }

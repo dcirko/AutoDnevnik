@@ -1,19 +1,22 @@
 <section class="public-page cms-page" aria-labelledby="categories-title">
-  <h1 id="categories-title">Administracija kategorija</h1>
+  <div class="cms-heading">
+    <h1 id="categories-title">Kategorije</h1>
+    <a class="back-link" routerLink="/urednistvo">Uredništvo vijesti <app-icon name="right" /></a>
+  </div>
 
   @let state = categories();
   @if (state.status === 'loading') {
     <p class="notice" role="status">Učitavanje kategorija…</p>
   } @else if (state.status === 'error') {
-    <p class="notice error" role="alert">{{ state.error.message }}</p>
-    @if (state.error.code === 401) {
-      <a routerLink="/prijava">Prijavi se</a>
-    } @else if (state.error.code !== 403) {
+    @if (state.error.code === 401 || state.error.code === 403) {
+      <app-access-notice [denied]="state.error.code === 403" [message]="state.error.message" />
+    } @else {
+      <p class="notice error" role="alert">{{ state.error.message }}</p>
       <button class="button" type="button" (click)="refresh.next()">Pokušaj ponovno</button>
     }
   } @else {
     @if (success()) {
-      <p class="notice success" role="status">{{ success() }}</p>
+      <app-notification [message]="success()" />
     }
     @if (error(); as failure) {
       <p class="notice error" role="alert">{{ failure.message }}</p>
@@ -22,51 +25,81 @@
       }
     }
 
-    <form class="cms-search" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div>
-        <label for="category-name">Naziv kategorije</label>
-        <input
-          #nameInput
-          id="category-name"
-          formControlName="name"
-          maxlength="100"
-          required
-          [readOnly]="pending()"
-          [attr.aria-invalid]="formError() ? 'true' : null"
-          [attr.aria-describedby]="formError() ? 'category-name-error' : null"
-          (input)="formError.set('')"
-        />
-        @if (formError()) {
-          <p id="category-name-error" class="cms-error" role="alert">{{ formError() }}</p>
-        }
-      </div>
-      <button class="button button-accent" type="submit" [disabled]="pending()">
-        {{ editing() ? 'Spremi naziv' : 'Dodaj kategoriju' }}
-      </button>
-      @if (editing()) {
-        <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
-          Odustani
+    <ng-template #categoryForm
+      ><form class="cms-search" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div>
+          <label for="category-name">{{ editing() ? 'Novi naziv' : 'Naziv kategorije' }}</label>
+          <input
+            #nameInput
+            id="category-name"
+            formControlName="name"
+            maxlength="100"
+            required
+            [readOnly]="pending()"
+            [attr.aria-invalid]="formError() ? 'true' : null"
+            [attr.aria-describedby]="formError() ? 'category-name-error' : null"
+            (input)="formError.set('')"
+          />
+          @if (formError()) {
+            <p id="category-name-error" class="cms-error" role="alert">{{ formError() }}</p>
+          }
+        </div>
+        <button class="button button-accent" type="submit" [disabled]="pending()">
+          <app-icon [name]="editing() ? 'check' : 'add'" />{{
+            editing() ? 'Spremi naziv' : 'Dodaj kategoriju'
+          }}
         </button>
-      }
-    </form>
+        @if (editing()) {
+          <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+            Odustani
+          </button>
+        }
+      </form></ng-template
+    >
+    @if (!editing()) {
+      <ng-container [ngTemplateOutlet]="categoryForm" />
+    }
+    <div class="cms-heading">
+      <h2>Kategorije vijesti</h2>
+      <span class="meta">Ukupno {{ state.value.length }}</span>
+    </div>
 
     <ul class="cms-articles" aria-label="Kategorije vijesti">
       @for (category of state.value; track category.id) {
         <li class="admin-list-item">
-          <h2>{{ category.name }}</h2>
-          <div class="cms-actions">
-            <button class="button" type="button" [disabled]="pending()" (click)="edit(category)">
-              Preimenuj
-            </button>
-            <button
-              class="button cms-danger"
-              type="button"
-              [disabled]="pending()"
-              (click)="confirmDelete(category, deleteDialog)"
-            >
-              Obriši
-            </button>
-          </div>
+          @if (editing()?.id === category.id) {
+            <ng-container [ngTemplateOutlet]="categoryForm" />
+          } @else {
+            <div class="identity-cell">
+              <app-icon name="tag" />
+              <div>
+                <h3>{{ category.name }}</h3>
+                <span class="meta">{{
+                  category.articles_count
+                    ? 'Broj vijesti: ' + category.articles_count
+                    : 'Nema vijesti'
+                }}</span>
+              </div>
+            </div>
+            <div class="cms-actions">
+              <button
+                class="text-action"
+                type="button"
+                [disabled]="pending()"
+                (click)="edit(category)"
+              >
+                <app-icon name="edit" /> Preimenuj
+              </button>
+              <button
+                class="text-action cms-danger"
+                type="button"
+                [disabled]="pending()"
+                (click)="confirmDelete(category, deleteDialog)"
+              >
+                <app-icon name="trash" /> Obriši
+              </button>
+            </div>
+          }
         </li>
       } @empty {
         <li>Nema kategorija.</li>
@@ -74,14 +107,15 @@
     </ul>
   }
 
-  <dialog #deleteDialog aria-labelledby="delete-category-title">
+  <dialog class="confirmation" #deleteDialog aria-labelledby="delete-category-title">
+    <app-icon name="trash" />
     <h2 id="delete-category-title">Obrisati kategoriju?</h2>
     <p>Kategorija „{{ deleting()?.name }}” bit će trajno obrisana ako nema povezanih vijesti.</p>
     <div class="cms-actions">
       <button class="button" type="button" autofocus (click)="deleteDialog.close()">
         Odustani
       </button>
-      <button class="button cms-danger" type="button" (click)="remove(deleteDialog)">
+      <button class="button destructive" type="button" (click)="remove(deleteDialog)">
         Potvrdi brisanje
       </button>
     </div>

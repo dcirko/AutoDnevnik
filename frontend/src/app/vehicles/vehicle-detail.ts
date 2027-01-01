@@ -1,3 +1,6 @@
+import { Icon } from '../icon';
+import { AccessNotice } from '../access-notice';
+import { Notification } from '../notification';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -23,7 +26,7 @@ import { sections } from './vehicle-sections';
 import { VehiclePhoto } from './vehicle-photo';
 
 @Component({
-  imports: [DatePipe, DecimalPipe, RouterLink, VehiclePhoto],
+  imports: [Icon, AccessNotice, Notification, DatePipe, DecimalPipe, RouterLink, VehiclePhoto],
   templateUrl: './vehicle-detail.html',
 })
 export class VehicleDetail {

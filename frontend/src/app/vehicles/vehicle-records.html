@@ -10,10 +10,10 @@
       <a routerLink="/vozila">Sva moja vozila</a>
       <h1>{{ context.error.missing ? 'Vozilo nije pronađeno' : 'Evidencije vozila' }}</h1>
       @if (!context.error.missing) {
-        <p class="vehicle-notice error" role="alert">{{ context.error.message }}</p>
         @if (context.error.signIn) {
-          <a routerLink="/prijava">Prijavi se</a>
+          <app-access-notice [message]="context.error.message" />
         } @else {
+          <p class="vehicle-notice error" role="alert">{{ context.error.message }}</p>
           <button class="vehicle-action" type="button" (click)="reloadVehicle()">
             Pokušaj ponovno
           </button>
@@ -37,9 +37,13 @@
       @let editing = editor();
       @let activeEditor = editing?.vehicleId === selectedVehicle.id ? editing : null;
       @if (!section()) {
-        <a [routerLink]="['/vozila', selectedVehicle.id]">Natrag na vozilo</a>
-        <h1>Evidencije vozila</h1>
-        <p class="vehicle-muted vehicle-records-name">{{ selectedVehicle.name }}</p>
+        <a class="back-link" [routerLink]="['/vozila', selectedVehicle.id]"
+          ><app-icon name="back" />Natrag na vozilo</a
+        >
+        <div class="records-heading">
+          <h1>Evidencije vozila</h1>
+          <p class="vehicle-muted vehicle-records-name">{{ selectedVehicle.name }}</p>
+        </div>
       }
 
       <div class="vehicle-panel vehicle-records-summary">
@@ -59,74 +63,72 @@
             }
           }
           @case ('ready') {
-            <dl class="vehicle-specs" [class.metrics]="section()">
-              @if (isDashboard(totals.value)) {
-                @let stats = totals.value;
-                @if (kind === 'services') {
+            <dl class="vehicle-specs metrics">
+              @let stats = totals.value;
+              @if (kind === 'services') {
+                <div>
+                  <dt>
+                    <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <path
+                        d="M14 5a5 5 0 0 0-1 6L4 19l2 2 9-9a5 5 0 0 0 6-6l-3 3-3-3 3-3a5 5 0 0 0-4 2z"
+                      />
+                    </svg>
+                    Ukupno za servise
+                  </dt>
+                  <dd>{{ stats.services_eur | euro }}</dd>
+                </div>
+                @let list = entries();
+                @if (list.status === 'ready') {
                   <div>
-                    <dt>
-                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
-                        <path
-                          d="M14 5a5 5 0 0 0-1 6L4 19l2 2 9-9a5 5 0 0 0 6-6l-3 3-3-3 3-3a5 5 0 0 0-4 2z"
-                        />
-                      </svg>
-                      Ukupno za servise
-                    </dt>
-                    <dd>{{ stats.services_eur | euro }}</dd>
-                  </div>
-                  @let list = entries();
-                  @if (list.status === 'ready') {
-                    <div>
-                      <dt>Broj servisa</dt>
-                      <dd>{{ list.value.meta.total | number }}</dd>
-                    </div>
-                  }
-                } @else if (kind === 'energy') {
-                  <div>
-                    <dt>
-                      @if (electric) {
-                        <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
-                          <path d="M14 2 4 14h7l-1 8 10-12h-7z" />
-                        </svg>
-                      } @else {
-                        <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
-                          <path
-                            d="M4 21V3h10v18M2 21h14M4 10h10m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4"
-                          />
-                        </svg>
-                      }
-                      {{ electric ? 'Ukupno za punjenja' : 'Ukupno za gorivo' }}
-                    </dt>
-                    <dd>{{ stats.energy_eur | euro }}</dd>
-                  </div>
-                  @if (electric) {
-                    <div>
-                      <dt>Ukupno napunjeno</dt>
-                      <dd>{{ stats.charged_kwh | number: '1.0-3' }} kWh</dd>
-                    </div>
-                  } @else {
-                    <div>
-                      <dt>Prosječna potrošnja</dt>
-                      <dd>
-                        {{
-                          stats.litres_per_100_km === null
-                            ? 'Nema mjerenja'
-                            : (stats.litres_per_100_km | number: '1.2-2') + ' l/100 km'
-                        }}
-                      </dd>
-                    </div>
-                  }
-                } @else {
-                  <div>
-                    <dt>
-                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h4" />
-                      </svg>
-                      Dodatni troškovi
-                    </dt>
-                    <dd>{{ stats.expenses_eur | euro }}</dd>
+                    <dt>Broj servisa</dt>
+                    <dd>{{ list.value.meta.total | number }}</dd>
                   </div>
                 }
+              } @else if (kind === 'energy') {
+                <div>
+                  <dt>
+                    @if (electric) {
+                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M14 2 4 14h7l-1 8 10-12h-7z" />
+                      </svg>
+                    } @else {
+                      <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                        <path
+                          d="M4 21V3h10v18M2 21h14M4 10h10m0 3h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4"
+                        />
+                      </svg>
+                    }
+                    {{ electric ? 'Ukupno za punjenja' : 'Ukupno za gorivo' }}
+                  </dt>
+                  <dd>{{ stats.energy_eur | euro }}</dd>
+                </div>
+                @if (electric) {
+                  <div>
+                    <dt>Ukupno napunjeno</dt>
+                    <dd>{{ stats.charged_kwh | number: '1.0-3' }} kWh</dd>
+                  </div>
+                } @else {
+                  <div>
+                    <dt>Prosječna potrošnja</dt>
+                    <dd>
+                      {{
+                        stats.litres_per_100_km === null
+                          ? 'Nema mjerenja'
+                          : (stats.litres_per_100_km | number: '1.2-2') + ' l/100 km'
+                      }}
+                    </dd>
+                  </div>
+                }
+              } @else {
+                <div>
+                  <dt>
+                    <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 5h4" />
+                    </svg>
+                    Dodatni troškovi
+                  </dt>
+                  <dd>{{ stats.expenses_eur | euro }}</dd>
+                </div>
               }
               <div>
                 <dt>
@@ -139,7 +141,7 @@
                 </dt>
                 <dd>{{ totals.value.current_odometer_km | number: '1.0-0' }} km</dd>
               </div>
-              @if (!section() || kind === 'expenses') {
+              @if (kind === 'expenses') {
                 <div>
                   <dt>Ukupni evidentirani troškovi</dt>
                   <dd>{{ totals.value.total_cost_eur | euro }}</dd>
@@ -186,7 +188,7 @@
         </div>
       }
       @if (message()) {
-        <p class="vehicle-notice success" role="status">{{ message() }}</p>
+        <app-notification [message]="message()" />
       }
 
       <dialog
@@ -499,9 +501,7 @@
             kind === 'expenses'
               ? 'Dodatni troškovi'
               : kind === 'services'
-                ? section()
-                  ? 'Povijest servisa'
-                  : 'Servisi'
+                ? 'Povijest servisa'
                 : electric
                   ? 'Punjenja'
                   : 'Točenja goriva'
@@ -513,11 +513,7 @@
           class="vehicle-action primary"
           (click)="edit(selectedVehicle)"
         >
-          @if (section()) {
-            <svg class="inline-icon" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12 4v16M4 12h16" />
-            </svg>
-          }
+          <app-icon name="add" />
           {{ addLabel }}
         </button>
       </div>
@@ -537,7 +533,7 @@
           }
         }
         @case ('ready') {
-          @if (section() && collection.value.data.length) {
+          @if (collection.value.data.length) {
             <table class="ledger">
               <thead>
                 <tr>
@@ -620,15 +616,7 @@
               </tbody>
             </table>
           } @else {
-            <ul class="vehicle-records-list">
-              @for (record of collection.value.data; track record.id) {
-                <li class="vehicle-panel record-row">
-                  <ng-container *ngTemplateOutlet="recordDetails; context: { $implicit: record }" />
-                </li>
-              } @empty {
-                <li class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</li>
-              }
-            </ul>
+            <p class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</p>
           }
           @let meta = collection.value.meta;
           @if (meta.last_page > 1 || meta.page > 1) {
@@ -653,6 +641,12 @@
             </nav>
           }
         }
+      }
+      @let overall = summary();
+      @if (!section() && kind !== 'expenses' && overall.status === 'ready') {
+        <p class="vehicle-muted">
+          Ukupni evidentirani troškovi vozila iznose {{ overall.value.total_cost_eur | euro }}.
+        </p>
       }
       @if (section() === 'expenses') {
         <details

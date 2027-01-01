@@ -32,7 +32,8 @@ final class CmsArticleController
             $request->user(),
             $filters['q'] ?? null,
             isset($filters['category_id']) ? (int) $filters['category_id'] : null,
-            (int) ($filters['page'] ?? 1)
+            (int) ($filters['page'] ?? 1),
+            $filters['status'] ?? null,
         );
 
         return response()->json($result, 200, self::HEADERS);

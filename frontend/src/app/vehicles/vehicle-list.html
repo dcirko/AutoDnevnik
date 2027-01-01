@@ -15,10 +15,10 @@
       <p role="status">Učitavanje vozila…</p>
     }
     @case ('error') {
-      <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
       @if (state.error.signIn) {
-        <a routerLink="/prijava">Prijavi se</a>
+        <app-access-notice [message]="state.error.message" />
       } @else {
+        <p class="vehicle-notice error" role="alert">{{ state.error.message }}</p>
         <button class="vehicle-action" type="button" (click)="refresh.next()">
           Pokušaj ponovno
         </button>
@@ -26,7 +26,7 @@
     }
     @case ('ready') {
       @if (deleted) {
-        <p class="vehicle-notice success" role="status">Vozilo je obrisano.</p>
+        <app-notification message="Vozilo je obrisano." />
       }
       @if (state.value.length === 0) {
         <p class="vehicle-panel">Još nemaš dodanih vozila.</p>
