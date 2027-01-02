@@ -79,6 +79,7 @@ Prošli su `composer lint`, PHP CS Fixer, `composer test` (70 testova i 1.139 tv
 **Nakon obrane**
 
 - [ ] Razraditi učitavanje prometne dozvole i prijedlog podataka vozila uz pregled i ispravak prije spremanja. Dogovoriti formate i način očitavanja prije implementacije.
+- [ ] Uvesti dnevnik promjena (audit log) za administraciju i uredništvo. Bilježiti tko je i kada promijenio ulogu, aktivirao ili deaktivirao račun te objavio, povukao ili obrisao vijest. Za svaku radnju navesti na koji se račun ili vijest odnosi. Pregled omogućiti samo administratorima. Izostaviti privatne evidencije vozila. Testovima provjeriti bilježenje uspješnih promjena i ograničenje pristupa.
 
 **Buduće nadogradnje sučelja**
 
