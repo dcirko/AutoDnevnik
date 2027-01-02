@@ -24,7 +24,8 @@ final class PublicArticleController
         return response()->json($this->articles->page(
             $filters['q'] ?? null,
             isset($filters['category_id']) ? (int) $filters['category_id'] : null,
-            (int) ($filters['page'] ?? 1)
+            (int) ($filters['page'] ?? 1),
+            $filters['sort'] ?? 'newest',
         ));
     }
 

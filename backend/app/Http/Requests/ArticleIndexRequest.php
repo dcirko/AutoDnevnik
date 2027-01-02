@@ -21,6 +21,7 @@ final class ArticleIndexRequest extends FormRequest
             ...($this->is('api/v1/cms/articles') ? [
                 'status' => ['sometimes', 'required', 'string', 'in:draft,published'],
             ] : []),
+            'sort' => ['sometimes', 'required', 'string', 'in:newest,oldest,title_asc,title_desc'],
             'page' => ['sometimes', 'required', 'integer', 'between:1,2147483647'],
         ];
     }
@@ -32,6 +33,7 @@ final class ArticleIndexRequest extends FormRequest
             'q.max' => 'Pretraga može sadržavati najviše 200 znakova.',
             'category_id' => 'Odaberi valjanu kategoriju.',
             'status' => 'Odaberi valjan status vijesti.',
+            'sort' => 'Odaberi valjan redoslijed.',
             'page' => 'Unesi valjan broj stranice.',
         ];
     }

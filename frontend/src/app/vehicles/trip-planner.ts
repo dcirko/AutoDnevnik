@@ -1,6 +1,8 @@
+import { ReactiveFormsModule } from '@angular/forms';
+import { ListPages, LocalList } from '../list-pages';
 import { AccessNotice } from '../access-notice';
 import { Notification } from '../notification';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, finalize, map, of, startWith, Subject, switchMap, tap } from 'rxjs';
@@ -11,7 +13,16 @@ import { TripResult } from './trip-result';
 import { EuroPipe } from './euro.pipe';
 
 @Component({
-  imports: [AccessNotice, Notification, RouterLink, TripEditor, TripResult, EuroPipe],
+  imports: [
+    ListPages,
+    ReactiveFormsModule,
+    AccessNotice,
+    Notification,
+    RouterLink,
+    TripEditor,
+    TripResult,
+    EuroPipe,
+  ],
   templateUrl: './trip-planner.html',
   styleUrl: './trip-planner.css',
 })
@@ -28,8 +39,12 @@ export class TripPlanner {
   protected readonly busy = signal(false);
   protected readonly failure = signal('');
   protected readonly notice = signal('');
+  protected readonly browsing = new LocalList();
   protected readonly state = toSignal(
-    combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined))]).pipe(
+    combineLatest([
+      this.route.queryParamMap.pipe(tap(() => this.browsing.filters.reset())),
+      this.refresh.pipe(startWith(undefined)),
+    ]).pipe(
       tap(() => this.close()),
       switchMap(([params]) =>
         vehicleState(
@@ -45,6 +60,19 @@ export class TripPlanner {
     ),
     { requireSync: true },
   );
+
+  protected readonly visible = computed(() => {
+    const state = this.state();
+    const { q, sort } = this.browsing.criteria();
+    const matches = (state.status === 'ready' ? state.value.plans : []).filter((plan) =>
+      plan.name.toLocaleLowerCase('hr').includes(q),
+    );
+    if (sort === 'name')
+      matches.sort((a, b) => a.name.localeCompare(b.name, 'hr', { numeric: true }));
+    if (sort === 'amount_asc') matches.sort((a, b) => Number(a.total_eur) - Number(b.total_eur));
+    if (sort === 'amount_desc') matches.sort((a, b) => Number(b.total_eur) - Number(a.total_eur));
+    return this.browsing.paginate(matches);
+  });
 
   protected choose(id: string) {
     void this.router.navigate(['/planer'], { queryParams: { vozilo: id || null } });
@@ -73,6 +101,7 @@ export class TripPlanner {
   }
 
   protected saved(plan: SavedTrip) {
+    this.browsing.filters.reset();
     this.selected.set(plan);
     this.editing.set(false);
     this.notice.set('Plan je spremljen.');

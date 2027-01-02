@@ -92,10 +92,11 @@ paths:
         - { name: role, in: query, schema: { type: string, enum: [user, editor, admin] } }
         - { name: is_active, in: query, schema: { type: integer, enum: [0, 1] } }
         - { name: q, in: query, schema: { type: string, maxLength: 254 }, description: Doslovan podniz imena ili e-maila. }
+        - { name: sort, in: query, schema: { type: string, enum: [name_asc, name_desc, newest, oldest], default: name_asc } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
         '200':
-          description: Stranica korisnika poredanih po imenu i ID-u.
+          description: Zadano po imenu i ID-u. Najnoviji i najstariji računi poredani su po ID-u.
           content:
             application/json:
               schema:
@@ -165,10 +166,11 @@ paths:
         - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Doslovan podniz naslova. }
         - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, title_asc, title_desc], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
         '200':
-          description: Stranica vijesti poredanih silazno po ID-u.
+          description: Redoslijed prema ID-u ili naslovu. Zadano najveći ID prvi.
           content:
             application/json:
               schema:
@@ -835,9 +837,15 @@ paths:
     get:
       tags: [Vozila]
       summary: Prikaži stranicu evidencije vozila
-      description: Pristup ima vlasnik. Zapisi su poredani od najnovijeg datuma i najvećeg ID-a.
+      description: Pristup ima vlasnik. Zadano najnoviji datum i najveći ID prvi. Filtri i sortiranje vrijede za cijelu evidenciju prije straničenja.
       security: [{ sessionCookie: [] }]
       parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: "Doslovan podniz opisa ili radionice za servis, napomene za energiju ili opisa dodatnog troška." }
+        - { name: from, in: query, schema: { type: string, format: date }, description: Od ovog datuma uključivo. }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Do ovog datuma uključivo. Ne smije prethoditi početku. }
+        - { name: category, in: query, schema: { type: string, enum: [registration, insurance, parking, toll, equipment, adblue, other] }, description: Samo za dodatne troškove. }
+        - { name: fuel_grade, in: query, schema: { $ref: '#/components/schemas/FuelGrade' }, description: Samo za točenja. Vrsta mora odgovarati pogonu vozila. }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, amount_desc, amount_asc], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
         '200':
@@ -943,10 +951,11 @@ paths:
       parameters:
         - { name: q, in: query, description: Doslovan podniz naslova ili sadržaja., schema: { type: string, maxLength: 200 } }
         - { name: category_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest, title_asc, title_desc], default: newest } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
       responses:
         '200':
-          description: Najnovije objave prve. Prazni rezultati vraćaju prazan popis.
+          description: Zadano najnovije objave prve prema datumu objave i ID-u. Prazni rezultati vraćaju prazan popis.
           content:
             application/json:
               schema:

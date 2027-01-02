@@ -386,6 +386,7 @@ test('pretpregled i spremanje nove vijesti sa slikom te povratak filtrima', asyn
   await expect(page.getByRole('img', { name: 'Testna slika' })).toHaveJSProperty('naturalWidth', 1);
   await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
   await page.getByLabel('Status').selectOption('draft');
+  await page.getByLabel('Sortiraj po').selectOption('title_asc');
   await page.getByLabel('Pretraži naslov').fill(title);
   await page.getByRole('button', { name: 'Pretraži' }).click();
   await expect(page).toHaveURL(/status=draft/);
@@ -393,6 +394,7 @@ test('pretpregled i spremanje nove vijesti sa slikom te povratak filtrima', asyn
   await page.getByRole('link', { name: 'Uredništvo vijesti' }).click();
   await expect(page.getByLabel('Pretraži naslov')).toHaveValue(title);
   await expect(page.getByLabel('Status')).toHaveValue('draft');
+  await expect(page.getByLabel('Sortiraj po')).toHaveValue('title_asc');
 });
 test('neispravna slika ne objavljuje nacrt i ponovni prijenos koristi istu vijest', async ({
   page,

@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ListPages, LocalList } from '../list-pages';
 import { AccessNotice } from '../access-notice';
 import { finalize, Observable, switchMap } from 'rxjs';
 import { RecordAttachments } from './record-attachments';
@@ -32,6 +33,7 @@ import { Vehicle, vehicleError, vehicleState } from './vehicle.service';
     DecimalPipe,
     EuroPipe,
     ReactiveFormsModule,
+    ListPages,
     AccessNotice,
   ],
   templateUrl: './vehicle-dashboard.html',
@@ -69,6 +71,33 @@ export class VehicleDashboard {
       open: open.length,
       active: [...due, ...soon, ...open],
       completed: items.filter((item) => item.completed),
+    };
+  });
+  protected readonly browsing = new LocalList();
+  protected readonly visible = computed(() => {
+    const { q, filter, sort } = this.browsing.criteria();
+    const groups = this.groups();
+    const matches = [...groups.active, ...groups.completed].filter(
+      (item) =>
+        (!filter || item.status === filter) &&
+        [item.title, item.note].join(' ').toLocaleLowerCase('hr').includes(q),
+    );
+    if (sort) {
+      matches.sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        if (sort === 'date')
+          return (a.due_on ?? '9999-12-31').localeCompare(b.due_on ?? '9999-12-31');
+        return (
+          (a.due_odometer_km ?? Number.MAX_SAFE_INTEGER) -
+          (b.due_odometer_km ?? Number.MAX_SAFE_INTEGER)
+        );
+      });
+    }
+    const page = this.browsing.paginate(matches);
+    return {
+      ...page,
+      active: page.items.filter((item) => !item.completed),
+      completed: page.items.filter((item) => item.completed),
     };
   });
   protected readonly detail = signal<Reminder | null>(null);

@@ -298,3 +298,9 @@ Od 14. prosinca 2026. [D-034](#d-034--ručni-profil-i-planer-putovanja) mijenja 
 ## D-040 — Privatna fotografija vozila
 
 Dana 31. prosinca 2026. odabrana je jedna neobavezna fotografija po vozilu uz siluete prema karoseriji. [Zasebna tablica i API](ARCHITECTURE.md#vlastita-vozila) omogućuju dohvat profila bez prijenosa binarnog sadržaja. Kao i kod priloga, sigurnosna kopija baze uključuje slike i raste s njihovim brojem. Priprema u pregledniku omogućuje unos većih fotografija uz postojeću granicu PHP-a od 2 MB. Zamjena slike čuva prethodnu fotografiju dok novi upis ne uspije.
+
+## D-041 — Pretraga i redoslijed popisa
+
+Dana 2. siječnja 2027. prošireni su postojeći [upiti za popise](../backend/resources/api-docs/openapi.yaml) neobaveznim parametrima. Evidencije, javne i uredničke vijesti te korisničke račune baza filtrira i sortira prije odabira stranice. ID razrješava izjednačene vrijednosti. Zadani redoslijed, veličina stranice i oblik odgovora ostaju isti.
+
+[Manji popisi](ARCHITECTURE.md#straničenje-u-pregledniku) koriste već dohvaćene podatke za odabir vozila, planove, sažetke podsjetnika i upravljanje kategorijama. Time se ograničava broj prikazanih stavki. Veličina odgovora API-ja ostaje ista. Ako ti popisi znatno narastu, vrijedi odvojiti straničeni dohvat od podataka za izbornike i sažetke.

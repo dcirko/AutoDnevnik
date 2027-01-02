@@ -73,6 +73,15 @@ export type VehicleRecord = RecordFields & { id: number } & (
     | ExpenseFields
   );
 
+export interface RecordFilters {
+  q?: string;
+  from?: string;
+  to?: string;
+  category?: string;
+  fuel_grade?: string;
+  sort?: string;
+}
+
 interface RecordPage {
   data: VehicleRecord[];
   meta: { page: number; last_page: number; per_page: number; total: number };
@@ -207,8 +216,8 @@ export class VehicleRecordsService {
       .pipe(map(({ data }) => data));
   }
 
-  list(id: string, kind: RecordKind, page: number) {
-    return this.http.get<RecordPage>(this.url(id, kind), { params: { page } });
+  list(id: string, kind: RecordKind, page: number, filters: RecordFilters = {}) {
+    return this.http.get<RecordPage>(this.url(id, kind), { params: { page, ...filters } });
   }
 
   save(id: number, kind: RecordKind, record: number | null, input: VehicleRecordInput) {

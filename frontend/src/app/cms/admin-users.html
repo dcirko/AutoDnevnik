@@ -45,6 +45,15 @@
           <option value="0">Neaktivan</option>
         </select>
       </div>
+      <div>
+        <label for="list-sort">Sortiraj po</label>
+        <select id="list-sort" formControlName="sort">
+          <option value="">Ime od A do Ž</option>
+          <option value="name_desc">Ime od Ž do A</option>
+          <option value="newest">Najnoviji računi</option>
+          <option value="oldest">Najstariji računi</option>
+        </select>
+      </div>
       <button class="button" type="submit" [disabled]="pending()">Pretraži</button>
       <a routerLink="." (click)="filters.reset()">Očisti filtre</a>
     </form>

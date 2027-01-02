@@ -1,3 +1,4 @@
+import { ListPages } from '../list-pages';
 import { AccessNotice } from '../access-notice';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
@@ -14,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 import {
@@ -24,6 +25,7 @@ import {
   gradeLabels,
   ExpenseCategory,
   expenseCategories,
+  RecordFilters,
   RecordKind,
   VehicleRecord,
   VehicleRecordInput,
@@ -42,6 +44,7 @@ import { Icon } from '../icon';
 @Component({
   selector: 'app-vehicle-records',
   imports: [
+    ListPages,
     AccessNotice,
     Icon,
     Notification,
@@ -92,7 +95,22 @@ export class VehicleRecords implements OnInit {
     kind: 'services',
     page: 1,
   });
+  protected readonly filtersOpen = signal(false);
+  protected readonly filters = inject(FormBuilder).nonNullable.group({
+    q: '',
+    from: '',
+    to: '',
+    category: '',
+    fuel_grade: '',
+    sort: '',
+  });
+  protected readonly periodError = signal(false);
+  protected readonly applied = signal<RecordFilters>({});
+  protected readonly filtered = computed(() =>
+    Object.keys(this.applied()).some((key) => key !== 'sort'),
+  );
   private readonly listCriteria = computed(() => ({
+    filters: this.applied(),
     ...this.selection(),
     revision: this.revision(),
   }));
@@ -124,7 +142,9 @@ export class VehicleRecords implements OnInit {
   );
   protected readonly entries = toSignal(
     combineLatest([this.vehicleId, toObservable(this.listCriteria)]).pipe(
-      switchMap(([id, { kind, page }]) => vehicleState(this.records.list(id, kind, page))),
+      switchMap(([id, { kind, page, filters }]) =>
+        vehicleState(this.records.list(id, kind, page, filters), ['from', 'to']),
+      ),
     ),
     { initialValue: { status: 'loading' } as const },
   );
@@ -229,6 +249,17 @@ export class VehicleRecords implements OnInit {
     this.editor.set(null);
     this.message.set('');
     this.selection.set({ kind, page: 1 });
+    this.applyFilters(true);
+  }
+
+  protected applyFilters(reset = false): void {
+    if (reset) this.filters.reset();
+    const values = this.filters.getRawValue();
+    this.periodError.set(!!values.from && !!values.to && values.to < values.from);
+    if (this.periodError()) return;
+    values.q = values.q.trim();
+    this.applied.set(Object.fromEntries(Object.entries(values).filter(([, value]) => value)));
+    this.goToPage(1);
   }
 
   protected goToPage(page: number): void {
@@ -298,7 +329,8 @@ export class VehicleRecords implements OnInit {
         next: () => {
           this.closeEditor();
           this.message.set('Zapis je spremljen.');
-          this.goToPage(1);
+          if (editor.record === null) this.applyFilters(true);
+          else this.goToPage(1);
           this.reload();
         },
         error: (error: unknown) =>

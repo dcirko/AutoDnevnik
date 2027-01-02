@@ -68,7 +68,19 @@ test('vlasnik vodi evidencije vozila i nakon izmjene vidi točan zbroj', async (
   await expect(page.getByRole('heading', { name: 'Zamjena filtra' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+  const filters = page.getByRole('button', { name: 'Filtri i sortiranje' });
+  await filters.click();
+  const search = page.getByRole('searchbox');
+  await search.fill('gume');
+  await search.press('Enter');
+  await expect(page.getByText('Nema zapisa koji odgovaraju filtrima.')).toBeVisible();
+  await search.fill('filtra');
+  await search.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Zamjena filtra' })).toBeVisible();
   await page.getByRole('button', { name: 'Punjenja' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByLabel('Vrsta goriva')).toHaveCount(0);
+  await filters.click();
   await page.getByRole('button', { name: 'Dodaj zapis' }).click();
   await expect(page.getByLabel('Pun spremnik')).toHaveCount(0);
   await page.getByLabel('Datum').fill('2026-04-05');

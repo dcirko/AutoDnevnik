@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VehicleRecordIndexRequest;
 use App\Http\Requests\VehicleRecordRequest;
 use App\Models\Vehicle;
 use App\Models\VehicleRecordKind;
@@ -23,13 +24,9 @@ final class VehicleRecordsController
     {
     }
 
-    public function index(Request $request, Vehicle $vehicle, VehicleRecordKind $kind): JsonResponse
+    public function index(VehicleRecordIndexRequest $request, Vehicle $vehicle, VehicleRecordKind $kind): JsonResponse
     {
-        $filters = Validator::make($request->query(), ['page' => ['sometimes', 'required', 'integer', 'between:1,2147483647']], [
-            'page.*' => 'Unesi valjani broj stranice.',
-        ])->validate();
-
-        return response()->json($this->records->page($vehicle, $kind, (int) ($filters['page'] ?? 1)), 200, self::HEADERS);
+        return response()->json($this->records->page($vehicle, $kind, $request->validated()), 200, self::HEADERS);
     }
 
     public function store(VehicleRecordRequest $request, Vehicle $vehicle, VehicleRecordKind $kind): JsonResponse

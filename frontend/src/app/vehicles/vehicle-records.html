@@ -80,7 +80,7 @@
                 @let list = entries();
                 @if (list.status === 'ready') {
                   <div>
-                    <dt>Broj servisa</dt>
+                    <dt>{{ filtered() ? 'Pronađeni servisi' : 'Broj servisa' }}</dt>
                     <dd>{{ list.value.meta.total | number }}</dd>
                   </div>
                 }
@@ -507,23 +507,124 @@
                   : 'Točenja goriva'
           }}
         </h2>
-        <button
-          #addButton
-          type="button"
-          class="vehicle-action primary"
-          (click)="edit(selectedVehicle)"
-        >
-          <app-icon name="add" />
-          {{ addLabel }}
-        </button>
+        <div class="vehicle-actions">
+          <button
+            type="button"
+            class="vehicle-action"
+            [attr.aria-expanded]="filtersOpen()"
+            (click)="filtersOpen.set(!filtersOpen())"
+          >
+            <app-icon name="search" /> Filtri i sortiranje
+            @if (!filtersOpen() && (filtered() || applied().sort)) {
+              <span> (aktivno)</span>
+            }
+          </button>
+          <button
+            #addButton
+            type="button"
+            class="vehicle-action primary"
+            (click)="edit(selectedVehicle)"
+          >
+            <app-icon name="add" />
+            {{ addLabel }}
+          </button>
+        </div>
       </div>
       @let collection = entries();
+      @if (filtersOpen()) {
+        <form
+          class="vehicle-panel list-filters"
+          [formGroup]="filters"
+          (ngSubmit)="applyFilters()"
+          aria-label="Filtri evidencije"
+        >
+          <label
+            >Pretraži zapise
+            <input
+              type="search"
+              formControlName="q"
+              maxlength="200"
+              [placeholder]="
+                kind === 'services'
+                  ? 'Opis ili radionica'
+                  : kind === 'energy'
+                    ? 'Napomena'
+                    : 'Opis troška'
+              "
+            />
+          </label>
+          @if (kind === 'expenses') {
+            <label
+              >Kategorija troška
+              <select formControlName="category">
+                <option value="">Sve kategorije</option>
+                @for (option of categories; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+          } @else if (kind === 'energy' && !electric) {
+            <label
+              >Vrsta goriva
+              <select formControlName="fuel_grade">
+                <option value="">Sve vrste</option>
+                @for (option of gradeOptions[selectedVehicle.energy_type]; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+          }
+          <label
+            >Od datuma<input type="date" formControlName="from" min="1000-01-01" max="9999-12-31"
+          /></label>
+          <label
+            >Do datuma<input
+              type="date"
+              formControlName="to"
+              min="1000-01-01"
+              max="9999-12-31"
+              [attr.aria-invalid]="periodError() || null"
+          /></label>
+          <label
+            >Sortiraj po
+            <select formControlName="sort">
+              <option value="">Najnovije prvo</option>
+              <option value="oldest">Najstarije prvo</option>
+              <option value="amount_desc">Najveći iznos</option>
+              <option value="amount_asc">Najmanji iznos</option>
+            </select>
+          </label>
+          <div class="vehicle-actions">
+            <button type="submit" class="vehicle-action">Primijeni</button>
+            <button type="button" class="vehicle-action" (click)="applyFilters(true)">
+              Očisti filtre
+            </button>
+          </div>
+          @if (periodError()) {
+            <p class="vehicle-field-error" role="alert">
+              Završni datum ne smije prethoditi početnom.
+            </p>
+          }
+        </form>
+      }
+      @if (filtered() && collection.status === 'ready') {
+        <p class="vehicle-muted" role="status">
+          Pronađeno zapisa: {{ collection.value.meta.total }}. Iznosi u sažetku obuhvaćaju sve
+          zapise.
+        </p>
+      }
       @switch (collection.status) {
         @case ('loading') {
           <p role="status">Učitavanje evidencije…</p>
         }
         @case ('error') {
-          <p class="vehicle-notice error" role="alert">{{ collection.error.message }}</p>
+          <p class="vehicle-notice error" role="alert">
+            {{
+              collection.error.fields['from'] ||
+                collection.error.fields['to'] ||
+                collection.error.message
+            }}
+          </p>
           @if (collection.error.signIn) {
             <a routerLink="/prijava">Prijavi se</a>
           } @else {
@@ -616,30 +717,17 @@
               </tbody>
             </table>
           } @else {
-            <p class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</p>
+            @if (filtered()) {
+              <p class="vehicle-panel vehicle-muted">Nema zapisa koji odgovaraju filtrima.</p>
+            } @else {
+              <p class="vehicle-panel vehicle-muted">U ovoj evidenciji još nema zapisa.</p>
+            }
           }
-          @let meta = collection.value.meta;
-          @if (meta.last_page > 1 || meta.page > 1) {
-            <nav class="vehicle-actions vehicle-records-pages" aria-label="Stranice evidencije">
-              <button
-                class="vehicle-action"
-                type="button"
-                [disabled]="meta.page <= 1"
-                (click)="addButton.focus(); goToPage(meta.page - 1)"
-              >
-                Prethodna
-              </button>
-              <span>Stranica {{ meta.page }} od {{ meta.last_page }}</span>
-              <button
-                class="vehicle-action"
-                type="button"
-                [disabled]="meta.page >= meta.last_page"
-                (click)="addButton.focus(); goToPage(meta.page + 1)"
-              >
-                Sljedeća
-              </button>
-            </nav>
-          }
+          <app-list-pages
+            label="Stranice evidencije"
+            [pagination]="collection.value.meta"
+            (changePage)="addButton.focus(); goToPage($event)"
+          />
         }
       }
       @let overall = summary();

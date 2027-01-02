@@ -196,6 +196,19 @@ Za ručno isprobavanje trenutačnih ruta lokalni Laravel poslužuje [Swagger UI]
 
 JSON tijela ne izlažu konfiguraciju, verzije, tablice ni PDO detalje.
 
+### Straničenje u pregledniku
+
+[LocalList i ListPages](../frontend/src/app/list-pages.ts) služe za popise koje API već vraća u cijelosti. Pretraga, filtri i sortiranje obuhvaćaju sve primljene stavke. Promjena kriterija vraća prvu stranicu. Ako nakon brisanja nestane zadnja stranica, prikazuje se prethodna.
+
+| Popis | Pretraga i filtri | Redoslijed | Stavki po stranici |
+| --- | --- | --- | --- |
+| Moja vozila | Naziv, marka, model, registracija i pogon | Dodavanje, naziv ili kilometraža | 12 |
+| Spremljeni planovi | Naziv | Dodavanje, naziv ili procijenjeni trošak | 10 |
+| Podsjetnici | Naziv, napomena i status | Prioritet, datum ili kilometraža, dovršeni na kraju | 10 |
+| Administracija kategorija | Naziv i uporaba u vijestima | Naziv ili broj vijesti | 15 |
+
+Kontrole se prikazuju od druge stavke, a za kategorije kad ih ima više od deset. Izbornici vozila i kategorija zadržavaju sve mogućnosti. Straničenje evidencija vozila, vijesti i korisničkih računa provodi se na poslužitelju.
+
 ### Vlastita vozila
 
 Rute koriste postojeću sesiju i aktivni račun s ulogom `user`, `editor` ili `admin`. Za upise Laravel provjerava CSRF i čita polja iz JSON tijela. Provjera računa prethodi dohvatu vozila po ID-u, a `VehiclePolicy` provjerava vlasništvo. Tuđe i nepostojeće vozilo vraćaju isti `404`.
@@ -227,7 +240,9 @@ Nevaljan unos, zauzeti VIN i pokušaj promjene pogona vozila s energetskim zapis
 
 ### Evidencije vozila
 
-Izbornik **Vozila** otvara zasebne prikaze servisa, točenja ili punjenja i dodatnih troškova. `VehicleRecordsService` poziva Laravel i priprema CSRF za upise. Postojeći `VehiclePolicy` provjerava vlasnika, a `VehicleRecords` ograničava pristup zapisu na odabrano vozilo i vrstu evidencije. `VehicleRecordRequest` provjerava JSON tijelo. Popisi vraćaju 20 zapisa po stranici, od novijeg datuma i ID-a. [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml)
+Izbornik **Vozila** otvara zasebne prikaze servisa, točenja ili punjenja i dodatnih troškova. `VehicleRecordsService` poziva Laravel i priprema CSRF za upise. Postojeći `VehiclePolicy` provjerava vlasnika, a `VehicleRecords` ograničava pristup zapisu na odabrano vozilo i vrstu evidencije. `VehicleRecordRequest` provjerava JSON tijelo. Popisi vraćaju do 20 zapisa po stranici. Zadano se prikazuju najnoviji datumi, a za isti datum prvo veći ID.
+
+Na ruti `GET /api/v1/vehicles/{vehicle}/records/{kind}` zahtjev `VehicleRecordIndexRequest` provjerava stranicu, redoslijed, raspon datuma i filtre za vrstu evidencije. Parametar `q` traži doslovni dio opisa ili naziva radionice, napomene uz točenje ili punjenje odnosno opisa troška. Razdoblje uključuje oba granična datuma. Dodatni troškovi imaju filtar `category`, a točenja `fuel_grade` prema pogonu. Servis primjenjuje filtre i redoslijed po datumu ili iznosu prije straničenja. Broj rezultata odnosi se na odabrane filtre, a iznosi u sažetku i grafovi na sve zapise vozila. [OpenAPI ugovor](../backend/resources/api-docs/openapi.yaml)
 
 Servis i unos energije zahtijevaju očitanje kilometraže. Dodatni trošak može imati očitanje. Radionica je neobavezna, a napomena o servisu može se upisati u opis. Sažetak uzima najveće početno ili uneseno očitanje, pa ispravak ili brisanje prethodnog maksimuma može sniziti trenutačni prikaz. Vozilo određuje je li količina energije u litrama ili kWh. Za benzin i dizel šalje se oznaka punog spremnika, a za električno punjenje sprema se `null`.
 
@@ -243,18 +258,18 @@ Sve rute su javne i čitaju samo objavljene vijesti s datumom objave do trenutka
 
 | Metoda i putanja | Unos i odgovor |
 | --- | --- |
-| `GET /api/v1/articles` | Opcionalni parametri `q` (do 200 znakova, doslovan podniz naslova ili HTML sadržaja), `category_id` (pozitivan cijeli broj) i `page` (1–2147483647, zadano 1). `200` s `data` i `meta` (`page`, `last_page`, `per_page`, `total`). Šest vijesti po stranici, najnovije prve, s ID-em silazno kod istog vremena. Nema rezultata ili stranica izvan raspona vraća prazan popis. Nevaljani parametri vraćaju `422`. |
+| `GET /api/v1/articles` | Opcionalni parametri `q` (do 200 znakova, doslovan podniz naslova ili HTML sadržaja), `category_id` (pozitivan cijeli broj), `sort` (datum objave ili naslov u oba smjera) i `page` (1–2147483647, zadano 1). `200` s `data` i `meta` (`page`, `last_page`, `per_page`, `total`). Šest vijesti po stranici. Zadano najnovije prve, s ID-em silazno kod istog vremena. Nema rezultata ili stranica izvan raspona vraća prazan popis. Nevaljani parametri vraćaju `422`. |
 | `GET /api/v1/articles/{articleId}` | Pozitivan cjelobrojni ID. `200` s `data`, uključujući `content_html`. Nepostojeći i neobjavljeni zapisi vraćaju `404`. |
 | `GET /api/v1/articles/{articleId}/image` | `200` sa slikom JPEG, PNG ili WebP iz privatne pohrane. Nedostupna slika ili neobjavljena vijest vraća `404`. |
 | `GET /api/v1/categories` | Bez parametara. `200` s `data`, popisom kategorija (`id`, `name`) poredanih po nazivu. |
 
 Stavka vijesti sadrži `id`, `title`, `summary`, `author` (ime), `category` (`id`, `name`), `published_at` (ISO 8601, UTC) i `image` (`null` ili `url` i `alt`). Neočekivani kvar vraća generički `500`. Angular prikazuje HTML kroz ugrađenu sanitizaciju. Slike se dohvaćaju prema ID-u objavljene vijesti iz direktorija `article-images/` na lokalnom disku. U tom direktoriju API prihvaća datoteke s alfanumeričkim nazivom, crticom ili podvlakom te nastavkom JPEG, PNG ili WebP.
 
-Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Popis drži pretragu, kategoriju i stranicu u URL-u te ih zadržava pri povratku s detalja. Angularov `NewsService` vodi HTTP pozive. Laravelov `PublicArticleController` oblikuje odgovor, a `PublicArticles` dijeli upit o objavljenosti za popis, detalj i sliku.
+Početna stranica izdvaja do tri najnovije vijesti iz prvog odgovora popisa. Popis drži pretragu, kategoriju, redoslijed i stranicu u URL-u te ih zadržava pri povratku s detalja. Angularov `NewsService` vodi HTTP pozive. Laravelov `PublicArticleController` oblikuje odgovor, a `PublicArticles` dijeli upit o objavljenosti za popis, detalj i sliku.
 
 ### Uredništvo vijesti
 
-Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Popis kombinira pretragu naslova s filtrima `category_id` i `status` (`draft` ili `published`). Povratak s obrasca čuva pretragu, filtre i stranicu u URL-u. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
+Urednici i administratori otvaraju uredništvo iz bočne navigacije. Angular učitava popis na `/urednistvo` i zasebno učitava uređivač pri otvaranju obrasca. `CmsService` koristi isti sesijski i CSRF tok kao računi i vozila. Popis kombinira pretragu naslova s filtrima `category_id` i `status` (`draft` ili `published`). Parametar `sort` određuje redoslijed prema dodavanju ili naslovu. Povratak s obrasca čuva pretragu, filtre, redoslijed i stranicu u URL-u. Obrazac radi s postojećim kategorijama, šalje sadržaj na API i prikazuje potvrđeno stanje objave.
 
 Na obrascu nove vijesti „Spremi nacrt” ostavlja tekst u uredništvu. Urednik može otvoriti pretpregled bez slanja obrasca. Ako je odabrao naslovnu sliku, nakon stvaranja nacrta slijedi prijenos slike s alternativnim tekstom. „Spremi i objavi” šalje zaseban zahtjev za objavu tek nakon uspješnog spremanja teksta i eventualne slike. Ako prijenos ne uspije, obrazac otvara spremljeni nacrt i zadržava datoteku i opis za ponovni pokušaj. Obrazac nakon toga provjerava stanje dohvatom uredničkog detalja. Ako objava nije uspjela, autor može odabrati „Objavi vijest” na istom nacrtu. Rubrika „Vijesti i savjeti” prikazuje objavljene vijesti, a početna stranica tri najnovije.
 
@@ -272,7 +287,7 @@ Administrator iz izbornika „Admin” otvara `/administracija/kategorije` i `/a
 
 `AdminCategoryController` koristi `Categories` za popis, spremanje i brisanje. Administratorski popis uz svaku kategoriju vraća `articles_count`, uključujući nacrte. Javna ruta izostavlja taj podatak. Naziv ima najviše 100 znakova i jedinstven je prema postojećoj MySQL kolaciji. Strani ključ odbija brisanje kategorije s povezanom viješću, uključujući nacrt, a API vraća `409`. Sučelje traži potvrdu prije brisanja.
 
-`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu te filtre `role` i `is_active` (`0` ili `1`). `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun, čak ni kad postoje drugi aktivni administratori. Vlastiti je račun označen s „Tvoj račun” i nema radnju za uređivanje pristupa.
+`AdminUserController` prikazuje račune po stranicama uz pretragu po imenu i e-mailu te filtre `role` i `is_active` (`0` ili `1`). Parametar `sort` određuje redoslijed po imenu ili redoslijedu otvaranja računa. `AdminUsers` mijenja samo ulogu i aktivnost. Istodobne promjene korisničkih ovlasti serijalizira zaključavanjem zapisa administratorske uloge u transakciji. Administrator ne može promijeniti vlastitu ulogu ni deaktivirati vlastiti račun, čak ni kad postoje drugi aktivni administratori. Vlastiti je račun označen s „Tvoj račun” i nema radnju za uređivanje pristupa.
 
 Prijava sprema `session_version` u sesiju. `EnsureAccountAccess` na svakom zaštićenom zahtjevu provjerava aktivnost, verziju sesije i trenutačnu ulogu. Deaktivacija povećava verziju u bazi, pa ranije sesije ostaju poništene nakon ponovne aktivacije. Sesije stvorene prije migracije vrijede kao verzija `0`. Korisnik s promijenjenom ulogom dobiva aktualne ovlasti pri sljedećem zahtjevu. [API ugovor](../backend/resources/api-docs/openapi.yaml) · [Odluka D-029](DECISIONS.md#d-029--administracija-kategorija-i-računa)
 

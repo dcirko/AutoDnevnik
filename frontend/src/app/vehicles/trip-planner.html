@@ -99,7 +99,7 @@
         } @else {
           <section class="vehicle-panel">
             <div class="vehicle-heading">
-              <h2>Spremljeni planovi</h2>
+              <h2 #heading tabindex="-1">Spremljeni planovi</h2>
               <button
                 class="vehicle-action primary"
                 [disabled]="busy()"
@@ -114,7 +114,28 @@
             @if (busy()) {
               <p role="status">Učitavanje plana…</p>
             }
-            @for (item of view.value.plans; track item.id) {
+            @if (view.value.plans.length > 1 || browsing.active()) {
+              <div class="list-filters" [formGroup]="browsing.filters">
+                <label
+                  >Pretraži planove<input
+                    type="search"
+                    formControlName="q"
+                    placeholder="Naziv plana"
+                /></label>
+                <label
+                  >Sortiraj po<select formControlName="sort">
+                    <option value="">Zadnje dodani</option>
+                    <option value="name">Naziv od A do Ž</option>
+                    <option value="amount_asc">Najmanji trošak</option>
+                    <option value="amount_desc">Najveći trošak</option>
+                  </select></label
+                >
+                <button class="vehicle-action" type="button" (click)="browsing.filters.reset()">
+                  Očisti filtre
+                </button>
+              </div>
+            }
+            @for (item of visible().items; track item.id) {
               <div class="vehicle-heading plan-row">
                 <button
                   class="vehicle-action"
@@ -126,8 +147,20 @@
                 <strong>{{ item.total_eur | euro }}</strong>
               </div>
             } @empty {
-              <p>Još nema spremljenih planova.</p>
+              <p role="status">
+                {{
+                  view.value.plans.length
+                    ? 'Nema planova koji odgovaraju pretrazi.'
+                    : 'Još nema spremljenih planova.'
+                }}
+              </p>
             }
+            <app-list-pages
+              label="Stranice planova"
+              [pagination]="visible()"
+              [disabled]="busy()"
+              (changePage)="browsing.page.set($event); heading.focus()"
+            />
           </section>
         }
       }

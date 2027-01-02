@@ -2,6 +2,20 @@
 
 ## Trenutačno stanje
 
+### Pretraga, filtri i redoslijed popisa
+
+Dovršeno 2. siječnja 2027. Cilj je pronaći zapis bez ručnog listanja svih stranica. Opseg uključuje [postojeće popise](REQUIREMENTS.md#zahtjevi-autodnevnika) i [ugovor API-ja](../backend/resources/api-docs/openapi.yaml). Opći dnevnik aktivnosti ostaje izvan ove promjene.
+
+- [x] Filtrirati i sortirati prije straničenja uz očuvanje vlasništva, vidljivosti vijesti i ukupnih iznosa.
+- [x] Omogućiti povratak na sve rezultate i obraditi praznu pretragu na uskom i širokom zaslonu.
+- [x] Provjeriti API i interakcije u pregledniku.
+
+[Odluka D-041](DECISIONS.md#d-041--pretraga-i-redoslijed-popisa) opisuje podjelu između baze i preglednika. [Testovi popisa](../frontend/tests/lists.spec.ts) na 320 i 1280 px provjeravaju promjenu stranice, pretragu, odabir redoslijeda i povratak na sve zapise. Provjeren je i prijelaz s filtriranog servisa na električna punjenja te povratak s uredničkog obrasca.
+
+Prošli su format, produkcijska izgradnja, PHP sintaksa, provjera svih 58 API operacija, 74 testa backenda s 1256 tvrdnji, 20 provjera baze i 68 HTTP provjera. U pregledniku je prošlo 47 testova sučelja, 15 testova sesije, vozila i planera, sedam testova uredništva i administracije te vizualna usporedba dodatnih troškova. Referentna snimka uključuje gumb za filtre.
+
+U prvom pokretanju tri su testa sesije dobila povremene odgovore 500. Nakon izdvajanja pohrane direktivom `SetEnv LARAVEL_STORAGE_PATH` i postavljanja zasebnog testnog ključa prošle su i pojedinačna i paralelna provjera paketa. Uzrok ranijih odgovora nije potvrđen.
+
 ### Sučelje računa, vozila, vijesti i administracije
 
 Prijava i registracija dijele raspored, prikaz lozinke i povratnu informaciju o unosu. Profil odvaja podatke računa od promjene lozinke. Obrazac vozila grupira dodatne podatke, a izravna poveznica na evidencije vozila koristi sažetak i prikaz zapisa kao stranice pojedinačnih evidencija.

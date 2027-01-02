@@ -18,7 +18,7 @@ final class CmsArticles
     {
     }
 
-    public function page(User $account, ?string $search, ?int $categoryId, int $page, ?string $status): array
+    public function page(User $account, ?string $search, ?int $categoryId, int $page, ?string $status, string $sort): array
     {
         $query = $this->entries();
         if ($account->role?->code === 'editor') {
@@ -36,7 +36,10 @@ final class CmsArticles
             $query->where('articles.status', $status);
         }
 
-        $articles = $query->orderByDesc('articles.id')->paginate(15, page: $page);
+        if ($sort === 'title_asc' || $sort === 'title_desc') {
+            $query->orderBy('articles.title', $sort === 'title_asc' ? 'asc' : 'desc');
+        }
+        $articles = $query->orderBy('articles.id', $sort === 'oldest' ? 'asc' : 'desc')->paginate(15, page: $page);
 
         return [
             'data' => $articles->getCollection()->map($this->summary(...)),

@@ -15,7 +15,12 @@ export default defineConfig({
   projects: [
     {
       name: 'registration',
-      testMatch: ['registration.spec.ts', 'navigation.spec.ts', 'redesign.spec.ts'],
+      testMatch: [
+        'registration.spec.ts',
+        'navigation.spec.ts',
+        'redesign.spec.ts',
+        'lists.spec.ts',
+      ],
     },
     {
       name: 'session',

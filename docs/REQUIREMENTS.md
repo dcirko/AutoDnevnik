@@ -40,6 +40,7 @@ Popis je 2026-10-19 uspoređen s `docs/upute.txt` (detaljni zahtjevi, odjeljci 1
 - [x] CMS za uređivanje i objavu vijesti/savjeta.
 - [x] Javni pregled objavljenih vijesti/savjeta.
 - [x] Administracija korisnika i uloga.
+- [x] Pretraživanje, filtriranje, sortiranje i straničenje popisa prema vrsti podataka. [Raspodjela između sučelja i API-ja](ARCHITECTURE.md#straničenje-u-pregledniku)
 - [x] JSON kao primarni format razmjene API podataka.
 - [x] Proširiti ručni profil vozila i ukloniti vanjski VIN dohvat prema [dogovoru za 6.1](TASKS.md#612-proširenje-podataka-o-vozilu). VIN ostaje neobavezan, a postojeće vrijednosti sačuvane. Godina proizvodnje, datum prve registracije i modelna godina vode se odvojeno.
 - [x] Omogućiti prijavljenom vlasniku izračun troška putovanja za svoje vozilo uz HAC-ov cjenik. [Planer putovanja](TASKS.md#podfaza-62--planer-putovanja-i-cestarine)

@@ -130,6 +130,54 @@ final class VehicleRecordsTest extends TestCase
         $this->postJson($collection, [])->assertUnauthorized();
     }
 
+    public function testRecordFiltersApplyBeforePaginationAndKeepVehicleTotalsSeparate(): void
+    {
+        $owner = $this->account();
+        $url = $this->vehicleUrl($owner);
+        $other = $this->vehicleUrl($owner);
+        $entry = ['workshop' => 'Auto 10%_!', 'vehicle_id' => (int) basename($url)] + self::SERVICE;
+        $first = DB::table('service_entries')->insertGetId(['amount_eur' => '100.00'] + $entry);
+        DB::table('service_entries')->insert(array_fill(0, 20, $entry));
+        foreach ([
+            ['vehicle_id' => (int) basename($other)],
+            ['workshop' => 'Auto 1000!'],
+            ['occurred_on' => '2026-04-03'],
+            ['occurred_on' => '2026-04-05'],
+        ] as $change) {
+            DB::table('service_entries')->insert($change + $entry);
+        }
+        $query = $url . '/records/services?q=10%25_!&from=2026-04-04&to=2026-04-04';
+        $this->getJson($query . '&sort=amount_desc')->assertOk()->assertJsonPath('meta.total', 21)
+            ->assertJsonPath('data.0.id', $first);
+        $this->getJson($query . '&sort=amount_asc&page=2')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $first);
+        $this->getJson($url . '/records/services?q=ulja&sort=oldest')->assertOk()
+            ->assertJsonPath('data.0.occurred_on', '2026-04-03')->assertJsonPath('meta.total', 24);
+        $this->getJson($url . '/dashboard')->assertOk()->assertJsonPath('data.services_eur', '1815.80');
+        $this->actingAs($this->account('admin'))->getJson($query)->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->getJson($query)->assertUnauthorized();
+    }
+
+    public function testRecordFiltersRespectKindAndEnergyType(): void
+    {
+        $owner = $this->account();
+        $records = $this->vehicleUrl($owner) . '/records';
+        $this->postJson($records . '/expenses', self::EXPENSE)->assertCreated();
+        $this->getJson($records . '/expenses?category=toll')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($records . '/expenses?category=parking&q=park')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->postJson($records . '/energy', ['fuel_grade' => 'lpg', 'note' => 'Istra'] + self::FUEL)->assertCreated();
+        $this->getJson($records . '/energy?fuel_grade=lpg&q=Istra')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($records . '/energy?fuel_grade=eurosuper_95')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($records . '/energy?q=Zagreb')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($records . '/energy?category=toll&fuel_grade=eurodiesel&sort=bad&q[]=1&from=2026-05-01&to=2026-04-30')
+            ->assertUnprocessable()->assertJsonValidationErrors(['category', 'fuel_grade', 'sort', 'q', 'to'], 'error.fields');
+        $electric = $this->vehicleUrl($owner, 'electricity');
+        $this->getJson($electric . '/records/energy?fuel_grade=lpg')->assertUnprocessable();
+        $this->getJson($records . '/expenses?from=2026-02-30&category=bad')->assertUnprocessable()
+            ->assertJsonValidationErrors(['category', 'from'], 'error.fields');
+    }
+
     public function testPaginatesExistingEntriesAndVehicleDeletionRemovesThem(): void
     {
         $vehicle = $this->vehicleUrl($this->account());

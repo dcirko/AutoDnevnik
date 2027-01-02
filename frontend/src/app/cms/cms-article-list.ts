@@ -23,6 +23,7 @@ export class CmsArticleList {
   protected readonly refresh = new Subject<void>();
   protected readonly topics = toSignal(inject(NewsService).categories(), { requireSync: true });
   protected readonly filters = new FormGroup({
+    sort: new FormControl('', { nonNullable: true }),
     status: new FormControl('', { nonNullable: true }),
     category_id: new FormControl('', { nonNullable: true }),
     q: new FormControl('', { nonNullable: true }),
@@ -32,15 +33,17 @@ export class CmsArticleList {
   protected readonly articles = toSignal(
     combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined))]).pipe(
       switchMap(([params]) => {
-        const q = params.get('q') ?? '',
+        const sort = params.get('sort') ?? '',
+          q = params.get('q') ?? '',
           status = params.get('status') ?? '',
           category_id = params.get('category_id') ?? '';
         this.filtered.set(Boolean(q || status || category_id));
-        this.filters.reset({ q, status, category_id });
+        this.filters.reset({ q, status, category_id, sort });
         return cmsState(
           this.cms.list({
             q,
             page: params.get('page') ?? '1',
+            ...(sort ? { sort } : {}),
             ...(status ? { status } : {}),
             ...(category_id ? { category_id } : {}),
           }),
@@ -63,6 +66,7 @@ export class CmsArticleList {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
+        sort: this.filters.controls.sort.value || null,
         q: this.filters.controls.q.value.trim() || null,
         status: this.filters.controls.status.value || null,
         category_id: this.filters.controls.category_id.value || null,

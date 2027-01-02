@@ -1,6 +1,6 @@
 <section class="vehicles-page">
   <div class="vehicle-heading">
-    <h1>Moja vozila</h1>
+    <h1 #heading tabindex="-1">Moja vozila</h1>
     @if (list().status === 'ready') {
       <a class="vehicle-action primary" routerLink="/vozila/novo"
         ><svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -31,8 +31,37 @@
       @if (state.value.length === 0) {
         <p class="vehicle-panel">Još nemaš dodanih vozila.</p>
       } @else {
+        @if (state.value.length > 1) {
+          <div class="vehicle-panel list-filters" [formGroup]="browsing.filters">
+            <label
+              >Pretraži vozila<input
+                type="search"
+                formControlName="q"
+                placeholder="Naziv, marka, model ili registracija"
+            /></label>
+            <label
+              >Pogon<select formControlName="filter">
+                <option value="">Svi pogoni</option>
+                <option value="petrol">{{ energyLabels.petrol }}</option>
+                <option value="diesel">{{ energyLabels.diesel }}</option>
+                <option value="electricity">{{ energyLabels.electricity }}</option>
+              </select></label
+            >
+            <label
+              >Sortiraj po<select formControlName="sort">
+                <option value="">Zadnje dodana</option>
+                <option value="name">Naziv od A do Ž</option>
+                <option value="km_desc">Najviše kilometara</option>
+                <option value="km_asc">Najmanje kilometara</option>
+              </select></label
+            >
+            <button type="button" class="vehicle-action" (click)="browsing.filters.reset()">
+              Očisti filtre
+            </button>
+          </div>
+        }
         <ul class="vehicle-grid">
-          @for (vehicle of state.value; track vehicle.id) {
+          @for (vehicle of visible().items; track vehicle.id) {
             <li class="vehicle-panel">
               <app-vehicle-photo [vehicle]="vehicle" />
               <div class="vehicle-copy">
@@ -54,8 +83,15 @@
                 </div>
               </div>
             </li>
+          } @empty {
+            <li class="vehicle-muted" role="status">Nema vozila koja odgovaraju filtrima.</li>
           }
         </ul>
+        <app-list-pages
+          label="Stranice vozila"
+          [pagination]="visible()"
+          (changePage)="browsing.page.set($event); heading.focus()"
+        />
       }
     }
   }

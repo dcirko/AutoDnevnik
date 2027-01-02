@@ -23,6 +23,7 @@ interface Article extends ArticleSummary {
 
 export interface NewsFilters {
   page?: string;
+  sort?: string;
   q?: string;
   category_id?: string;
 }
@@ -52,10 +53,11 @@ function newsState<T>(request: Observable<T>): Observable<NewsState<T>> {
 export class NewsService {
   private readonly http = inject(HttpClient);
 
-  list({ q, category_id, page }: NewsFilters = {}) {
+  list({ q, category_id, page, sort }: NewsFilters = {}) {
     const params = {
       ...(q ? { q } : {}),
       ...(category_id ? { category_id } : {}),
+      ...(sort ? { sort } : {}),
       ...(page ? { page } : {}),
     };
     return newsState(this.http.get<ArticlePage>('/api/v1/articles', { params }));

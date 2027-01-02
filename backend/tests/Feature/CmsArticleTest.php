@@ -51,6 +51,8 @@ final class CmsArticleTest extends TestCase
 
         $this->actingAs($this->user('admin'))->getJson($url)->assertOk()
             ->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $otherId);
+        $this->getJson($url . '&sort=oldest')->assertOk()->assertJsonPath('data.0.id', $ownId);
+        $this->getJson($url . '&sort=title_desc')->assertOk()->assertJsonPath('data.0.id', $ownId);
         $this->getJson(self::CMS . '?page=0')->assertUnprocessable()
             ->assertJsonValidationErrors(['page'], 'error.fields');
     }

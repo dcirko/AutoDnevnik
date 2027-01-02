@@ -120,7 +120,7 @@
   </dl>
   <section class="vehicle-panel dashboard" aria-labelledby="reminders-title">
     <div class="vehicle-heading">
-      <h2 id="reminders-title">Obveze vozila</h2>
+      <h2 id="reminders-title" #heading tabindex="-1">Obveze vozila</h2>
 
       <button
         class="vehicle-action primary"
@@ -256,7 +256,36 @@
         </div>
       </form>
     </dialog>
-    @for (items of [group.active, group.completed]; track $index) {
+    @if (state.value.reminders.length > 1 || browsing.active()) {
+      <div class="list-filters" [formGroup]="browsing.filters">
+        <label
+          >Pretraži podsjetnike<input
+            type="search"
+            formControlName="q"
+            placeholder="Naziv ili napomena"
+        /></label>
+        <label
+          >Status<select formControlName="filter">
+            <option value="">Svi statusi</option>
+            <option value="due">Dospjelo</option>
+            <option value="soon">Uskoro</option>
+            <option value="open">Ostale otvorene</option>
+            <option value="completed">Dovršeno</option>
+          </select></label
+        >
+        <label
+          >Sortiraj po<select formControlName="sort">
+            <option value="">Prioritetu</option>
+            <option value="date">Datumu dospijeća</option>
+            <option value="km">Kilometraži</option>
+          </select></label
+        >
+        <button type="button" class="vehicle-action" (click)="browsing.filters.reset()">
+          Očisti filtre
+        </button>
+      </div>
+    }
+    @for (items of [visible().active, visible().completed]; track $index) {
       @if ($index && items.length) {
         <h3 class="completed-title">Dovršeno ({{ items.length }})</h3>
       }
@@ -293,7 +322,15 @@
     }
     @if (!state.value.reminders.length) {
       <p>Nema podsjetnika za ovo vozilo.</p>
+    } @else if (!visible().items.length) {
+      <p role="status">Nema podsjetnika koji odgovaraju filtrima.</p>
     }
+    <app-list-pages
+      label="Stranice podsjetnika"
+      [pagination]="visible()"
+      [disabled]="saving()"
+      (changePage)="browsing.page.set($event); heading.focus()"
+    />
     <dialog
       class="vehicle-panel"
       #confirmation

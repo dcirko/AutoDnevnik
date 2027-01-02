@@ -60,12 +60,38 @@
       <ng-container [ngTemplateOutlet]="categoryForm" />
     }
     <div class="cms-heading">
-      <h2>Kategorije vijesti</h2>
+      <h2 #heading tabindex="-1">Kategorije vijesti</h2>
       <span class="meta">Ukupno {{ state.value.length }}</span>
     </div>
 
+    @if (!editing() && (state.value.length > 10 || browsing.active())) {
+      <div class="cms-search" [formGroup]="browsing.filters">
+        <div>
+          <label for="category-query">Pretraži kategorije</label
+          ><input id="category-query" type="search" formControlName="q" />
+        </div>
+        <div>
+          <label for="category-use">Uporaba</label
+          ><select id="category-use" formControlName="filter">
+            <option value="">Sve kategorije</option>
+            <option value="used">S vijestima</option>
+            <option value="empty">Bez vijesti</option>
+          </select>
+        </div>
+        <div>
+          <label for="category-sort">Sortiraj po</label
+          ><select id="category-sort" formControlName="sort">
+            <option value="">Naziv od A do Ž</option>
+            <option value="count">Najviše vijesti</option>
+          </select>
+        </div>
+        <button class="button" type="button" (click)="browsing.filters.reset()">
+          Očisti filtre
+        </button>
+      </div>
+    }
     <ul class="cms-articles" aria-label="Kategorije vijesti">
-      @for (category of state.value; track category.id) {
+      @for (category of visible().items; track category.id) {
         <li class="admin-list-item">
           @if (editing()?.id === category.id) {
             <ng-container [ngTemplateOutlet]="categoryForm" />
@@ -102,9 +128,19 @@
           }
         </li>
       } @empty {
-        <li>Nema kategorija.</li>
+        <li>
+          {{
+            state.value.length ? 'Nema kategorija koje odgovaraju filtrima.' : 'Nema kategorija.'
+          }}
+        </li>
       }
     </ul>
+    <app-list-pages
+      label="Stranice kategorija"
+      [pagination]="visible()"
+      [disabled]="pending() || !!editing()"
+      (changePage)="browsing.page.set($event); heading.focus()"
+    />
   }
 
   <dialog class="confirmation" #deleteDialog aria-labelledby="delete-category-title">

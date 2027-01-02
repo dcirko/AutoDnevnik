@@ -32,6 +32,7 @@ export class AdminUsers {
   protected readonly account = inject(AuthService).account;
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('access');
   protected readonly filters = new FormGroup({
+    sort: new FormControl('', { nonNullable: true }),
     role: new FormControl('', { nonNullable: true }),
     is_active: new FormControl('', { nonNullable: true }),
     q: new FormControl('', { nonNullable: true }),
@@ -51,27 +52,33 @@ export class AdminUsers {
       this.route.queryParamMap.pipe(
         tap((params) => {
           this.filters.reset({
+            sort: params.get('sort') ?? '',
             q: params.get('q') ?? '',
             role: params.get('role') ?? '',
             is_active: params.get('is_active') ?? '',
           });
-          this.filtered.set(Object.values(this.filters.getRawValue()).some(Boolean));
+          const { q, role, is_active } = this.filters.getRawValue();
+          this.filtered.set(Boolean(q || role || is_active));
           this.cancelEdit();
           this.success.set('');
         }),
       ),
       this.refresh.pipe(startWith(undefined)),
     ]).pipe(
-      switchMap(([params]) =>
-        cmsState(
+      switchMap(([params]) => {
+        const sort = params.get('sort');
+        const role = params.get('role');
+        const active = params.get('is_active');
+        return cmsState(
           this.admin.users({
             q: params.get('q') ?? '',
             page: params.get('page') ?? '1',
-            ...(params.get('role') ? { role: params.get('role')! } : {}),
-            ...(params.get('is_active') ? { is_active: params.get('is_active')! } : {}),
+            ...(sort ? { sort } : {}),
+            ...(role ? { role } : {}),
+            ...(active ? { is_active: active } : {}),
           }),
-        ),
-      ),
+        );
+      }),
     ),
     { requireSync: true },
   );
@@ -91,6 +98,7 @@ export class AdminUsers {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
+        sort: this.filters.controls.sort.value || null,
         q: this.filters.controls.q.value.trim() || null,
         role: this.filters.controls.role.value || null,
         is_active: this.filters.controls.is_active.value || null,

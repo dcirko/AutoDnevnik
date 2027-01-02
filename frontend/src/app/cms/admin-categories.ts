@@ -1,6 +1,7 @@
+import { ListPages, LocalList } from '../list-pages';
 import { AccessNotice } from '../access-notice';
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Injector } from '@angular/core';
+import { afterNextRender, computed, Injector } from '@angular/core';
 import { Icon } from '../icon';
 import { Notification } from '../notification';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
@@ -13,7 +14,15 @@ import { AdminService } from './admin.service';
 import { cmsError, cmsState } from './cms.service';
 
 @Component({
-  imports: [AccessNotice, NgTemplateOutlet, Icon, Notification, ReactiveFormsModule, RouterLink],
+  imports: [
+    ListPages,
+    AccessNotice,
+    NgTemplateOutlet,
+    Icon,
+    Notification,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './admin-categories.html',
 })
 export class AdminCategories {
@@ -29,6 +38,19 @@ export class AdminCategories {
     ),
     { requireSync: true },
   );
+  protected readonly browsing = new LocalList();
+  protected readonly visible = computed(() => {
+    const state = this.categories();
+    const { q, sort, filter } = this.browsing.criteria();
+    const matches = (state.status === 'ready' ? state.value : []).filter(
+      (category) =>
+        (!filter ||
+          (filter === 'empty' ? !category.articles_count : category.articles_count > 0)) &&
+        category.name.toLocaleLowerCase('hr').includes(q),
+    );
+    if (sort === 'count') matches.sort((a, b) => b.articles_count - a.articles_count);
+    return this.browsing.paginate(matches, 15);
+  });
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
   });
@@ -80,6 +102,7 @@ export class AdminCategories {
       .subscribe({
         next: () => {
           this.cancelEdit();
+          this.browsing.filters.reset();
           this.success.set(category ? 'Naziv je spremljen.' : 'Kategorija je dodana.');
           this.refresh.next();
         },

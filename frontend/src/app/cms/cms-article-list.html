@@ -60,6 +60,15 @@
             <option value="published">Objavljeno</option>
           </select>
         </div>
+        <div>
+          <label for="list-sort">Sortiraj po</label>
+          <select id="list-sort" formControlName="sort">
+            <option value="">Najnovije prvo</option>
+            <option value="oldest">Najstarije prvo</option>
+            <option value="title_asc">Naslov od A do Ž</option>
+            <option value="title_desc">Naslov od Ž do A</option>
+          </select>
+        </div>
         <button class="button" type="submit">Pretraži</button>
         <a routerLink="." (click)="filters.reset()">Očisti filtre</a>
       </form>

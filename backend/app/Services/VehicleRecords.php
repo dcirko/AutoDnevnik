@@ -18,10 +18,41 @@ use stdClass;
 
 final class VehicleRecords
 {
-    public function page(Vehicle $vehicle, VehicleRecordKind $kind, int $page): array
+    public function page(Vehicle $vehicle, VehicleRecordKind $kind, array $filters): array
     {
-        $records = $this->forVehicle($vehicle, $kind)->orderByDesc('occurred_on')->orderByDesc('id')
-            ->paginate(20, $kind->columns(), page: $page);
+        $query = $this->forVehicle($vehicle, $kind);
+        if (isset($filters['q'])) {
+            $pattern = '%' . strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $query->where(function (Builder $search) use ($kind, $pattern): void {
+                if ($kind === VehicleRecordKind::Energy) {
+                    $search->whereRaw("note LIKE ? ESCAPE '!'", [$pattern]);
+                } else {
+                    $search->whereRaw("description LIKE ? ESCAPE '!'", [$pattern]);
+                    if ($kind === VehicleRecordKind::Services) {
+                        $search->orWhereRaw("workshop LIKE ? ESCAPE '!'", [$pattern]);
+                    }
+                }
+            });
+        }
+        if (isset($filters['from'])) {
+            $query->where('occurred_on', '>=', $filters['from']);
+        }
+        if (isset($filters['to'])) {
+            $query->where('occurred_on', '<=', $filters['to']);
+        }
+        foreach (['category', 'fuel_grade'] as $field) {
+            if (isset($filters[$field])) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        $sort = $filters['sort'] ?? 'newest';
+        if ($sort === 'amount_asc' || $sort === 'amount_desc') {
+            $query->orderBy('amount_eur', $sort === 'amount_asc' ? 'asc' : 'desc');
+        }
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+        $records = $query->orderBy('occurred_on', $direction)->orderBy('id', $direction)
+            ->paginate(20, $kind->columns(), page: (int) ($filters['page'] ?? 1));
 
         return [
             'data' => $records->getCollection()->map(fn (stdClass $row) => $this->serialize($kind, $row)),

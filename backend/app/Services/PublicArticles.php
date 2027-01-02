@@ -15,7 +15,7 @@ final class PublicArticles
     {
     }
 
-    public function page(?string $search, ?int $categoryId, int $page): array
+    public function page(?string $search, ?int $categoryId, int $page, string $sort): array
     {
         $articles = $this->published();
 
@@ -29,7 +29,11 @@ final class PublicArticles
             $articles->where('articles.category_id', $categoryId);
         }
 
-        $articles = $articles->orderByDesc('articles.published_at')->orderByDesc('articles.id')
+        if ($sort === 'title_asc' || $sort === 'title_desc') {
+            $articles->orderBy('articles.title', $sort === 'title_asc' ? 'asc' : 'desc');
+        }
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+        $articles = $articles->orderBy('articles.published_at', $direction)->orderBy('articles.id', $direction)
             ->paginate(6, page: $page);
 
         return [

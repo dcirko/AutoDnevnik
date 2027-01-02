@@ -32,8 +32,17 @@
         }
       </select>
     </div>
+    <div>
+      <label for="list-sort">Sortiraj po</label>
+      <select id="list-sort" formControlName="sort">
+        <option value="">Najnovije prvo</option>
+        <option value="oldest">Najstarije prvo</option>
+        <option value="title_asc">Naslov od A do Ž</option>
+        <option value="title_desc">Naslov od Ž do A</option>
+      </select>
+    </div>
     <button class="button button-accent" type="submit">Pretraži</button>
-    <a routerLink="/vijesti">Očisti filtre</a>
+    <a routerLink="/vijesti" (click)="filters.reset()">Očisti filtre</a>
   </form>
   @if (categoryState.status === 'loading') {
     <p class="meta" role="status">Učitavanje kategorija…</p>

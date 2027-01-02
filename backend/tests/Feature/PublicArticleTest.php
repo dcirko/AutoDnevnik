@@ -51,6 +51,9 @@ final class PublicArticleTest extends TestCase
             ->assertJsonPath('meta', ['page' => 1, 'last_page' => 2, 'per_page' => 6, 'total' => 7]);
         $this->getJson($query . '&page=2')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $ids[0]);
+        $this->getJson($query . '&sort=oldest&page=2')->assertOk()->assertJsonPath('data.0.id', $ids[6]);
+        $this->getJson($query . '&sort=title_desc')->assertOk()->assertJsonPath('data.0.id', $ids[0]);
+        $this->getJson($query . '&sort=bad')->assertUnprocessable()->assertJsonValidationErrors('sort', 'error.fields');
         $this->getJson($query . '&page=3')->assertOk()->assertJsonPath('data', []);
         $this->getJson(self::ARTICLES . '?q=' . Str::uuid())->assertOk()->assertJsonPath('data', []);
         $this->getJson('/api/v1/categories')->assertOk()->assertJsonFragment(['id' => $this->category]);

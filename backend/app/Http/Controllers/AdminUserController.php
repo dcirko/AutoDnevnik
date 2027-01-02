@@ -19,6 +19,7 @@ final class AdminUserController
             $request->integer('page', 1),
             $request->validated('role'),
             $request->has('is_active') ? $request->boolean('is_active') : null,
+            $request->validated('sort', 'name_asc'),
         );
 
         return response()->json([

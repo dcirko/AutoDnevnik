@@ -91,6 +91,20 @@ final class AdminTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $id]);
     }
 
+    public function testUserSortRespectsFilters(): void
+    {
+        $this->actingAs($this->user('admin'));
+        $prefix = Str::uuid() . ' ';
+        $first = $this->user('user');
+        $last = $this->user('user');
+        DB::table('users')->where('id', $first->id)->update(['name' => $prefix . 'Zora']);
+        DB::table('users')->where('id', $last->id)->update(['name' => $prefix . 'Ana']);
+        $query = self::USERS . '?role=user&q=' . rawurlencode($prefix);
+        $this->getJson($query . '&sort=name_desc')->assertOk()->assertJsonPath('data.0.id', $first->id);
+        $this->getJson($query . '&sort=newest')->assertOk()->assertJsonPath('data.0.id', $last->id);
+        $this->getJson($query . '&sort=invalid')->assertUnprocessable()->assertJsonValidationErrors('sort', 'error.fields');
+    }
+
     public function testAdminListsUsersAndValidatesOnlyRoleAndActivityChanges(): void
     {
         $admin = $this->user('admin');

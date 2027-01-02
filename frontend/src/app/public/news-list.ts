@@ -18,6 +18,7 @@ export class NewsList {
   private readonly refreshCategories = new Subject<void>();
 
   protected readonly filters = new FormGroup({
+    sort: new FormControl('', { nonNullable: true }),
     q: new FormControl('', { nonNullable: true, validators: Validators.maxLength(200) }),
     category_id: new FormControl('', { nonNullable: true }),
   });
@@ -26,10 +27,11 @@ export class NewsList {
     map((params): NewsFilters => ({
       q: params.get('q') ?? undefined,
       category_id: params.get('category_id') ?? undefined,
+      sort: params.get('sort') ?? undefined,
       page: params.get('page') ?? undefined,
     })),
-    tap(({ q, category_id }) =>
-      this.filters.setValue({ q: q ?? '', category_id: category_id ?? '' }),
+    tap(({ q, category_id, sort }) =>
+      this.filters.setValue({ sort: sort ?? '', q: q ?? '', category_id: category_id ?? '' }),
     ),
   );
 
@@ -51,10 +53,10 @@ export class NewsList {
   protected search(): void {
     if (this.filters.invalid) return;
 
-    const { q, category_id } = this.filters.getRawValue();
+    const { q, category_id, sort } = this.filters.getRawValue();
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { q: q.trim() || null, category_id: category_id || null },
+      queryParams: { q: q.trim() || null, category_id: category_id || null, sort: sort || null },
     });
   }
 
